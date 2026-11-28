@@ -2010,3 +2010,11 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — The reviewer of this commit found the re-read named as "still this step's" with no box or decision saying so. D25's reason, that a rank frozen before its list existed is wrong, holds just as much for a list stored the day of the fight or a name linked after the bout was saved. This extends D25 to those two cases and does not reopen it.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D172 · 2026-11-28 · An unlinked TBRB name can be hidden, and a hidden name is kept and can still be linked
+
+**Decision** — The linking page lists the names on stored lists that link to no fighter. Each can be marked as not one of Erez's fighters, which hides it from that list; the mark is a row in a small table of its own, and the name's ranking rows stay exactly as stored. Hidden names are listed apart on the same page, where any of them can be unhidden or linked, so a boxer first seen later (an old event watched afterwards) is linked from there and gets every ranking already stored for that name.
+**Rejected** — Listing every unlinked name always, which grows with every new list and buries the names that need linking; deleting a name's ranking rows when it is hidden, or not storing names that match no fighter, either of which loses rankings a later link would want.
+**Why** — Erez, 2026-11-28: "A small database is always preferrable to losing data. I may go back to an old 2023 event or something and those names will then need to be fetches, but I don't want the list to just bloat." Of the 175 names on the 2026-11-28 lists, about 78 are no fighter in the database.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
