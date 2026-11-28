@@ -2070,3 +2070,11 @@ The rule rests on a stored record being the career as of that copy's last fight,
 Supersedes: D61
 
 Source: [tasks/merge-keeps-the-newer-record.md](../tasks/merge-keeps-the-newer-record.md)
+
+## D179 · 2026-11-28 · A fight a merge misses in the rare case is put right by hand
+
+**Decision** — D178 stands as it is for the one case it can get wrong (the copy that fought last had its record typed in before a fight the other copy then had scored in the app). The merge preview shows both records and both last fights; if the merged record misses a fight, Erez corrects it with the fighter's Edit. The review's two open lines on that case are answered by this, not by a change to the merge.
+**Rejected** — Storing when each record was typed in, so the merge could add such fights itself; a choice in the merge dialog (rejected in D178).
+**Why** — Erez, 2026-11-28, asked whether fixing it by hand is good enough: "Good enough". The case needs a duplicate entered with a stale record and then scored in the app, which the imports did not make and the fighter form's duplicate check (D43) makes rare.
+
+Source: [tasks/merge-keeps-the-newer-record.md](../tasks/merge-keeps-the-newer-record.md)

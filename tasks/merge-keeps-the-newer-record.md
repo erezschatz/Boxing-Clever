@@ -22,6 +22,12 @@ The rule rests on a stored record being the career as of that copy's last fight,
 **Why** — Erez, 2026-11-28: "Yes, change and fix", to Claude's reading that a fighter's stored record is cumulative, so the copy that fought last holds the other's fights already. It is right on all seven of that day's merges: six where the target fought last and one, Gary Russell Jr., where the duplicate did.
 Supersedes: D61
 
+### 2026-11-28 · A fight a merge misses in the rare case is put right by hand
+
+**Decision** — D178 stands as it is for the one case it can get wrong (the copy that fought last had its record typed in before a fight the other copy then had scored in the app). The merge preview shows both records and both last fights; if the merged record misses a fight, Erez corrects it with the fighter's Edit. The review's two open lines on that case are answered by this, not by a change to the merge.
+**Rejected** — Storing when each record was typed in, so the merge could add such fights itself; a choice in the merge dialog (rejected in D178).
+**Why** — Erez, 2026-11-28, asked whether fixing it by hand is good enough: "Good enough". The case needs a duplicate entered with a stale record and then scored in the app, which the imports did not make and the fighter form's duplicate check (D43) makes rare.
+
 ## Review · 2026-11-28
 
 Read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the ticked acceptance box held on the code path (checked by experiment: a target's kept result dating the record, a duplicate with only a draft, neither fighting, one day) and the record matching the diff but for the omissions below. Its items, as it gave them; ticked where the fix holds.
