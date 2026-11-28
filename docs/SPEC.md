@@ -374,6 +374,14 @@ reference lists, every fighter, class and title (D34). Pages:
   from this fighter's side, the rank that night and my card with their
   total first. The colours are the words typed. A name on `/fighters`
   opens the card.
+- `/tbrb` the **TBRB names** (`tbrb-page.ts`, task 12; the header's "TBRB"):
+  the names on stored TBRB lists that link to no fighter, each with where
+  it last stood and a button per suggested fighter (the same name, or
+  close, with the record to tell two apart; D173), "Another fighter…" to
+  find one by typing, and "Not mine" to hide it (D172). Names with a
+  suggestion come first; a filter finds a name by its words. Hidden names
+  are under "Hidden", folded, each with "Show again" and the same links.
+  Not from a design pass: the fighters page's look.
 
 No CSS framework. One stylesheet, custom properties, light theme only.
 Native `<dialog>` for modals (v1 already did this): each form is a

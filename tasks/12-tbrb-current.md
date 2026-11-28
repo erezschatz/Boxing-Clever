@@ -10,7 +10,7 @@ mine to link once.
 **Acceptance.**
 - [x] `server/tbrb/parse.ts` pure over HTML; fixture of the live page in `tests/fixtures/`
 - [x] `scripts/tbrb-daily.ts`: diff against latest snapshot per class, store only on change, non-zero exit on an empty parse
-- [ ] `GET /api/tbrb/current`, `GET /api/tbrb/fighters/:id`; unlinked-names admin page; linking creates the alias and retro-links
+- [x] `GET /api/tbrb/current`, `GET /api/tbrb/fighters/:id`; unlinked-names admin page; linking creates the alias and retro-links
 - [ ] As-of rank copied into the bout snapshot on finalise; shown on the scorecard header and the fighter card
 - [ ] systemd user timer on the Atrium machine (SETUP.md)
 - [ ] Verified by Erez: timer ran, a change was captured, a name linked
@@ -94,6 +94,12 @@ mine to link once.
 **Decision** — `POST /api/fighters/:id/merge/:targetId` re-reads the copied rank of every bout of the target's, its own and those moved from the duplicate, in the merge's transaction, after the TBRB rows move. A side with no snapshot and a bout at a contracted weight stay as they are, as in every re-read.
 **Rejected** — Leaving the merge out, as this commit's first draft did and its record said ("raised with Erez, not built").
 **Why** — D171 re-reads whenever something changes what `rankAsOf` would answer, and a merge does: the target gains the duplicate's linked rows. The reviewer of this commit found the gap named but not decided. The database holds such duplicates now ("Oleksandr Usyk" and "Olexandr Usyk"), so the first merges will be of fighters the board ranks.
+
+### 2026-11-28 · The TBRB names are a page of their own, in the header
+
+**Decision** — The linking page is `/tbrb`, linked from the header as "TBRB" beside Events and Fighters. Names with a suggestion come first, since they are a click away; the rest follow by name, and a filter finds a name by its words. Each suggestion is its own button with the fighter's record beside the name, so two fighters of one name can be told apart; "Another fighter…" finds any fighter by typing, as the bout form does; "Not mine" hides. Hidden names sit folded under "Hidden". It has the fighters page's look; it was not part of a design pass.
+**Rejected** — A dialog off the fighters page, which would hide the list behind a click on another page; a page under `/fighters`; the names in plain name order, which would bury the 33 a click would settle among the 65 that need a search or a hide.
+**Why** — It is a list Erez works through and comes back to as each new list brings names, so it wants a place he can reach from anywhere; the header holds the app's places.
 
 ## Review · 2026-11-28
 
@@ -299,5 +305,61 @@ The merge now re-reads (decision above), through the same `rereadRanks` whose sk
 ## What was done
 
 2026-11-28. Linking, hiding and the re-read, on the server; the page comes next. Migration 010 adds `tbrb_hidden_name` (D172), with `server/db/tbrb-hidden-name.ts`. `server/db/tbrb-snapshot.ts` gains `listUnlinkedNames`, `isUnlinkedTbrbName`, `linkTbrbName` and `latestTbrbLists`; `server/db/bout.ts` gains `listRankedBouts` and `setSideTbrbRank`. `server/tbrb/reread.ts` reads a bout's copied rank again for every snapshotted side of a classed bout, either one fighter's bouts or a class's from a date on (D171); `server/tbrb/store.ts` calls it for each class whose list was stored or restored, and the daily script's line says how many ranks changed. `server/tbrb/suggest.ts` is the suggestion rule (D173), pure. A merge re-reads the target's bouts (`server/api/fighters.ts`, D175). `server/api/tbrb.ts`, mounted at `/api/tbrb`, answers `GET /current`, `GET /fighters/:id`, `GET /names` with suggestions, `POST /names/link` and `PUT /names/hidden` (SPEC API, D174); `POST /snapshots` is task 13's and still answers 404. `docs/SPEC.md` gives the new table and the five routes, `docs/TBRB.md` the linking and the suggestions. `tests/tbrb/suggest.test.ts` covers spellings that match and men that do not; `tests/api/tbrb.test.ts` covers the listing, linking and what it re-reads, a later list re-reading only the bouts it governs, sides with no snapshot and contracted weights untouched, the refusals, hiding and unhiding, the current lists, and a merge with and without the duplicate's TBRB rows; `tests/db/migrate.test.ts` knows the new table, and its migration-009 test now migrates only up to 009. Verified by `deno task test` (331 passed), `deno task check`, `deno fmt --check` and `deno lint`. The suggestions were also run over the unlinked names of a copy of `data/boxing.db` in the scratchpad: 33 of 98 get one, 18 exact, and the close ones are the same men spelled another way but one ("Amari Jones" for "Omari Jones", likely two men, which a click declines). The run also showed fighters entered twice under two spellings ("Oleksandr Usyk" and "Olexandr Usyk", "Christian Mbilli" and "Christian Mbili"), which the merge can join; that is Erez's. The review's items were fixed in this commit before it was made; the fixes were checked by the tests named, not read again by a second reader. Not in this commit: the linking page.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above
+
+## Review · 2026-11-28
+
+The TBRB names page, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the record matched the diff, nothing needing a decision beyond D176, and these items on the page's code paths, as it gave them. Lines ticked hold on the code path and, where they are logic, in `tests/front/tbrb.test.ts`; lines left open are what the browser alone shows (focus, what a screen reader says), built and for Erez to check.
+
+### A failed re-read after a link or hide leaves a stale list and an unhandled rejection
+
+**Found** — `front/tbrb-page.ts`, `act()`: after the write, `await this.load()` ran in `try/finally` with no `catch`, so a failed re-read escaped the click handler and left the old list under the new message, still offering the name just linked.
+
+**Done when**
+
+- [x] A link succeeds and re-reading the list fails → the page says the link was made and that the list could not be read again; the name it linked is not offered as still to link; no unhandled rejection.
+- [x] A hide or show-again succeeds and re-reading the list fails → the same: what was done, that the list is stale, no unhandled rejection.
+- [x] The write itself fails (404, 409, network) → the server's message is shown, as now, and the list is re-read.
+- [x] The write and the re-read both succeed → unchanged: the message, then the fresh list.
+- [x] The buttons → enabled again after each of the cases above.
+
+**Not asked** — Retries, optimistic updates, or a change to `Component`, the router or `api()`.
+
+### "Another fighter…" does not move focus to its search box or say that it is open
+
+**Found** — `front/tbrb-page.ts`, `row()` and `picker()`: the search box relied on `autofocus`, which a browser ignores on an element added after load; the toggle had no `aria-expanded`; a row removed by a write left focus on the body.
+
+**Done when**
+
+- [ ] "Another fighter…" or "Link to a fighter…" clicked with the picker closed → the picker opens with the caret in its search box, and the button reports that it is expanded.
+- [ ] The same button clicked with the picker open → the picker closes, the button reports that it is collapsed, and focus stays on the button.
+- [ ] Opening another row's picker → the first row's closes, its button reports collapsed, and the caret is in the new row's box.
+- [ ] A link or hide removes the row that held focus → focus lands on a defined, visible place on the page (the message or the next row), not the document body.
+- [x] Typing in the filter → focus stays in the filter, as now.
+
+**Not asked** — Keyboard navigation (arrow keys) through the picker's results, or a dialog.
+
+Built: the box takes focus through `ref()` as the picker opens, the button carries `aria-expanded`, and after every write the message takes focus (it has `tabindex="-1"` and a visible outline). Open until seen in the browser.
+
+### The result message is not reliably read out
+
+**Found** — `front/tbrb-page.ts`, `view()`: the `role="status"` paragraph was rendered only once there was a message, so its first words came with the region itself; the same words twice did not change it.
+
+**Done when**
+
+- [ ] The first link or hide after the page loads → its message is announced.
+- [ ] A later link or hide → its message is announced, including when the text equals the previous one.
+- [x] Before any write → no message is shown, as now.
+
+**Not asked** — A toast system or a change to other pages' messages.
+
+Built: the region is always in the page, shown only when it has words, and emptied while each write runs, so the next message is new text in a region already there. Open until heard with VoiceOver.
+
+## What was done
+
+2026-11-28. The TBRB names page. `front/tbrb-page.ts` is `/tbrb` (`front/app.ts`), linked as "TBRB" in the header (`front/index.html`); its look is at the end of `front/style.css` under `.tbrb-page`, which also takes the design tokens. It reads `GET /api/tbrb/names`, the fighters and the classes, and lists the names to link (those with a suggestion first) and, folded, the hidden ones; each row says where the name last stood, offers a button per suggested fighter with their record, "Another fighter…" (a search through `findFighters` from `front/entry.ts`) and "Not mine" or "Show again"; after each link or hide it says what it did, moves the focus to that message (a live region always in the page, emptied while a write runs) and reads the list again; if the list cannot be read again it says so and changes the list as the write did (`afterLink`, `afterHide`). The picker's search box takes the focus through `ref()` as it opens, and its button carries `aria-expanded`. `server/api/tbrb.ts` exports the wire types `TbrbName` and `LinkDone`, which `front/api.ts` re-exports. `docs/SPEC.md` lists the page, `docs/TBRB.md` names it. `tests/front/tbrb.test.ts` covers the order, the filter, the standing line, the head's count, what a link says, and the list as a write left it; the template is not tested (SPEC Testing). Verified by `deno task test` (337 passed), `deno task check`, `deno fmt --check`, `deno lint` and `deno task build`. On a copy of `data/boxing.db` served on another port: `/tbrb` and `/app.js` answer 200 and the header carries the link; `GET /api/tbrb/names` gave 98 names, 33 with suggestions; linking "Dmitry Bivol" to the fighter suggested made his standing light-heavyweight champion. The page itself has not been looked at in a browser: that, and seeing the ranks on the scorecard and the fighter card, are Erez's (the last acceptance box, and the one before the timer box), as are the review's focus and screen-reader lines above.
+
+The review's items were fixed in this commit before it was made; the fixes were checked by the tests named and on their code paths, not read again by a second reader.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above

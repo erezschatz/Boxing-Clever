@@ -35,7 +35,7 @@ fight. A bout at a contracted weight has no class, so it has no TBRB
 standing and stores none (`tasks/tbrb-rank-across-classes.md`).
 
 Names link to fighters only through `fighter_alias` (D14). Unlinked names
-are listed on a small admin page (`GET /api/tbrb/names`), each with where
+are listed on a small admin page (`/tbrb`, the header's "TBRB"; `GET /api/tbrb/names`), each with where
 it last stood and the fighters it may be: the exact full name first, then
 close spellings — case, accents and punctuation aside, "ks" for "x" and the
 like, a last name within one letter (two from eight letters) and a

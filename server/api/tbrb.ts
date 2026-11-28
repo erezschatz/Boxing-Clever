@@ -15,14 +15,20 @@ import {
   linkTbrbName,
   listTbrbRowsForFighter,
   listUnlinkedNames,
+  type UnlinkedName,
 } from '../db/tbrb-snapshot.ts';
 import { rereadRanks } from '../tbrb/reread.ts';
-import { suggestFighters } from '../tbrb/suggest.ts';
+import { suggestFighters, type Suggestion } from '../tbrb/suggest.ts';
 import { conflict, type GetDb, notFound, pathId, readBody } from './http.ts';
 
 const nameSchema = z.string().min(1);
 const linkSchema = z.strictObject({ name: nameSchema, fighter_id: z.number().int().positive() });
 const hiddenSchema = z.strictObject({ name: nameSchema, hidden: z.boolean() });
+
+// GET /names: each unlinked name with the fighters it may be (D173).
+export type TbrbName = UnlinkedName & { suggestions: Suggestion[] };
+// POST /names/link's answer.
+export type LinkDone = { name: string; fighter_id: number; rows: number; reread: number };
 
 export type TbrbClassList = {
   weight_class_id: number;
@@ -68,12 +74,11 @@ export function tbrbRoutes(db: GetDb): Hono {
   // first (D173); the page joins the ids to names.
   routes.get('/names', (c) => {
     const fighters = listFighters(db());
-    return c.json(
-      listUnlinkedNames(db()).map((n) => ({
-        ...n,
-        suggestions: suggestFighters(n.name, fighters),
-      })),
-    );
+    const names: TbrbName[] = listUnlinkedNames(db()).map((n) => ({
+      ...n,
+      suggestions: suggestFighters(n.name, fighters),
+    }));
+    return c.json(names);
   });
 
   // Linking a name: it becomes the fighter's alias, every stored row with it
@@ -96,7 +101,8 @@ export function tbrbRoutes(db: GetDb): Hono {
       unhideTbrbName(db(), name);
       return { rows, reread: rereadRanks(db(), { fighterId: fighter_id }) };
     });
-    return c.json({ name, fighter_id, ...done });
+    const answer: LinkDone = { name, fighter_id, ...done };
+    return c.json(answer);
   });
 
   // Hiding a name, or showing it again: only the mark changes (D172).

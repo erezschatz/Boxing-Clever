@@ -2042,3 +2042,11 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — D171 re-reads whenever something changes what `rankAsOf` would answer, and a merge does: the target gains the duplicate's linked rows. The reviewer of this commit found the gap named but not decided. The database holds such duplicates now ("Oleksandr Usyk" and "Olexandr Usyk"), so the first merges will be of fighters the board ranks.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D176 · 2026-11-28 · The TBRB names are a page of their own, in the header
+
+**Decision** — The linking page is `/tbrb`, linked from the header as "TBRB" beside Events and Fighters. Names with a suggestion come first, since they are a click away; the rest follow by name, and a filter finds a name by its words. Each suggestion is its own button with the fighter's record beside the name, so two fighters of one name can be told apart; "Another fighter…" finds any fighter by typing, as the bout form does; "Not mine" hides. Hidden names sit folded under "Hidden". It has the fighters page's look; it was not part of a design pass.
+**Rejected** — A dialog off the fighters page, which would hide the list behind a click on another page; a page under `/fighters`; the names in plain name order, which would bury the 33 a click would settle among the 65 that need a search or a hide.
+**Why** — It is a list Erez works through and comes back to as each new list brings names, so it wants a place he can reach from anywhere; the header holds the app's places.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
