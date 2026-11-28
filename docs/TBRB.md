@@ -35,8 +35,18 @@ fight. A bout at a contracted weight has no class, so it has no TBRB
 standing and stores none (`tasks/tbrb-rank-across-classes.md`).
 
 Names link to fighters only through `fighter_alias` (D14). Unlinked names
-are listed on a small admin page; linking one creates the alias and
-retro-links every snapshot row with that name.
+are listed on a small admin page (`GET /api/tbrb/names`), each with where
+it last stood and the fighters it may be: the exact full name first, then
+close spellings — case, accents and punctuation aside, "ks" for "x" and the
+like, a last name within one letter (two from eight letters) and a
+first name within one letter (two from eight letters) or an initial
+(`server/tbrb/suggest.ts`, D173). A suggestion is
+never a link. Linking one (`POST /api/tbrb/names/link`) creates the alias,
+retro-links every snapshot row with that name, and re-reads the copied
+rank of every bout of that fighter's (D171); so does a merge, for the
+target (D175). A name that is no fighter of
+the user's can be hidden from the list (`PUT /api/tbrb/names/hidden`); its
+rows stay, it is listed apart, and it can be shown again or linked (D172).
 
 ## Current rankings (task 12)
 

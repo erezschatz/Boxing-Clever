@@ -77,6 +77,24 @@ mine to link once.
 **Rejected** — Listing every unlinked name always, which grows with every new list and buries the names that need linking; deleting a name's ranking rows when it is hidden, or not storing names that match no fighter, either of which loses rankings a later link would want.
 **Why** — Erez, 2026-11-28: "A small database is always preferrable to losing data. I may go back to an old 2023 event or something and those names will then need to be fetches, but I don't want the list to just bloat." Of the 175 names on the 2026-11-28 lists, about 78 are no fighter in the database.
 
+### 2026-11-28 · The linking page suggests close spellings, not only the exact name; a suggestion is never a link
+
+**Decision** — Beside each unlinked name the linking page offers the fighters it may be: the one whose full name is exactly the board's first, then those whose name is close. Close is judged on the two names without case, accents or punctuation, with one sound written two ways made one ("ks" and "x", "y" and "i", double letters): the last name the same within one letter (two from eight letters), the first name within one letter (two from eight letters, three from twelve) or an initial of it, middle names on either side left out (`server/tbrb/suggest.ts`). Nothing is linked until Erez clicks. This does not reopen D14: D14 rejected fuzzy matching for links, which attach a ranking without anyone looking; a suggestion is shown and confirmed, and the link it leads to is still an exact alias.
+**Rejected** — Exact full names only, which Claude offered first and Erez answered "There should be some leeway"; a looser match that would offer a different man ("Jose Miranda" for "Jason Mariner"); linking a close match without a click.
+**Why** — Erez, 2026-11-28: "If I wrote Olexandr Usyk as Alexander Usyk, then at least make an effort to match those rather than ignore it. Not to the level of suggesting Jose Miranda to Jason Mariner, but if it's 'close enough' then it may be the same guy just incoorectly entered." On the 2026-11-28 lists and the database as it stood, 33 of 98 unlinked names get a suggestion, 18 of them exact.
+
+### 2026-11-28 · A TBRB name travels in the request body, not the path
+
+**Decision** — Linking and hiding are `POST /api/tbrb/names/link` and `PUT /api/tbrb/names/hidden`, each with the name in its JSON body.
+**Rejected** — The name in the path (`/api/tbrb/names/:name/link`).
+**Why** — The board's names hold spaces, apostrophes, commas and full stops ("Lamont Roach, Jr."); a body carries them as they are stored, with nothing to encode or decode on either side.
+
+### 2026-11-28 · A merge re-reads the target's bouts
+
+**Decision** — `POST /api/fighters/:id/merge/:targetId` re-reads the copied rank of every bout of the target's, its own and those moved from the duplicate, in the merge's transaction, after the TBRB rows move. A side with no snapshot and a bout at a contracted weight stay as they are, as in every re-read.
+**Rejected** — Leaving the merge out, as this commit's first draft did and its record said ("raised with Erez, not built").
+**Why** — D171 re-reads whenever something changes what `rankAsOf` would answer, and a merge does: the target gains the duplicate's linked rows. The reviewer of this commit found the gap named but not decided. The database holds such duplicates now ("Oleksandr Usyk" and "Olexandr Usyk"), so the first merges will be of fighters the board ranks.
+
 ## Review · 2026-11-28
 
 Read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. Its findings, as it gave them; a box is ticked where the fix holds (`tests/tbrb/parse.test.ts`).
@@ -241,5 +259,45 @@ The first line is put in the gate's "case → outcome" form; the reader wrote it
 ## What was done
 
 2026-11-28. The daily run. `scripts/tbrb-daily.ts` fetches tbrb.org/mens-rankings (or `--url`, a saved page as `file:///…`), parses it and hands the lists to `storeChangedLists` in `server/tbrb/store.ts`, under today's date or `--date`; it prints one line to say what it stored and exits 0, or says why it failed and exits 1 with nothing stored: an answer that is not 200, a page the parser throws on, a page with no lists, a run that could not finish. The store's rules are the first decision above; names link by exact alias only (D14). `server/db/tbrb-snapshot.ts` gains `latestTbrbDate` and `deleteTbrbSnapshot`. `scripts/tbrb-daily.plist` is the launchd job (second decision above); `docs/SETUP.md` says how to install, run, and remove it, and `docs/TBRB.md` states the store's rules and what a missed day costs. `deno task check` now checks the script, and `deno task tbrb-daily -- --date …` works: the script drops the `--` that `deno task` hands it. `tests/tbrb/store.test.ts` covers a first run, the next day's run of the same page, one class changed, a title vacated and filled, a same-day change, a same-day change back, a date before a stored list, linking by alias and not by name, and a failed run storing nothing. The review's items were fixed in this commit before it was made. `tests/tbrb/daily.test.ts` runs the script on the saved page, a maintenance page (`tests/fixtures/tbrb/maintenance.html`) and a missing file, and with a `--`. Verified by `deno task test` (316 passed), `deno task check`, `deno fmt --check`, `deno lint` and `plutil -lint` on the plist. The script was also run against the live site into a copy of `data/boxing.db` in the scratchpad: 17 classes, 177 rows, 79 names linked by alias; a second run dated the next day stored nothing; a URL that answers 404 failed and stored nothing. `data/boxing.db` itself has no TBRB rows yet, and the launchd job is not installed: both are Erez's. Not done here, and still this step's: re-reading bouts' copied rank (the third decision above, with the linking), the API, the linking page. The fixes for the review's items were checked by the tests named in it, not read again by a second reader.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above
+
+## Review · 2026-11-28
+
+Linking, hiding and the re-read, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the earlier review's two re-read boxes held (checked by experiment), the linking, hiding and re-read paths as recorded, and the code rules kept; it noted the change to `tests/db/migrate.test.ts` (the 009 test limited to versions up to 9) missing from the record, now named there. Its items, as it gave them; ticked where the fix holds.
+
+### D173 and TBRB.md state a first-name tolerance the code does not apply
+
+**Found** — `server/tbrb/suggest.ts` allows a first name `Math.max(1, Math.floor(maxLen / 4))` letters off, never less than one; D173 said "within a quarter of its length" and TBRB.md "within a couple of letters". "Joe Smith" suggests "Jon Smith".
+
+**Done when**
+
+- [x] A first name of 3 to 7 letters, one letter off ("Joe"/"Jon", "Omari"/"Amari") → D173, TBRB.md and `suggest.ts` give the same answer on whether it is suggested
+- [x] A first name of 8 or more letters, two letters off after folding ("Oleksandr"/"Alexander") → still suggested, and all three describe it the same way
+- [x] An initial ("J" for "Jose") → still suggested
+- [x] The last-name rule, the folds, and exact matches coming first → unchanged
+
+**Not asked** — Widening or narrowing the rule itself; matching against aliases; handling suffixes such as "Jr.".
+
+The rule is unchanged; D173, TBRB.md and the module's comment now say "within one letter (two from eight letters, three from twelve)".
+
+### A merge changes what rankAsOf answers for the target's bouts, and neither re-reads nor has a decision saying it does not
+
+**Found** — `server/api/fighters.ts`, `POST /:id/merge/:targetId` repoints the duplicate's TBRB rows to the target but did not call `rereadRanks`, so the target's snapshotted bouts kept ranks read before the merge; the record named it, no decision did.
+
+**Done when**
+
+- [x] The task file → a `## Decisions` entry or an open box says whether a merge re-reads the target's bouts, and in which commit
+- [x] If it re-reads: after a merge that moves linked TBRB rows, each snapshotted side of the target's classed bouts, its own and those moved from the duplicate → the rank `rankAsOf` gives after the merge
+- [x] A side with no snapshot (`no_snapshot` / `a_won` null) or a bout at a contracted weight → untouched by a merge
+- [x] A merge where the duplicate has no TBRB rows → no bout's rank changes
+
+**Not asked** — Re-reading on fighter edits that do not move TBRB rows; changing what the merge moves.
+
+The merge now re-reads (decision above), through the same `rereadRanks` whose skipping of unsnapshotted sides and contracted weights `tests/api/tbrb.test.ts` checks for linking; the two merge cases are tested there too.
+
+## What was done
+
+2026-11-28. Linking, hiding and the re-read, on the server; the page comes next. Migration 010 adds `tbrb_hidden_name` (D172), with `server/db/tbrb-hidden-name.ts`. `server/db/tbrb-snapshot.ts` gains `listUnlinkedNames`, `isUnlinkedTbrbName`, `linkTbrbName` and `latestTbrbLists`; `server/db/bout.ts` gains `listRankedBouts` and `setSideTbrbRank`. `server/tbrb/reread.ts` reads a bout's copied rank again for every snapshotted side of a classed bout, either one fighter's bouts or a class's from a date on (D171); `server/tbrb/store.ts` calls it for each class whose list was stored or restored, and the daily script's line says how many ranks changed. `server/tbrb/suggest.ts` is the suggestion rule (D173), pure. A merge re-reads the target's bouts (`server/api/fighters.ts`, D175). `server/api/tbrb.ts`, mounted at `/api/tbrb`, answers `GET /current`, `GET /fighters/:id`, `GET /names` with suggestions, `POST /names/link` and `PUT /names/hidden` (SPEC API, D174); `POST /snapshots` is task 13's and still answers 404. `docs/SPEC.md` gives the new table and the five routes, `docs/TBRB.md` the linking and the suggestions. `tests/tbrb/suggest.test.ts` covers spellings that match and men that do not; `tests/api/tbrb.test.ts` covers the listing, linking and what it re-reads, a later list re-reading only the bouts it governs, sides with no snapshot and contracted weights untouched, the refusals, hiding and unhiding, the current lists, and a merge with and without the duplicate's TBRB rows; `tests/db/migrate.test.ts` knows the new table, and its migration-009 test now migrates only up to 009. Verified by `deno task test` (331 passed), `deno task check`, `deno fmt --check` and `deno lint`. The suggestions were also run over the unlinked names of a copy of `data/boxing.db` in the scratchpad: 33 of 98 get one, 18 exact, and the close ones are the same men spelled another way but one ("Amari Jones" for "Omari Jones", likely two men, which a click declines). The run also showed fighters entered twice under two spellings ("Oleksandr Usyk" and "Olexandr Usyk", "Christian Mbilli" and "Christian Mbili"), which the merge can join; that is Erez's. The review's items were fixed in this commit before it was made; the fixes were checked by the tests named, not read again by a second reader. Not in this commit: the linking page.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above

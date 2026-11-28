@@ -1,0 +1,244 @@
+// /api/tbrb (task 12): the stored lists, the unlinked names, linking and
+// hiding them, and a bout's copied rank read again when a list or a link
+// changes it (D14, D171, D172, D173). Tier 3: HTTP in, and what it leaves in
+// the database. The lists are the saved page of 2026-11-28, stored as the
+// daily run stores them, under whatever date a test needs.
+import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
+import { getBout } from '../../server/db/bout.ts';
+import { insertAlias, listAliases } from '../../server/db/fighter-alias.ts';
+import { parseRankings, type TbrbList } from '../../server/tbrb/parse.ts';
+import { storeChangedLists } from '../../server/tbrb/store.ts';
+import { type Api, finalise, HEAVYWEIGHT, testApi, usykFury, venueId } from '../helpers/api.ts';
+
+const live = parseRankings(
+  Deno.readTextFileSync(new URL('../fixtures/tbrb/tbrb-2026-11-28.html', import.meta.url)),
+);
+const withHeavy = (rows: TbrbList['rows']) =>
+  live.map((l) => (l.lbs === null ? { ...l, rows } : l));
+const count = (api: Api, where = '1') =>
+  (api.db.prepare(`SELECT COUNT(*) AS n FROM tbrb_snapshot WHERE ${where}`).get() as { n: number })
+    .n;
+const names = async (api: Api) =>
+  (await api.call('GET', '/api/tbrb/names')).json as {
+    name: string;
+    hidden: boolean;
+    rows: number;
+    snapshot_date: string;
+    weight_class_id: number;
+    rank: number;
+    suggestions: { fighter_id: number; exact: boolean }[];
+  }[];
+
+// Usyk v Fury on 2024-05-18, finalised, with the lists stored on 2024-05-01:
+// Usyk is the list's champion, but no alias links him yet.
+async function scored() {
+  const api = testApi();
+  const ids = await usykFury(api);
+  storeChangedLists(api.db, live, '2024-05-01');
+  await finalise(api, ids.boutId, { decision_type: 'SD', winner: 'A' });
+  return { api, ...ids };
+}
+
+Deno.test('an unlinked name is listed with where it stood and the fighters it may be', async () => {
+  const { api, aId } = await scored();
+  const usyk = (await names(api)).find((n) => n.name === 'Oleksandr Usyk')!;
+  deepStrictEqual(usyk, {
+    name: 'Oleksandr Usyk',
+    rows: 1,
+    snapshot_date: '2024-05-01',
+    weight_class_id: HEAVYWEIGHT,
+    rank: 0,
+    hidden: false,
+    suggestions: [{ fighter_id: aId, exact: true }],
+  });
+  // Every name on the lists links to no one yet; most suggest no one.
+  assertEquals((await names(api)).length, 177);
+  assertEquals((await names(api)).find((n) => n.name === 'Daniel Dubois')!.suggestions.length, 0);
+});
+
+Deno.test('linking a name makes it the alias, links its rows and re-reads the bouts', async () => {
+  const { api, aId, boutId } = await scored();
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, null);
+  const res = await api.call('POST', '/api/tbrb/names/link', {
+    name: 'Oleksandr Usyk',
+    fighter_id: aId,
+  });
+  assertEquals(res.status, 200);
+  deepStrictEqual(res.json, { name: 'Oleksandr Usyk', fighter_id: aId, rows: 1, reread: 1 });
+  deepStrictEqual(listAliases(api.db, aId).map((a) => a.alias), ['Oleksandr Usyk']);
+  // Champion on the night: the last list before the fight (D25).
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, 0);
+  // Fury is #4 on that list, but his name is not linked yet: still unranked.
+  assertEquals(getBout(api.db, boutId)!.b_tbrb_rank, null);
+  assertEquals((await names(api)).some((n) => n.name === 'Oleksandr Usyk'), false);
+  deepStrictEqual((await api.call('GET', `/api/tbrb/fighters/${aId}`)).json, [
+    { snapshot_date: '2024-05-01', weight_class_id: HEAVYWEIGHT, rank: 0 },
+  ]);
+  deepStrictEqual((await api.call('GET', `/api/fighters/${aId}/standing`)).json.tbrb, [
+    { weight_class_id: HEAVYWEIGHT, rank: 0, snapshot_date: '2024-05-01' },
+  ]);
+  // A list the daily run stores later links the name by its alias at once.
+  storeChangedLists(
+    api.db,
+    withHeavy([
+      { rank: 1, name: 'Oleksandr Usyk' },
+      ...live[0].rows.slice(1, 10).map((r, i) => ({ rank: i + 2, name: r.name })),
+    ]),
+    '2024-06-01',
+  );
+  assertEquals(count(api, `fighter_id = ${aId}`), 2);
+});
+
+Deno.test('a name is linked to the fighter Erez picks, suggested or not', async () => {
+  const { api, bId } = await scored();
+  const res = await api.call('POST', '/api/tbrb/names/link', {
+    name: 'Tyson Fury',
+    fighter_id: bId,
+  });
+  assertEquals(res.status, 200);
+  assertEquals(res.json.rows, 1);
+});
+
+Deno.test('a list stored later re-reads the bouts it governs, and only those', async () => {
+  const { api, aId, boutId } = await scored();
+  await api.call('POST', '/api/tbrb/names/link', { name: 'Oleksandr Usyk', fighter_id: aId });
+  // An earlier bout of Usyk's, finalised before any list: unranked, and stays so.
+  const early =
+    (await api.call('POST', '/api/events', { date: '2024-04-01', venue_id: await venueId(api) }))
+      .json;
+  const fury2 = (await api.call('GET', `/api/bouts/${boutId}`)).json.fighter_b_id;
+  const earlyBout = (await api.call('POST', '/api/bouts', {
+    event_id: early.id,
+    weight_class_id: HEAVYWEIGHT,
+    scheduled_rounds: 12,
+    fighter_a_id: aId,
+    fighter_b_id: fury2,
+  })).json.id;
+  await finalise(api, earlyBout, { decision_type: 'UD', winner: 'A' });
+  assertEquals(getBout(api.db, earlyBout)!.a_tbrb_rank, null);
+  // Usyk drops to #1 on a list of 2024-05-10, before the fight on the 18th.
+  const dropped = [
+    { rank: 1, name: 'Oleksandr Usyk' },
+    ...live[0].rows.slice(1, 10).map((r, i) => ({ rank: i + 2, name: r.name })),
+  ];
+  const report = storeChangedLists(api.db, withHeavy(dropped), '2024-05-10');
+  assertEquals(report.reread, 1);
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, 1);
+  assertEquals(getBout(api.db, earlyBout)!.a_tbrb_rank, null);
+});
+
+Deno.test('a side with no snapshot, or a bout at a contracted weight, has no rank to re-read', async () => {
+  const api = testApi();
+  const { aId, boutId } = await usykFury(api);
+  storeChangedLists(api.db, live, '2024-05-01');
+  // Never saved: no snapshot at all.
+  await api.call('POST', '/api/tbrb/names/link', { name: 'Oleksandr Usyk', fighter_id: aId });
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, null);
+  assertEquals(getBout(api.db, boutId)!.a_won, null);
+  // At a contracted weight: saved, but no class to read (D59).
+  const other = testApi();
+  const ids = await usykFury(other);
+  await other.call('PATCH', `/api/bouts/${ids.boutId}`, {
+    weight_class_id: null,
+    contracted_weight: 210,
+  });
+  storeChangedLists(other.db, live, '2024-05-01');
+  await finalise(other, ids.boutId, { decision_type: 'UD', winner: 'A' });
+  const res = await other.call('POST', '/api/tbrb/names/link', {
+    name: 'Oleksandr Usyk',
+    fighter_id: ids.aId,
+  });
+  assertEquals(res.json.reread, 0);
+  assertEquals(getBout(other.db, ids.boutId)!.a_tbrb_rank, null);
+});
+
+Deno.test('linking refuses an unknown fighter, a name on no list, and another fighter’s alias', async () => {
+  const { api, aId, bId } = await scored();
+  const link = (name: string, fighter_id: number) =>
+    api.call('POST', '/api/tbrb/names/link', { name, fighter_id });
+  assertEquals((await link('Oleksandr Usyk', 9999)).status, 404);
+  assertEquals((await link('Nobody Atall', aId)).status, 404);
+  assertEquals(
+    (await api.call('POST', '/api/tbrb/names/link', { name: '', fighter_id: aId })).status,
+    400,
+  );
+  // "Daniel Dubois" is Fury's alias, but the rows came before it: no link to Usyk.
+  insertAlias(api.db, bId, 'Daniel Dubois');
+  assertEquals((await link('Daniel Dubois', aId)).status, 409);
+  assertEquals(count(api, `fighter_name = 'Daniel Dubois' AND fighter_id IS NULL`), 1);
+  // To the fighter whose alias it already is, it links without a second alias.
+  assertEquals((await link('Daniel Dubois', bId)).status, 200);
+  deepStrictEqual(listAliases(api.db, bId).map((a) => a.alias), ['Daniel Dubois']);
+  // Linked once, it is no longer an unlinked name.
+  assertEquals((await link('Daniel Dubois', bId)).status, 404);
+});
+
+Deno.test('hiding a name keeps its rows and keeps it linkable; linking shows it again', async () => {
+  const { api, bId } = await scored();
+  const hide = (name: string, hidden: boolean) =>
+    api.call('PUT', '/api/tbrb/names/hidden', { name, hidden });
+  deepStrictEqual((await hide('Daniel Dubois', true)).json, {
+    name: 'Daniel Dubois',
+    hidden: true,
+  });
+  assertEquals((await names(api)).find((n) => n.name === 'Daniel Dubois')!.hidden, true);
+  assertEquals(count(api, `fighter_name = 'Daniel Dubois'`), 1);
+  // Shown again.
+  await hide('Daniel Dubois', false);
+  assertEquals((await names(api)).find((n) => n.name === 'Daniel Dubois')!.hidden, false);
+  // Hidden, then linked (a boxer watched later): linked, and no longer hidden.
+  await hide('Daniel Dubois', true);
+  assertEquals(
+    (await api.call('POST', '/api/tbrb/names/link', { name: 'Daniel Dubois', fighter_id: bId }))
+      .status,
+    200,
+  );
+  assertEquals(api.db.prepare('SELECT COUNT(*) AS n FROM tbrb_hidden_name').get()!.n, 0);
+  assertEquals((await hide('Nobody Atall', true)).status, 404);
+  assertEquals(
+    (await api.call('PUT', '/api/tbrb/names/hidden', { name: 'Daniel Dubois' })).status,
+    400,
+  );
+});
+
+Deno.test('the current lists are each class’s latest, champion first', async () => {
+  const { api } = await scored();
+  storeChangedLists(api.db, withHeavy(live[0].rows.slice(1)), '2024-06-01');
+  const current = (await api.call('GET', '/api/tbrb/current')).json as {
+    weight_class_id: number;
+    snapshot_date: string;
+    rows: { rank: number; fighter_name: string; fighter_id: number | null }[];
+  }[];
+  assertEquals(current.length, 17);
+  const heavy = current.find((l) => l.weight_class_id === HEAVYWEIGHT)!;
+  assertEquals(heavy.snapshot_date, '2024-06-01');
+  deepStrictEqual(heavy.rows[0], { rank: 1, fighter_name: 'Daniel Dubois', fighter_id: null });
+  assertEquals(current.find((l) => l.weight_class_id === 17)!.snapshot_date, '2024-05-01');
+  assertEquals((await api.call('GET', '/api/tbrb/fighters/9999')).status, 404);
+});
+
+Deno.test('a merge re-reads the target’s bouts against the rows the duplicate brings', async () => {
+  const { api, aId, boutId } = await scored();
+  // The same man entered twice: the board's name is linked to the duplicate.
+  const dup =
+    (await api.call('POST', '/api/fighters', { first_name: 'Olexandr', last_name: 'Usyk' })).json
+      .id;
+  await api.call('POST', '/api/tbrb/names/link', { name: 'Oleksandr Usyk', fighter_id: dup });
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, null);
+  const merged = await api.call('POST', `/api/fighters/${dup}/merge/${aId}?records=add`);
+  assertEquals(merged.status, 200);
+  // Usyk's own bout now reads the list the duplicate brought: champion.
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, 0);
+});
+
+Deno.test('a merge whose duplicate brings no TBRB rows changes no bout’s rank', async () => {
+  const { api, aId, boutId } = await scored();
+  await api.call('POST', '/api/tbrb/names/link', { name: 'Oleksandr Usyk', fighter_id: aId });
+  const dup =
+    (await api.call('POST', '/api/fighters', { first_name: 'O.', last_name: 'Usyk' })).json.id;
+  assertEquals(
+    (await api.call('POST', `/api/fighters/${dup}/merge/${aId}?records=add`)).status,
+    200,
+  );
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, 0);
+});

@@ -57,7 +57,7 @@ Deno.test('the same page the next day stores nothing', () => {
   const db = testDatabase();
   storeChangedLists(db, live, '2026-11-28');
   const report = storeChangedLists(db, live, '2026-11-29');
-  deepStrictEqual(report, { stored: [], unchanged: 17 });
+  deepStrictEqual(report, { stored: [], unchanged: 17, reread: 0 });
   assertEquals(count(db), 177);
   deepStrictEqual(dates(db), ['2026-11-28']);
 });
@@ -73,7 +73,7 @@ Deno.test('a class whose list changed is stored under the new date; the others a
     ...heavy.slice(3),
   ];
   const report = storeChangedLists(db, withRows(null, swapped), '2026-12-02');
-  deepStrictEqual(report, { stored: ['Heavyweight (+200lbs/+91kg)'], unchanged: 16 });
+  deepStrictEqual(report, { stored: ['Heavyweight (+200lbs/+91kg)'], unchanged: 16, reread: 0 });
   assertEquals(listTbrbSnapshot(db, HEAVY, '2026-12-02')[1].fighter_name, 'Agit Kabayel');
   assertEquals(listTbrbSnapshot(db, FLY, '2026-12-02').length, 0);
   // The old list stays: it is the standing for a fight before the change.
@@ -153,7 +153,11 @@ Deno.test('a same-day change back to the list before leaves only that list', () 
   storeChangedLists(db, live, '2026-11-27');
   storeChangedLists(db, b, '2026-11-28');
   // Back to A: the 28th's list goes, the 27th's is the latest, nothing is stored.
-  deepStrictEqual(storeChangedLists(db, live, '2026-11-28'), { stored: [], unchanged: 17 });
+  deepStrictEqual(storeChangedLists(db, live, '2026-11-28'), {
+    stored: [],
+    unchanged: 17,
+    reread: 0,
+  });
   assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-28').length, 0);
   deepStrictEqual(dates(db), ['2026-11-27']);
   // A, then B, then C on the 28th: the 28th holds C, the 27th still A.
@@ -162,7 +166,7 @@ Deno.test('a same-day change back to the list before leaves only that list', () 
   assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-28')[10].fighter_name, 'Another One');
   assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-27')[10].fighter_name, heavy[10].name);
   // C again the same day: nothing changes.
-  deepStrictEqual(storeChangedLists(db, c, '2026-11-28'), { stored: [], unchanged: 17 });
+  deepStrictEqual(storeChangedLists(db, c, '2026-11-28'), { stored: [], unchanged: 17, reread: 0 });
   assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-28').length, 11);
 });
 

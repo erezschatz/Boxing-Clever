@@ -186,6 +186,63 @@ export function setSideSnapshot(db: Database, id: number, side: 'a' | 'b', s: Si
   return db.prepare(sql).run({ ...s, id }).changes > 0;
 }
 
+// The bouts whose copied TBRB rank a change could alter (D171): those with
+// a class (a contracted weight has no rank, D59) and at least one side
+// snapshotted, either every such bout of one fighter's, or every one of a
+// class dated on or after a day. A side with no snapshot has no rank to read.
+export type RankedBout = {
+  id: number;
+  date: string;
+  weight_class_id: number;
+  fighter_a_id: number;
+  fighter_b_id: number;
+  a_snapshot: boolean;
+  b_snapshot: boolean;
+  a_tbrb_rank: number | null;
+  b_tbrb_rank: number | null;
+};
+
+export function listRankedBouts(
+  db: Database,
+  of: { fighterId: number } | { weightClassId: number; fromDate: string },
+): RankedBout[] {
+  const where = 'fighterId' in of
+    ? '(b.fighter_a_id = :fighter OR b.fighter_b_id = :fighter)'
+    : 'b.weight_class_id = :cls AND e.date >= :from';
+  const params: Record<string, number | string> = 'fighterId' in of
+    ? { fighter: of.fighterId }
+    : { cls: of.weightClassId, from: of.fromDate };
+  const rows = db.prepare(
+    `SELECT b.id, e.date, b.weight_class_id, b.fighter_a_id, b.fighter_b_id,
+            b.a_won IS NOT NULL AS a_snapshot, b.b_won IS NOT NULL AS b_snapshot,
+            b.a_tbrb_rank, b.b_tbrb_rank
+     FROM bout b JOIN event e ON e.id = b.event_id
+     WHERE b.weight_class_id IS NOT NULL AND (b.a_won IS NOT NULL OR b.b_won IS NOT NULL)
+       AND ${where}
+     ORDER BY e.date, b.id`,
+  ).all(params) as (Omit<RankedBout, 'a_snapshot' | 'b_snapshot'> & {
+    a_snapshot: number;
+    b_snapshot: number;
+  })[];
+  return rows.map((r) => ({
+    ...r,
+    a_snapshot: r.a_snapshot === 1,
+    b_snapshot: r.b_snapshot === 1,
+  }));
+}
+
+// One side's copied TBRB rank, the one part of the snapshot re-read later
+// (D25, D171).
+export function setSideTbrbRank(
+  db: Database,
+  id: number,
+  side: 'a' | 'b',
+  rank: number | null,
+): void {
+  const column = side === 'a' ? 'a_tbrb_rank' : 'b_tbrb_rank';
+  db.prepare(`UPDATE bout SET ${column} = ? WHERE id = ?`).run(rank, id);
+}
+
 // A draft whose fighter was replaced holds a snapshot of the wrong person;
 // clearing it lets the next save take the right one (D32).
 export function clearSnapshot(db: Database, id: number, side: 'a' | 'b'): boolean {

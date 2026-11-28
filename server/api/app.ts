@@ -11,6 +11,7 @@ import { venueRoutes } from './venues.ts';
 import { titleRoutes } from './titles.ts';
 import { boutRoutes } from './bouts.ts';
 import { cardRoutes } from './card.ts';
+import { tbrbRoutes } from './tbrb.ts';
 
 export const VERSION = '2.0.0-draft';
 
@@ -25,6 +26,7 @@ export function createApp(db: GetDb): Hono {
   app.route('/api/titles', titleRoutes(db));
   app.route('/api/bouts', boutRoutes(db));
   app.route('/api/bouts', cardRoutes(db));
+  app.route('/api/tbrb', tbrbRoutes(db));
 
   // An API path nobody registered is a 404, never the front page (D5).
   app.all('/api/*', (c) => c.json({ error: 'not found' }, 404));

@@ -2018,3 +2018,27 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — Erez, 2026-11-28: "A small database is always preferrable to losing data. I may go back to an old 2023 event or something and those names will then need to be fetches, but I don't want the list to just bloat." Of the 175 names on the 2026-11-28 lists, about 78 are no fighter in the database.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D173 · 2026-11-28 · The linking page suggests close spellings, not only the exact name; a suggestion is never a link
+
+**Decision** — Beside each unlinked name the linking page offers the fighters it may be: the one whose full name is exactly the board's first, then those whose name is close. Close is judged on the two names without case, accents or punctuation, with one sound written two ways made one ("ks" and "x", "y" and "i", double letters): the last name the same within one letter (two from eight letters), the first name within one letter (two from eight letters, three from twelve) or an initial of it, middle names on either side left out (`server/tbrb/suggest.ts`). Nothing is linked until Erez clicks. This does not reopen D14: D14 rejected fuzzy matching for links, which attach a ranking without anyone looking; a suggestion is shown and confirmed, and the link it leads to is still an exact alias.
+**Rejected** — Exact full names only, which Claude offered first and Erez answered "There should be some leeway"; a looser match that would offer a different man ("Jose Miranda" for "Jason Mariner"); linking a close match without a click.
+**Why** — Erez, 2026-11-28: "If I wrote Olexandr Usyk as Alexander Usyk, then at least make an effort to match those rather than ignore it. Not to the level of suggesting Jose Miranda to Jason Mariner, but if it's 'close enough' then it may be the same guy just incoorectly entered." On the 2026-11-28 lists and the database as it stood, 33 of 98 unlinked names get a suggestion, 18 of them exact.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D174 · 2026-11-28 · A TBRB name travels in the request body, not the path
+
+**Decision** — Linking and hiding are `POST /api/tbrb/names/link` and `PUT /api/tbrb/names/hidden`, each with the name in its JSON body.
+**Rejected** — The name in the path (`/api/tbrb/names/:name/link`).
+**Why** — The board's names hold spaces, apostrophes, commas and full stops ("Lamont Roach, Jr."); a body carries them as they are stored, with nothing to encode or decode on either side.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D175 · 2026-11-28 · A merge re-reads the target's bouts
+
+**Decision** — `POST /api/fighters/:id/merge/:targetId` re-reads the copied rank of every bout of the target's, its own and those moved from the duplicate, in the merge's transaction, after the TBRB rows move. A side with no snapshot and a bout at a contracted weight stay as they are, as in every re-read.
+**Rejected** — Leaving the merge out, as this commit's first draft did and its record said ("raised with Erez, not built").
+**Why** — D171 re-reads whenever something changes what `rankAsOf` would answer, and a merge does: the target gains the duplicate's linked rows. The reviewer of this commit found the gap named but not decided. The database holds such duplicates now ("Oleksandr Usyk" and "Olexandr Usyk"), so the first merges will be of fighters the board ranks.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)

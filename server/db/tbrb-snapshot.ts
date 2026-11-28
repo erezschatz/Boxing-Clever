@@ -53,6 +53,75 @@ export function deleteTbrbSnapshot(db: Database, weightClassId: number, date: st
   );
 }
 
+// The names on stored lists that link to no fighter, for the linking page
+// (D14, D172): how many rows carry each, where it last stood (its latest
+// list's date, class and rank) and whether it is hidden. The fighters it may
+// be are suggested beside it by server/tbrb/suggest.ts (D173).
+export type UnlinkedName = {
+  name: string;
+  rows: number;
+  snapshot_date: string;
+  weight_class_id: number;
+  rank: number;
+  hidden: boolean;
+};
+
+export function listUnlinkedNames(db: Database): UnlinkedName[] {
+  const names = db.prepare(
+    `SELECT s.fighter_name AS name, COUNT(*) AS rows,
+            (h.name IS NOT NULL) AS hidden
+     FROM tbrb_snapshot s LEFT JOIN tbrb_hidden_name h ON h.name = s.fighter_name
+     WHERE s.fighter_id IS NULL
+     GROUP BY s.fighter_name
+     ORDER BY s.fighter_name`,
+  ).all() as { name: string; rows: number; hidden: number }[];
+  const latest = db.prepare(
+    `SELECT snapshot_date, weight_class_id, rank FROM tbrb_snapshot
+     WHERE fighter_name = ? AND fighter_id IS NULL
+     ORDER BY snapshot_date DESC, rank LIMIT 1`,
+  );
+  return names.map((n) => {
+    const at = latest.get(n.name) as {
+      snapshot_date: string;
+      weight_class_id: number;
+      rank: number;
+    };
+    return {
+      name: n.name,
+      rows: n.rows,
+      ...at,
+      hidden: n.hidden === 1,
+    };
+  });
+}
+
+export function isUnlinkedTbrbName(db: Database, name: string): boolean {
+  return db.prepare(
+    'SELECT 1 FROM tbrb_snapshot WHERE fighter_name = ? AND fighter_id IS NULL LIMIT 1',
+  ).get(name) !== undefined;
+}
+
+// Linking: every stored row with that name and no fighter is the fighter's.
+export function linkTbrbName(db: Database, name: string, fighterId: number): number {
+  return Number(
+    db.prepare(
+      'UPDATE tbrb_snapshot SET fighter_id = ? WHERE fighter_name = ? AND fighter_id IS NULL',
+    ).run(fighterId, name).changes,
+  );
+}
+
+// Each class's latest list, champion first, for GET /api/tbrb/current.
+export function latestTbrbLists(db: Database): TbrbSnapshot[] {
+  return db.prepare(
+    `SELECT s.* FROM tbrb_snapshot s
+     JOIN (
+       SELECT weight_class_id, MAX(snapshot_date) AS latest FROM tbrb_snapshot
+       GROUP BY weight_class_id
+     ) l ON l.weight_class_id = s.weight_class_id AND l.latest = s.snapshot_date
+     ORDER BY s.weight_class_id, s.rank`,
+  ).all() as TbrbSnapshot[];
+}
+
 // Merge: rankings linked to the duplicate are the target's.
 export function repointTbrbRows(db: Database, fromId: number, toId: number): number {
   return Number(

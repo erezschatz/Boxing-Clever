@@ -20,6 +20,7 @@ import {
   listTbrbRowsForFighter,
   repointTbrbRows,
 } from '../db/tbrb-snapshot.ts';
+import { rereadRanks } from '../tbrb/reread.ts';
 import { listTitleLinesForFighter } from '../db/bout-title.ts';
 import type { Database } from '../db/connection.ts';
 import { titlesHeld } from '../rules/titles.ts';
@@ -262,6 +263,10 @@ export function fighterRoutes(db: GetDb): Hono {
       repointAliases(db(), dupId, targetId);
       repointTbrbRows(db(), dupId, targetId);
       repointAdjustments(db(), dupId, targetId);
+      // The target may now be on lists only the duplicate was linked to:
+      // every bout of theirs, their own and the duplicate's, has its copied
+      // rank read again (D171, D175).
+      rereadRanks(db(), { fighterId: targetId });
       setFighterRecord(db(), targetId, preview.target.after);
       deleteFighter(db(), dupId);
     });

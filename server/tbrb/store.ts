@@ -11,7 +11,9 @@
 // class's latest list is refused: the daily run only adds the newest.
 //
 // A name links to a fighter only through an exact alias (D14); every other
-// name is stored unlinked, for the user to link once.
+// name is stored unlinked, for the user to link once. Every bout of a class
+// whose list changed, dated on or after the change, has its copied rank read
+// again (D171).
 import { type Database, transaction } from '../db/connection.ts';
 import { findFighterIdByAlias } from '../db/fighter-alias.ts';
 import {
@@ -22,10 +24,12 @@ import {
 } from '../db/tbrb-snapshot.ts';
 import { listWeightClasses } from '../db/weight-class.ts';
 import type { TbrbList } from './parse.ts';
+import { rereadRanks } from './reread.ts';
 
 export type StoreReport = {
   stored: string[]; // the board's headings of the classes stored under the date
   unchanged: number;
+  reread: number; // bout sides whose copied rank changed (D171)
 };
 
 export function storeChangedLists(db: Database, lists: TbrbList[], date: string): StoreReport {
@@ -40,7 +44,7 @@ export function storeChangedLists(db: Database, lists: TbrbList[], date: string)
 
   // All the classes or none: a run that fails half-way stores nothing.
   return transaction(db, () => {
-    const report: StoreReport = { stored: [], unchanged: 0 };
+    const report: StoreReport = { stored: [], unchanged: 0, reread: 0 };
     for (const list of lists) {
       const classId = classOf(list);
       // The daily run only adds the newest list. A date before a class's
@@ -63,6 +67,10 @@ export function storeChangedLists(db: Database, lists: TbrbList[], date: string)
       const before = latest === undefined ? [] : listTbrbSnapshot(db, classId, latest);
       if (sameList(before, list)) {
         report.unchanged += 1;
+        // A restored list changed the standing of the day's bouts back.
+        if (newest === date) {
+          report.reread += rereadRanks(db, { weightClassId: classId, fromDate: date });
+        }
         continue;
       }
       for (const row of list.rows) {
@@ -75,6 +83,9 @@ export function storeChangedLists(db: Database, lists: TbrbList[], date: string)
         });
       }
       report.stored.push(list.heading);
+      // The new list is the class's newest, so it governs every bout of the
+      // class from its date on.
+      report.reread += rereadRanks(db, { weightClassId: classId, fromDate: date });
     }
     return report;
   });

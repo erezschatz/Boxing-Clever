@@ -17,6 +17,7 @@ const SPEC_TABLES = [
   'import_reject',
   'record_adjustment',
   'round_score',
+  'tbrb_hidden_name',
   'tbrb_snapshot',
   'title',
   'venue',
@@ -493,7 +494,7 @@ Deno.test('migration 009: every bout is snapshotted as before; only a marked one
       VALUES (1, 1, 1, 9, 12, 1, 2);
   `);
   const before = { ...db.prepare('SELECT * FROM bout').get() };
-  deepStrictEqual(migrate(db), [9]);
+  deepStrictEqual(migrate(db, readMigrations().filter((m) => m.version <= 9)), [9]);
   deepStrictEqual({ ...db.prepare('SELECT * FROM bout').get() }, { ...before, no_snapshot: 0 });
   throws(() => db.exec('UPDATE bout SET no_snapshot = 2'), /CHECK/);
 });

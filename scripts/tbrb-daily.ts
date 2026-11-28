@@ -50,7 +50,8 @@ try {
   migrate(db);
   const report = storeChangedLists(db, lists, date);
   console.log(
-    `${stamp()} tbrb-daily ${date}: ${report.stored.length} stored, ${report.unchanged} unchanged` +
+    `${stamp()} tbrb-daily ${date}: ${report.stored.length} stored, ${report.unchanged} unchanged, ` +
+      `${report.reread} bout ranks re-read` +
       (report.stored.length > 0 ? ` (${report.stored.join('; ')})` : ''),
   );
 } catch (err) {
