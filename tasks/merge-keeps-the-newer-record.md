@@ -8,7 +8,7 @@ Erez, 2026-11-28, after merging seven fighters entered twice under two spellings
 
 **Acceptance.**
 - [x] Claude: a merge ends with the record of whichever copy fought last (a finalised bout or a kept result), and adds nothing; the preview says whose and why
-- [ ] Claude: the six records the merges of 2026-11-28 counted twice are put back, with the database copied aside first
+- [x] Claude: the six records the merges of 2026-11-28 counted twice are put back, with the database copied aside first
 - [ ] Erez: a merge seen in the browser, its dialog saying whose record is kept
 
 ## Decisions
@@ -96,3 +96,39 @@ This item's line, and the first of the item before, are put in the gate's "case 
 2026-11-28. The rule. `mergedRecord` in `server/rules/records.ts`, pure, picks the record of the copy that fought last (the decision above). `server/api/fighters.ts`'s merge plan dates each copy's last fight from its finalised bouts (`lastFinalisedDate`, new in `server/db/bout.ts`) and its kept results, and the preview now carries `duplicate.record`, both `last_fought` dates and `record_from` in place of `duplicate.record_dropped`; the merge writes that record as before. `front/merge-form.ts` shows the duplicate's record as kept or dropped, says who fought last, or that they last fought the same day, and that nothing is added (`whyThisRecord`), and its button is "Merge". `resultsAdded`, which only the old sum used, is gone from `server/rules/records.ts` with its test. `docs/SPEC.md` gives the new preview and rule. Tests: `tests/rules/records.test.ts` for the rule (both of the day's cases, no fights, the same day); `tests/api/merge.test.ts` rewritten for it, with the duplicate fighting last, the target fighting last with his record entered as an import enters it, and a kept result dating the record; `tests/api/fighters.test.ts` for the preview's shape; `tests/front/merge.test.ts` for the dialog's sentence, a tie included. Verified by `deno task test` (341 passed), `deno task check`, `deno fmt --check`, `deno lint` and `deno task build`. The six records are put back in the next commit. The review's items were fixed in this commit before it was made, but the second, which waits on Erez; the fixes were checked by the tests named, not read again by a second reader.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above
+
+## Review · 2026-11-28
+
+The data fix, read cold by a read-only subagent against the record above and the databases (each opened read-only): the six rows hold the values put back, the backup holds the values before, the morning-of copy plus each duplicate's results gives the values after, 545 is right as left, and the fighter table differs from the backup in those six rows only, every other table row for row the same. Its one item, as it gave it; ticked where the record now holds.
+
+### The pre-merge copy the record cites is not from the morning, is not named, and will be deleted
+
+**Found** — The record said the before-merge records came from "a copy of the database taken that morning"; it was taken at 19:27, is not named, sits in a scratchpad that is cleared, and differs from the pre-merge state in work that touches none of the fourteen fighters.
+
+**Done when**
+
+- [x] The record's source for the before-merge records → named by its file and time (19:27, 2026-11-28), with no claim that it is from the morning.
+- [x] The before-merge values for 45, 75, 79, 109, 242, 267 and 545, and the duplicates' bouts used for each → stated in the record itself or kept somewhere that lasts, so they can be checked once the scratchpad is cleared.
+- [x] Changes between that copy and the merges that touch none of the 14 fighters (bout 902, fighters 1294 to 1297, bout 903, event 238) → said to leave the baseline valid for those fighters, or not mentioned as if the copy were the exact pre-merge state.
+- [x] The table's values, the backup, the one transaction, the guard on the double-counted value, and 545 left as it was → unchanged in the record.
+
+**Not asked** — No new writes to `data/boxing.db`, and no copying the scratchpad file into the repo, unless Erez wants that.
+
+It also noticed, outside this fix, that bout 40 (79 v 80) is a TKO won by B while Christian Mbilli's (79) record shows no loss; raised with Erez.
+
+## What was done
+
+2026-11-28. The six records put back, in `data/boxing.db` (not in git). The database was first copied whole to `data/boxing.db.before-merge-fix-2026-11-28` with SQLite's `.backup`, while Erez's dev server was running. The records before the merges were read from a copy of `data/boxing.db` that Claude took at 19:27 that day, before Erez's seven merges, into the session's scratchpad (`link.db`, which will be cleared; so its numbers are given here). Between it and the merges other work went in (bout 902 finalised, fighters 1294–1297 and draft bout 903 added, event 238 moved to 2026-05-02), none of it touching the fourteen fighters below, so for them it is the state the merges started from. In it the targets held the "Put back to" records, there were no kept results, and the duplicates' finalised bouts were: Nasuakwa (1034) two TKO wins; Makhmudov (962) a TKO win and a loss; Mbili (1028) a TKO win; Olexandr Usyk (756) SD, SD and UD wins; Gary antuanne Russel (416) an MD win and a loss; Barboza. Jr. (1196) an SD win; Gary Russel Jr. (93) a TKO win on 2025-07-19, after 545's last fight on 2022-01-22. Each record had grown by exactly those results, checked with the rules' own arithmetic. They were written back in one transaction through `setFighterRecord`, each only if the record still held the double-counted value:
+
+| Fighter (id) | After the merge | Put back to |
+|---|---|---|
+| Tenshin Nasukawa (45) | 9-0-0 (4) | 7-0-0 (2) |
+| Arslanbek Makhmudov (75) | 21-3-0 (20) | 20-2-0 (19) |
+| Christian Mbilli (79) | 30-0-0 (25) | 29-0-0 (24) |
+| Oleksandr Usyk (109) | 27-0-0 (16) | 24-0-0 (16) |
+| Gary Antuanne Russell (242) | 20-2-0 (17) | 19-1-0 (17) |
+| Arnold Barboza Jr. (267) | 34-1-0 (11) | 33-1-0 (11) |
+
+Gary Russell. Jr. (545) is left at 32-2-0 (19): there the duplicate fought last, and the sum came to the record D178 keeps. Draws and no contests were 0 throughout. Nothing else in the database was written. No code changed, so no test: this is data, and the rule that stops it happening again is the commit before.
+
+Reviewed by: read-only Explore subagent, a cold check per `docs/reviewer.md` of this record against the databases opened read-only, 2026-11-28; its finding is the review above
