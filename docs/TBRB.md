@@ -40,10 +40,18 @@ retro-links every snapshot row with that name.
 
 ## Current rankings (task 12)
 
-- `server/tbrb/scrape.ts`: fetch the page, parse the per-class lists into
-  rows. Pure parse function over HTML text, tested against a saved copy of
-  the page in `tests/fixtures/tbrb-YYYY-MM-DD.html` (refresh the fixture
-  when the parser breaks; keep the old one as a regression).
+- `server/tbrb/parse.ts`: `parseRankings(html)` reads the page into one
+  list per class, each row a rank (0 for the crowned champion) and a name.
+  Pure, tested against a saved copy of the page in
+  `tests/fixtures/tbrb/tbrb-YYYY-MM-DD.html` (refresh the fixture when the
+  parser breaks; keep the old one as a regression). A class is known by the
+  limit in pounds its heading gives, never by its name (the board's "Junior
+  Welterweight" is the app's Super Lightweight); Heavyweight's "+200lbs" is
+  the class with no limit. A vacant title stores no champion. The parse is
+  all or nothing: the page must give the board's seventeen classes, each
+  under its own heading and ranked 1, 2, 3 …, and a heading, row, table or
+  name it does not understand throws, so a changed page stores nothing. The
+  parser only parses; fetching the page is the daily script's.
 - `scripts/tbrb-daily.ts`: run the scrape; if the parsed lists differ from
   the latest stored snapshot for a class, store a new snapshot dated today
   for that class. Identical lists store nothing. Run daily by a systemd
