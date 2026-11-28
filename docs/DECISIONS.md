@@ -2050,3 +2050,12 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — It is a list Erez works through and comes back to as each new list brings names, so it wants a place he can reach from anywhere; the header holds the app's places.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D177 · 2026-11-28 · Every letter on the fighters page starts folded, and a folded letter is its row alone
+
+**Decision** — `/fighters` opens with every letter folded. A folded letter shows the letter, its count and "open", and nothing under it; its last names are no longer listed. Opening and folding one letter is as before.
+**Rejected** — Every letter open at first, as D95 had it; a folded letter listing its last names, as D94 had it, which with 1,294 fighters still fills the page; opening the first letter, as the events page opens the newest year, since no letter is the one most wanted.
+**Why** — Erez, 2026-11-28: "The fighters page is huge, fold all the letters like the event page". A folded year on the events page is its row alone. This supersedes D95's "Every letter starts open" and D94's last sentence; the rest of both stands.
+Supersedes: D94, D95
+
+Source: [tasks/fighters-folded.md](../tasks/fighters-folded.md)

@@ -354,7 +354,8 @@ reference lists, every fighter, class and title (D34). Pages:
 - `/fighters` grouped by last-name initial, record as W-L-D (N KOs); merge;
   built to `docs/reference/design/Fighters.dc.html` (task restyle-fighters):
   the title with how many fighters, a section per letter with the letter
-  large and its count (a folded letter lists its last names), and the
+  large and its count, every letter folded at first and a folded one only
+  that row, as a folded year is on `/` (task fighters-folded), and the
   fighters in two columns, last name large, then first name and nickname,
   the record, Edit and Merge…
 - `/fighters/:id` the **fighter card** (redesigned): name, nickname,

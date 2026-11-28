@@ -8,11 +8,13 @@ import { FighterForm } from './fighter-form.ts';
 import { MergeForm } from './merge-form.ts';
 import { fighterCount, fighterName, initialOf, recordText } from './format.ts';
 
-type State = { fighters: Fighter[] | null; closed: Set<string> };
+// The letters unfolded; every one starts folded, as the events page's years
+// do but for the newest (task fighters-folded).
+type State = { fighters: Fighter[] | null; open: Set<string> };
 
 export class FightersPage extends Component<State> {
   constructor() {
-    super({ fighters: null, closed: new Set() });
+    super({ fighters: null, open: new Set() });
   }
 
   override async load() {
@@ -34,13 +36,13 @@ export class FightersPage extends Component<State> {
   }
 
   toggle(letter: string) {
-    const closed = new Set(this.state.closed);
-    if (!closed.delete(letter)) closed.add(letter);
-    this.set({ closed });
+    const open = new Set(this.state.open);
+    if (!open.delete(letter)) open.add(letter);
+    this.set({ open });
   }
 
   view() {
-    const { fighters, closed } = this.state;
+    const { fighters, open } = this.state;
     if (!fighters) return html`<p class="muted">Loading…</p>`;
     const head = html`
       <div class="fl-head">
@@ -68,7 +70,7 @@ export class FightersPage extends Component<State> {
         ${head}
         <div class="fl-letters">
           ${[...letters].map(([letter, ofLetter]) =>
-            this.letter(letter, ofLetter, !closed.has(letter))
+            this.letter(letter, ofLetter, open.has(letter))
           )}
         </div>
       </div>
@@ -76,8 +78,8 @@ export class FightersPage extends Component<State> {
   }
 
   // A letter: the letter large, its count, and "fold" or "open" (shown, not
-  // read out: the button's aria-expanded says it). Folded, it lists its last
-  // names so the letter still says who is under it.
+  // read out: the button's aria-expanded says it). Folded, it is that row
+  // alone, as a folded year is on the events page.
   letter(letter: string, fighters: Fighter[], isOpen: boolean) {
     return html`
       <section class="fl-letter">
@@ -89,9 +91,7 @@ export class FightersPage extends Component<State> {
                 · ${isOpen ? 'fold' : 'open'}</span></span>
           </button>
         </h2>
-        ${isOpen
-          ? this.list(fighters)
-          : html`<p class="fl-preview muted">${fighters.map((f) => f.last_name).join(', ')}</p>`}
+        ${isOpen ? this.list(fighters) : ''}
       </section>
     `;
   }
