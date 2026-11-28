@@ -69,6 +69,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [marquee-before-save](../tasks/marquee-before-save.md) — The scorecard's marquees before the first save, the titles at stake, and VS at the top · done
 - [marquee-stats-level](../tasks/marquee-stats-level.md) — The two sides' figures on one line · done
 - [merge-asks-before-records-move](../tasks/merge-asks-before-records-move.md) — Merge asks before records move · done
+- [merge-keeps-the-newer-record](../tasks/merge-keeps-the-newer-record.md) — A merge keeps the record of the one who fought last · done
 - [questions-2026-11-03](../tasks/questions-2026-11-03.md) — Open questions, 2026-11-03 · done
 - [quiet-missed-weight](../tasks/quiet-missed-weight.md) — A missed weight is noted quietly · done
 - [restyle-dialogs](../tasks/restyle-dialogs.md) — The dialogs, restyled · done

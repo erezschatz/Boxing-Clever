@@ -56,17 +56,6 @@ export function recordChange(before: Outcome | null, after: Outcome | null): Rec
   return { a: add(undo.a, apply.a), b: add(undo.b, apply.b) };
 }
 
-// What a set of finalised fights added to one fighter's record, each fought
-// on the side given. A merge carries this from the duplicate to the target,
-// so each moved fight is counted in the record of the fighter who now owns it
-// and a later reverse (D23) takes off only what was put on (D31).
-export function resultsAdded(fights: { outcome: Outcome; side: Side }[]): FightRecord {
-  return fights.reduce((sum, { outcome, side }) => {
-    const delta = recordDelta(outcome);
-    return add(sum, side === 'A' ? delta.a : delta.b);
-  }, NONE);
-}
-
 export function isNegative(record: FightRecord): boolean {
   return Object.values(record).some((n) => n < 0);
 }
@@ -98,4 +87,25 @@ function scale(r: FightRecord, k: number): FightRecord {
     nc: r.nc * k + 0,
     kos: r.kos * k + 0,
   };
+}
+
+// A merge's record (D178, superseding D31 and D61 on the record). A stored
+// record is a whole career as it stood after that fighter's last fight
+// counted in it, so when one person was entered twice, the copy that fought
+// last already counts every fight of the other: its record is the merged
+// one, and nothing is added to it. "Fought" is a finalised bout or a kept
+// result of a deleted one (D57), the fights a record counts; the date is
+// the event's. A copy with no such fight loses to one with one; with none
+// on either side, or both last fighting on one day, the target's stands.
+export type MergeSide = { record: FightRecord; lastFought: string | null };
+
+export function mergedRecord(
+  target: MergeSide,
+  duplicate: MergeSide,
+): { record: FightRecord; from: 'target' | 'duplicate' } {
+  const duplicateLater = duplicate.lastFought !== null &&
+    (target.lastFought === null || duplicate.lastFought > target.lastFought);
+  return duplicateLater
+    ? { record: duplicate.record, from: 'duplicate' }
+    : { record: target.record, from: 'target' };
 }

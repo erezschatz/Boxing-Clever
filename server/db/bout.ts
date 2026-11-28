@@ -80,6 +80,16 @@ export function listBoutsForEvent(db: Database, eventId: number): Bout[] {
     .all(eventId) as Bout[];
 }
 
+// The date of the fighter's last finalised bout, the last fight their stored
+// record counts from the bouts (D178), or null for none.
+export function lastFinalisedDate(db: Database, fighterId: number): string | null {
+  const row = db.prepare(
+    `SELECT MAX(event.date) AS last FROM bout JOIN event ON event.id = bout.event_id
+     WHERE (bout.fighter_a_id = :id OR bout.fighter_b_id = :id) AND bout.is_draft = 0`,
+  ).get({ id: fighterId });
+  return (row?.last as string | null) ?? null;
+}
+
 // A fighter's bouts as witnessed, oldest first, whichever side they were on.
 export function listBoutsForFighter(db: Database, fighterId: number): Bout[] {
   return db.prepare(

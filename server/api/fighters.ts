@@ -13,7 +13,12 @@ import {
   updateFighter,
 } from '../db/fighter.ts';
 import { listAliases, repointAliases } from '../db/fighter-alias.ts';
-import { countBoutsBetween, listBoutsForFighter, repointBoutFighter } from '../db/bout.ts';
+import {
+  countBoutsBetween,
+  lastFinalisedDate,
+  listBoutsForFighter,
+  repointBoutFighter,
+} from '../db/bout.ts';
 import {
   type CurrentRank,
   currentRanks,
@@ -29,8 +34,7 @@ import {
   listAdjustments,
   repointAdjustments,
 } from '../db/record-adjustment.ts';
-import type { Side } from '../rules/decisions.ts';
-import { applyDelta, type FightRecord, resultsAdded } from '../rules/records.ts';
+import { type FightRecord, mergedRecord } from '../rules/records.ts';
 import { boutView } from './card.ts';
 import { conflict, type GetDb, notFound, pathId, readBody } from './http.ts';
 
@@ -107,17 +111,24 @@ const recordOf = (f: FightRecord): FightRecord => ({
   kos: f.kos,
 });
 
-// What merging :id into :targetId does, or why it cannot (D28, D31). The
-// duplicate's own typed-in record is dropped; only the results of its
-// finalised fights travel with those fights.
+// What merging :id into :targetId does, or why it cannot (D31, D178). The
+// merged record is that of whichever of the two fought last, which already
+// counts the other's fights; the other's is dropped, and nothing is added.
 type MergePlan =
   | { ok: false; response: Response }
   | { ok: true; preview: MergePreview; dupId: number; targetId: number };
 
 // The wire shape of a merge's preview and answer (front/merge-form.ts).
 export type MergePreview = {
-  duplicate: { id: number; name: string; record_dropped: FightRecord };
-  target: { id: number; name: string; before: FightRecord; after: FightRecord };
+  duplicate: { id: number; name: string; record: FightRecord; last_fought: string | null };
+  target: {
+    id: number;
+    name: string;
+    before: FightRecord;
+    after: FightRecord;
+    last_fought: string | null;
+  };
+  record_from: 'target' | 'duplicate'; // whose record the target ends with
   bouts: number;
   finalised_bouts: number;
   aliases: number;
@@ -149,26 +160,36 @@ function mergePlan(c: Context, db: GetDb): MergePlan {
     };
   }
   const bouts = listBoutsForFighter(db(), dupId);
-  const finalised = bouts.filter((b) => b.is_draft === 0).map((b) => ({
-    outcome: { decision_type: b.decision_type!, winner: b.winner! }, // set when finalised (D18)
-    side: (b.fighter_a_id === dupId ? 'A' : 'B') as Side,
-  }));
-  // A result the duplicate kept after its bout was deleted (D57) is counted
-  // like a finalised fight: added to the target's record, and its adjustment
-  // moves with it, so a recompute of the target keeps it (D61).
+  // A kept result (D57) is a fight the record counts, so it dates the record
+  // as a finalised bout does; its row moves to the target with the merge.
   const kept = listAdjustments(db(), dupId);
-  const added = kept.reduce((sum, k) => applyDelta(sum, recordOf(k)), resultsAdded(finalised));
-  const before = recordOf(target);
+  const lastFought = (id: number, adjustments: { bout_date: string }[]) =>
+    [lastFinalisedDate(db(), id), ...adjustments.map((k) => k.bout_date)]
+      .filter((d): d is string => d !== null)
+      .reduce<string | null>((last, d) => (last === null || d > last ? d : last), null);
+  const targetSide = {
+    record: recordOf(target),
+    lastFought: lastFought(target.id, listAdjustments(db(), target.id)),
+  };
+  const dupSide = { record: recordOf(dup), lastFought: lastFought(dup.id, kept) };
+  const merged = mergedRecord(targetSide, dupSide);
   const preview: MergePreview = {
-    duplicate: { id: dup.id, name: nameOf(dup), record_dropped: recordOf(dup) },
+    duplicate: {
+      id: dup.id,
+      name: nameOf(dup),
+      record: dupSide.record,
+      last_fought: dupSide.lastFought,
+    },
     target: {
       id: target.id,
       name: nameOf(target),
-      before,
-      after: applyDelta(before, added),
+      before: targetSide.record,
+      after: merged.record,
+      last_fought: targetSide.lastFought,
     },
+    record_from: merged.from,
     bouts: bouts.length,
-    finalised_bouts: finalised.length,
+    finalised_bouts: bouts.filter((b) => b.is_draft === 0).length,
     aliases: listAliases(db(), dupId).length,
     tbrb_rows: listTbrbRowsForFighter(db(), dupId).length,
     kept_results: kept.length,
@@ -238,11 +259,11 @@ export function fighterRoutes(db: GetDb): Hono {
   // :id is the duplicate, :targetId the fighter it duplicates. GET says what
   // a merge would do; POST does it. Bouts, aliases, TBRB rows and kept
   // results (D57) move to the target and the duplicate is deleted, all in one
-  // transaction or not at all (SPEC Testing, tier 3). The duplicate's
-  // finalised fights and kept results are added to the target's record, so
-  // each is counted once, by its owner, and the
-  // duplicate's typed-in record is dropped. Every merge needs the user's
-  // ?records=add, else 409 with the preview (D31).
+  // transaction or not at all (SPEC Testing, tier 3). The target ends with
+  // the record of whichever of the two fought last (D178), which already
+  // counts the other's fights. Every merge needs the user's ?records=add
+  // (the approval of what it does to the record; the name is D31's), else
+  // 409 with the preview.
   routes.get('/:id/merge/:targetId', (c) => {
     const plan = mergePlan(c, db);
     return plan.ok ? c.json(plan.preview) : plan.response;

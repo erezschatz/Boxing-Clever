@@ -148,14 +148,17 @@ Deno.test('GET /api/fighters/:id/merge/:targetId previews the merge and changes 
     duplicate: {
       id: dup.id,
       name: 'Aleksandr Usyk',
-      record_dropped: { won: 21, lost: 0, draws: 0, nc: 0, kos: 14 },
+      record: { won: 21, lost: 0, draws: 0, nc: 0, kos: 14 },
+      last_fought: null,
     },
     target: {
       id: aId,
       name: 'Oleksandr Usyk',
       before: { won: 21, lost: 0, draws: 0, nc: 0, kos: 14 },
       after: { won: 21, lost: 0, draws: 0, nc: 0, kos: 14 },
+      last_fought: null,
     },
+    record_from: 'target',
     bouts: 0,
     finalised_bouts: 0,
     aliases: 0,

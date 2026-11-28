@@ -1,12 +1,12 @@
 // Merging a duplicate fighter into the one it duplicates, from the fighters
-// page (D28, D31; tasks/merge-asks-before-records-move.md). Pick who it
+// page (D31, D178; tasks/merge-keeps-the-newer-record.md). Pick who it
 // duplicates, see what happens to the records first, approve, and be told
 // what was done. Nothing moves without the approval.
 import { api, type Fighter, json, type MergePreview } from './api.ts';
 import { html, nothing } from './component.ts';
 import { DialogForm, type DialogState, FRESH } from './dialog.ts';
 import { findFighters } from './entry.ts';
-import { fighterName, recordText } from './format.ts';
+import { dateText, fighterName, recordText } from './format.ts';
 
 type Step =
   | { kind: 'pick'; query: string }
@@ -85,10 +85,6 @@ export class MergeForm extends DialogForm<State, MergePreview> {
     if (p.kept_results > 0) {
       moving.push(`${p.kept_results} kept ${p.kept_results === 1 ? 'result' : 'results'}`);
     }
-    const added = [
-      p.finalised_bouts > 0 ? 'the finalised fights' : '',
-      p.kept_results > 0 ? 'the deleted fights kept in the record' : '',
-    ].filter(Boolean).join(' and ');
     return html`
       <table class="list preview">
         <tbody>
@@ -97,8 +93,10 @@ export class MergeForm extends DialogForm<State, MergePreview> {
             <td class="record">${recordText(p.target.before)} → ${recordText(p.target.after)}</td>
           </tr>
           <tr>
-            <td>${p.duplicate.name}'s typed-in record</td>
-            <td class="record">${recordText(p.duplicate.record_dropped)} (dropped)</td>
+            <td>${p.duplicate.name}'s record</td>
+            <td class="record">${recordText(p.duplicate.record)} (${p.record_from === 'duplicate'
+              ? 'kept'
+              : 'dropped'})</td>
           </tr>
           <tr>
             <td>Moving</td>
@@ -106,9 +104,7 @@ export class MergeForm extends DialogForm<State, MergePreview> {
           </tr>
         </tbody>
       </table>
-      ${added
-        ? html`<p class="muted">The results of ${added} are added to ${p.target.name}'s record.</p>`
-        : nothing}
+      <p class="muted">${whyThisRecord(p)}</p>
     `;
   }
 
@@ -141,7 +137,7 @@ export class MergeForm extends DialogForm<State, MergePreview> {
       case 'approve':
         return html`
           <button type="button" ?disabled=${this.state.busy} @click=${() =>
-            this.approve(step.target)}>Merge and add the results</button>
+            this.approve(step.target)}>Merge</button>
           <button type="button" class="quiet" @click=${() =>
             this.set({ step: { kind: 'pick', query: '' } })}>Pick another</button>
         `;
@@ -149,4 +145,21 @@ export class MergeForm extends DialogForm<State, MergePreview> {
         return html`<button type="button" @click=${() => this.done(step.what)}>Close</button>`;
     }
   }
+}
+
+// Why the target ends with the record it does (D178): the one who fought
+// last already counts the other's fights, so nothing is added.
+export function whyThisRecord(p: MergePreview): string {
+  const keeper = p.record_from === 'duplicate' ? p.duplicate : p.target;
+  const other = p.record_from === 'duplicate' ? p.target : p.duplicate;
+  const last = keeper.last_fought;
+  if (last === null) {
+    return `Neither has a fight counted in their record, so ${p.target.name}'s record stays as it is.`;
+  }
+  if (p.target.last_fought === p.duplicate.last_fought) {
+    return `Both last fought on ${dateText(last)}, so ${p.target.name}'s record stays as it is; ` +
+      'nothing is added to it.';
+  }
+  return `${keeper.name} fought last (${dateText(last)}), so that record already counts ` +
+    `${other.name}'s fights; nothing is added to it.`;
 }

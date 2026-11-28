@@ -256,8 +256,8 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 | GET | `/api/weight-classes` | |
 | GET/POST | `/api/fighters` | the body carries the record the fighter arrives with, 0 when left out (D28); weight and unit go together |
 | GET/PATCH | `/api/fighters/:id` | PATCH may correct the record (D28) |
-| GET | `/api/fighters/:id/merge/:targetId` | the merge's preview: the target's record before and after, the duplicate's record that is dropped, and how many bouts (finalised among them), aliases, TBRB rows and kept results (`kept_results`) move (D31, D57) |
-| POST | `/api/fighters/:id/merge/:targetId` | `:id` is the duplicate. Its bouts, aliases, TBRB rows and record adjustments move to the target and it is deleted, in one transaction. The results of its finalised fights and its kept results are added to the target's record (D61). Every merge needs `?records=add`, else `409` with the preview (D31). The duplicate's typed-in record is dropped (D28). `409` if the two fought each other, in a bout or in a deleted one whose result was kept (D62); GET answers the same `409`. Answers the preview, carried out |
+| GET | `/api/fighters/:id/merge/:targetId` | the merge's preview: the target's record before and after, the duplicate's record, each one's last fight (`last_fought`, a finalised bout or a kept result), whose record the target ends with (`record_from`), and how many bouts (finalised among them), aliases, TBRB rows and kept results (`kept_results`) move (D31, D57, D178) |
+| POST | `/api/fighters/:id/merge/:targetId` | `:id` is the duplicate. Its bouts, aliases, TBRB rows and record adjustments move to the target and it is deleted, in one transaction. The target ends with the record of whichever of the two fought last, which already counts the other's fights; the other's is dropped and nothing is added (D178). Every merge needs `?records=add`, the approval of that, else `409` with the preview (D31). `409` if the two fought each other, in a bout or in a deleted one whose result was kept (D62); GET answers the same `409`. Answers the preview, carried out |
 | GET | `/api/fighters/:id/bouts` | history as witnessed, oldest first, each bout as `GET /api/bouts/:id` answers it (snapshot, `titles`, `card`; D34) |
 | GET | `/api/fighters/:id/standing` | where the fighter stands now, for the fighter card: `{titles: [title_id], tbrb: [{weight_class_id, rank, snapshot_date}]}`, the titles held as witnessed (Scoring §8) and their rank on each class's latest TBRB list that names them; a class whose latest list leaves them off is not there, which is unranked (D25) |
 | GET/POST | `/api/events` | an event is `{date, venue_id}`; it answers with `venue`, the venue's parts (D117) |
@@ -452,7 +452,7 @@ Three tiers, all run by `deno test`, all green before a step is done:
 3. **State across requests** — what a sequence leaves behind: snapshot taken
    on first save and unchanged after (the TBRB rank excepted, D25); record moves once on finalise and not
    again; result edit reverses and re-applies; merge repoints bouts, aliases
-   and TBRB rows or nothing at all; importer rejects a bad row without
+   and TBRB rows or nothing at all, and keeps the record of the one who fought last; importer rejects a bad row without
    losing the batch.
 
 Not written: tests of Hono wiring, of SQL text, of lit-html output. Browser

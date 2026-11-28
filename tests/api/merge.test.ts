@@ -105,6 +105,8 @@ Deno.test('D31: a merge that moves finalised fights is refused with its preview 
   const { aId, dupId, dupBoutId } = await withDuplicate(api);
   await finalise(api, dupBoutId, { decision_type: 'UD', winner: 'A' }); // the duplicate won
   const targetBefore = recordOf(api.db, aId);
+  // The target has no finalised fight; the duplicate fought last (D178).
+  const dupRecord = recordOf(api.db, dupId);
 
   for (const query of ['', '?records=yes']) {
     const { status, json } = await api.call('POST', `/api/fighters/${dupId}/merge/${aId}${query}`);
@@ -112,7 +114,8 @@ Deno.test('D31: a merge that moves finalised fights is refused with its preview 
     assertEquals(typeof json.error, 'string');
     assertEquals(json.preview.finalised_bouts, 1);
     deepStrictEqual(json.preview.target.before, targetBefore);
-    deepStrictEqual(json.preview.target.after, { ...targetBefore, won: targetBefore.won + 1 });
+    deepStrictEqual(json.preview.target.after, dupRecord);
+    assertEquals(json.preview.record_from, 'duplicate');
   }
   // Nothing moved.
   assertEquals(getFighter(api.db, dupId)?.id, dupId);
@@ -120,39 +123,67 @@ Deno.test('D31: a merge that moves finalised fights is refused with its preview 
   deepStrictEqual(recordOf(api.db, aId), targetBefore);
 });
 
-Deno.test('D31: an approved merge counts the moved results, so a later reverse undoes exactly them', async () => {
+Deno.test('D178: the duplicate fought last, so the target takes its record, and a later reverse undoes that fight', async () => {
   const api = testApi();
   const { aId, dupId, dupBoutId } = await withDuplicate(api);
   await finalise(api, dupBoutId, { decision_type: 'KO', winner: 'A' }); // the duplicate won by KO
-  const targetBefore = recordOf(api.db, aId); // 21-0, 14 KOs
+  const dupRecord = recordOf(api.db, dupId); // 22-0, 15 KOs: 21-0 (14) and this KO
 
   const merged = await api.call('POST', `/api/fighters/${dupId}/merge/${aId}?records=add`);
   assertEquals(merged.status, 200);
-  const after = { ...targetBefore, won: targetBefore.won + 1, kos: targetBefore.kos + 1 };
-  deepStrictEqual(merged.json.target.after, after); // it says what it did
-  deepStrictEqual(recordOf(api.db, aId), after);
+  deepStrictEqual(merged.json.target.after, dupRecord); // it says what it did
+  deepStrictEqual(recordOf(api.db, aId), dupRecord);
 
-  // Deleting that fight later with reverse brings the target back to where it was.
+  // Deleting that fight later with reverse takes exactly its result away.
   const deleted = await api.call('DELETE', `/api/bouts/${dupBoutId}?records=reverse`);
   assertEquals(deleted.status, 200);
-  deepStrictEqual(recordOf(api.db, aId), targetBefore);
+  deepStrictEqual(recordOf(api.db, aId), {
+    ...dupRecord,
+    won: dupRecord.won - 1,
+    kos: dupRecord.kos - 1,
+  });
 });
 
-Deno.test("D57, D61: a merge moves the duplicate's kept results to the target and counts them", async () => {
+Deno.test('D178: the target fought last, so its record stands and the duplicate’s fights are not counted twice', async () => {
+  const api = testApi();
+  const { aId, boutId, dupId, dupBoutId } = await withDuplicate(api);
+  await finalise(api, dupBoutId, { decision_type: 'UD', winner: 'A' }); // 2023-08-26: 22-0
+  // The target's record is his career as entered after that fight, as an
+  // import enters it: 22-0, the 2023 win in it. Then his 2024 fight.
+  await api.call('PATCH', `/api/fighters/${aId}`, { won: 22 });
+  await finalise(api, boutId, { decision_type: 'SD', winner: 'A' }); // 2024-05-18: 23-0
+  const targetRecord = recordOf(api.db, aId);
+  assertEquals(targetRecord.won, 23);
+  const preview = await api.call('GET', `/api/fighters/${dupId}/merge/${aId}`);
+  deepStrictEqual(
+    [preview.json.record_from, preview.json.target.last_fought, preview.json.duplicate.last_fought],
+    ['target', '2024-05-18', '2023-08-26'],
+  );
+  assertEquals(
+    (await api.call('POST', `/api/fighters/${dupId}/merge/${aId}?records=add`)).status,
+    200,
+  );
+  deepStrictEqual(recordOf(api.db, aId), targetRecord);
+  assertEquals(getBout(api.db, dupBoutId)!.fighter_a_id, aId);
+});
+
+Deno.test("D57, D178: a merge moves the duplicate's kept results to the target, and a kept result dates the record", async () => {
   const api = testApi();
   const { aId, dupId, dupBoutId } = await withDuplicate(api);
   await finalise(api, dupBoutId, { decision_type: 'KO', winner: 'A' }); // the duplicate won by KO
   // The fight is deleted and its result kept in the duplicate's record.
   assertEquals((await api.call('DELETE', `/api/bouts/${dupBoutId}?records=keep`)).status, 200);
   deepStrictEqual(listAdjustments(api.db, dupId).map((k) => [k.won, k.kos]), [[1, 1]]);
-  const targetBefore = recordOf(api.db, aId);
-  const after = { ...targetBefore, won: targetBefore.won + 1, kos: targetBefore.kos + 1 };
+  // The kept result, of 2023-08-26, is the duplicate's last fight; the
+  // target has none, so the duplicate's record (which counts it) is kept.
+  const after = recordOf(api.db, dupId);
 
   const preview = await api.call('GET', `/api/fighters/${dupId}/merge/${aId}`);
   deepStrictEqual(
     [preview.json.finalised_bouts, preview.json.kept_results, preview.json.target.after],
     [0, 1, after],
   );
+  assertEquals(preview.json.duplicate.last_fought, '2023-08-26');
 
   const merged = await api.call('POST', `/api/fighters/${dupId}/merge/${aId}?records=add`);
   assertEquals(merged.status, 200);

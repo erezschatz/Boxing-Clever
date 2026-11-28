@@ -4,9 +4,9 @@ import {
   applyDelta,
   type FightRecord,
   isNoChange,
+  mergedRecord,
   recordChange,
   recordDelta,
-  resultsAdded,
   reverseDelta,
 } from '../../server/rules/records.ts';
 
@@ -96,16 +96,46 @@ Deno.test('§6: reversing a result undoes it exactly', () => {
   deepStrictEqual(recordChange({ decision_type: 'MT', winner: 'draw' }, null), reverseDelta(draw));
 });
 
-Deno.test('D31: what finalised fights added to one fighter, by the side they fought on', () => {
-  deepStrictEqual(resultsAdded([]), { won: 0, lost: 0, draws: 0, nc: 0, kos: 0 });
+// D178: one person entered twice; the copy that fought last already counts
+// every fight of the other.
+const career = (won: number, lost = 0, kos = 0): FightRecord => ({
+  won,
+  lost,
+  draws: 0,
+  nc: 0,
+  kos,
+});
+
+Deno.test('a merge keeps the record of the copy that fought last, and adds nothing', () => {
+  // Usyk as merged on 2026-11-28: the target fought last, so 24-0 (16), not 27-0.
   deepStrictEqual(
-    resultsAdded([
-      { outcome: { decision_type: 'KO', winner: 'A' }, side: 'A' }, // won by KO
-      { outcome: { decision_type: 'UD', winner: 'A' }, side: 'B' }, // lost
-      { outcome: { decision_type: 'SD', winner: 'B' }, side: 'B' }, // won
-      { outcome: { decision_type: 'D', winner: 'draw' }, side: 'A' },
-      { outcome: { decision_type: 'NC', winner: 'none' }, side: 'B' },
-    ]),
-    { won: 2, lost: 1, draws: 1, nc: 1, kos: 1 },
+    mergedRecord({ record: career(24, 0, 16), lastFought: '2025-07-19' }, {
+      record: career(23, 0, 14),
+      lastFought: '2024-12-21',
+    }),
+    { record: career(24, 0, 16), from: 'target' },
+  );
+  // Gary Russell Jr.: the duplicate fought last, so its record.
+  deepStrictEqual(
+    mergedRecord({ record: career(31, 2, 18), lastFought: '2022-01-22' }, {
+      record: career(32, 2, 19),
+      lastFought: '2025-07-19',
+    }),
+    { record: career(32, 2, 19), from: 'duplicate' },
+  );
+});
+
+Deno.test('a copy with no fight loses to one with a fight; with none, or one day, the target stands', () => {
+  const fought = { record: career(5), lastFought: '2024-01-01' };
+  const never = { record: career(9), lastFought: null };
+  deepStrictEqual(mergedRecord(never, fought), { record: career(5), from: 'duplicate' });
+  deepStrictEqual(mergedRecord(fought, never), { record: career(5), from: 'target' });
+  deepStrictEqual(mergedRecord(never, { record: career(1), lastFought: null }), {
+    record: career(9),
+    from: 'target',
+  });
+  deepStrictEqual(
+    mergedRecord(fought, { record: career(6), lastFought: '2024-01-01' }),
+    { record: career(5), from: 'target' },
   );
 });
