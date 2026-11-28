@@ -1986,3 +1986,27 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — Steps 04 and 05 had two records each in the same way. The fix, if one is wanted, is the plugin's: a step with open boxes not shown as done.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D169 · 2026-11-28 · A TBRB list is stored only when it changed, and a same-day change replaces that day's
+
+**Decision** — `server/tbrb/store.ts` compares each class's parsed list with that class's last stored list on or before the run's date. The same fighters at the same ranks, champion included, store nothing; anything else is stored under the date, so a title falling vacant or being filled is a change. When the last list is already dated that day, the new one replaces it, unless it is the list before that day's, which it then simply restores: that day's list goes and nothing is stored. A run dated before a class's latest list is refused with nothing stored; the daily run only adds the newest list, and filing older ones is task 13's. All the classes are stored in one transaction or none. The date is the machine's own calendar day.
+**Rejected** — A list every day whatever changed; a same-day change back stored as a second copy of the day before's list, and an earlier `--date` stored ahead of a later identical list, both of which the first draft did (the review below); two lists for one class on one date, which the table's `UNIQUE (snapshot_date, weight_class_id, fighter_name)` would refuse anyway when a name stays; keeping the classes stored before a failure; the date in UTC.
+**Why** — TBRB.md: one dated copy whenever a list changes, and the standing for a fight is the last list on or before it (D25), which wants one list per class per day. A list replaced the same day was never the standing for a whole day. The day is the user's: the run is on his laptop, and a fight's date is the local date of the event.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D170 · 2026-11-28 · The daily run is a launchd job on the laptop until deploy
+
+**Decision** — Until step 14 the daily run is `scripts/tbrb-daily.plist`, a launchd job on Erez's laptop, writing to the laptop's `data/boxing.db`; at deploy it moves to the systemd user timer on the Atrium machine. The acceptance box for the systemd timer is met at step 14, not here. The job runs at 12:00, or at the first wake after.
+**Rejected** — The systemd timer on the Atrium machine now, which would fill a database the deploy replaces with the laptop's; running it by hand until deploy, which loses any list the board replaces between two runs.
+**Why** — Erez, 2026-11-28: "launchd on laptop", choosing between the two Claude offered. The board shows only the current list, so a list it replaces before the next run is gone; a job that runs every day keeps that rare.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D171 · 2026-11-28 · A bout's copied TBRB rank is re-read when a list or a link changes it, in this step's linking commit
+
+**Decision** — The rank copied into a bout at first save (SPEC §7) is re-read whenever something changes what `rankAsOf` would answer for it: a list stored for the bout's class on a date that now governs the bout (the daily run, the history tool), or a name linked to one of its fighters. That re-read is built in this step's next commit, with linking, because both need it; this commit stores lists and re-reads nothing. Until then a bout dated the day of a run and first saved before that run keeps the rank of the list before. Bouts dated before every newly stored list are never touched.
+**Rejected** — Re-reading only when task 13's history is filed, as D25 words it; building the re-read in this commit, before anything links a name.
+**Why** — The reviewer of this commit found the re-read named as "still this step's" with no box or decision saying so. D25's reason, that a rank frozen before its list existed is wrong, holds just as much for a list stored the day of the fight or a name linked after the bout was saved. This extends D25 to those two cases and does not reopen it.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)

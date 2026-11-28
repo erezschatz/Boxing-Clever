@@ -64,9 +64,25 @@ import map. Restart Atrium.
 
 ## TBRB daily scrape (task 12)
 
-systemd user timer on the Atrium machine running
-`deno task tbrb-daily` once a day; `loginctl enable-linger` is already set
-for Atrium. Logs to the journal.
+Until deploy the laptop's database is the one in use, so the daily run is a
+launchd job there: `scripts/tbrb-daily.plist` runs `scripts/tbrb-daily.ts`
+at 12:00, or at the first wake after, into `data/boxing.db`, and appends
+one line per run to `~/Library/Logs/boxing-clever-tbrb.log`. Its paths are
+absolute (`/opt/homebrew/bin/deno`, `~/dev/boxing-clever-gh`); edit them if
+either moves. Install it once:
+
+    cp scripts/tbrb-daily.plist ~/Library/LaunchAgents/local.boxing-clever.tbrb-daily.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.boxing-clever.tbrb-daily.plist
+
+Run it now, to see it work: `launchctl kickstart gui/$(id -u)/local.boxing-clever.tbrb-daily`.
+Remove it (at deploy): `launchctl bootout gui/$(id -u)/local.boxing-clever.tbrb-daily`
+and delete the copy in `~/Library/LaunchAgents`. By hand at any time:
+`deno task tbrb-daily` (or `-- --date YYYY-MM-DD`, never before the latest
+list stored; `-- --url <page>`).
+
+At deploy (task 14) the job moves to a systemd user timer on the Atrium
+machine running `deno task tbrb-daily` once a day; `loginctl enable-linger`
+is already set for Atrium. Logs to the journal.
 
 ## Deployment
 

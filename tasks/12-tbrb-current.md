@@ -9,7 +9,7 @@ mine to link once.
 
 **Acceptance.**
 - [x] `server/tbrb/parse.ts` pure over HTML; fixture of the live page in `tests/fixtures/`
-- [ ] `scripts/tbrb-daily.ts`: diff against latest snapshot per class, store only on change, non-zero exit on an empty parse
+- [x] `scripts/tbrb-daily.ts`: diff against latest snapshot per class, store only on change, non-zero exit on an empty parse
 - [ ] `GET /api/tbrb/current`, `GET /api/tbrb/fighters/:id`; unlinked-names admin page; linking creates the alias and retro-links
 - [ ] As-of rank copied into the bout snapshot on finalise; shown on the scorecard header and the fighter card
 - [ ] systemd user timer on the Atrium machine (SETUP.md)
@@ -52,6 +52,24 @@ mine to link once.
 **Decision** — This step is built in several commits, each with its own `## What was done`. The record compiler (`scripts/compile-record.mjs`, the Unities plugin's file, not edited here) marks a task done once it has one, so `docs/PLAN.md` shows step 12 done from this commit while five acceptance boxes are open. That is left as it is here and raised with Erez; the boxes, not the PLAN line, say what is left.
 **Rejected** — Building all of step 12 in one commit; splitting it into task files of its own; editing PLAN.md by hand, which the gate refuses.
 **Why** — Steps 04 and 05 had two records each in the same way. The fix, if one is wanted, is the plugin's: a step with open boxes not shown as done.
+
+### 2026-11-28 · A TBRB list is stored only when it changed, and a same-day change replaces that day's
+
+**Decision** — `server/tbrb/store.ts` compares each class's parsed list with that class's last stored list on or before the run's date. The same fighters at the same ranks, champion included, store nothing; anything else is stored under the date, so a title falling vacant or being filled is a change. When the last list is already dated that day, the new one replaces it, unless it is the list before that day's, which it then simply restores: that day's list goes and nothing is stored. A run dated before a class's latest list is refused with nothing stored; the daily run only adds the newest list, and filing older ones is task 13's. All the classes are stored in one transaction or none. The date is the machine's own calendar day.
+**Rejected** — A list every day whatever changed; a same-day change back stored as a second copy of the day before's list, and an earlier `--date` stored ahead of a later identical list, both of which the first draft did (the review below); two lists for one class on one date, which the table's `UNIQUE (snapshot_date, weight_class_id, fighter_name)` would refuse anyway when a name stays; keeping the classes stored before a failure; the date in UTC.
+**Why** — TBRB.md: one dated copy whenever a list changes, and the standing for a fight is the last list on or before it (D25), which wants one list per class per day. A list replaced the same day was never the standing for a whole day. The day is the user's: the run is on his laptop, and a fight's date is the local date of the event.
+
+### 2026-11-28 · The daily run is a launchd job on the laptop until deploy
+
+**Decision** — Until step 14 the daily run is `scripts/tbrb-daily.plist`, a launchd job on Erez's laptop, writing to the laptop's `data/boxing.db`; at deploy it moves to the systemd user timer on the Atrium machine. The acceptance box for the systemd timer is met at step 14, not here. The job runs at 12:00, or at the first wake after.
+**Rejected** — The systemd timer on the Atrium machine now, which would fill a database the deploy replaces with the laptop's; running it by hand until deploy, which loses any list the board replaces between two runs.
+**Why** — Erez, 2026-11-28: "launchd on laptop", choosing between the two Claude offered. The board shows only the current list, so a list it replaces before the next run is gone; a job that runs every day keeps that rare.
+
+### 2026-11-28 · A bout's copied TBRB rank is re-read when a list or a link changes it, in this step's linking commit
+
+**Decision** — The rank copied into a bout at first save (SPEC §7) is re-read whenever something changes what `rankAsOf` would answer for it: a list stored for the bout's class on a date that now governs the bout (the daily run, the history tool), or a name linked to one of its fighters. That re-read is built in this step's next commit, with linking, because both need it; this commit stores lists and re-reads nothing. Until then a bout dated the day of a run and first saved before that run keeps the rank of the list before. Bouts dated before every newly stored list are never touched.
+**Rejected** — Re-reading only when task 13's history is filed, as D25 words it; building the re-read in this commit, before anything links a name.
+**Why** — The reviewer of this commit found the re-read named as "still this step's" with no box or decision saying so. D25's reason, that a rank frozen before its list existed is wrong, holds just as much for a list stored the day of the fight or a name linked after the bout was saved. This extends D25 to those two cases and does not reopen it.
 
 ## Review · 2026-11-28
 
@@ -168,3 +186,54 @@ The fifth line holds for the two forms the board uses ("OPEN", "Vacant"); a thir
 2026-11-28. The parser. `server/tbrb/parse.ts` exports `parseRankings(html)`, pure, returning one `{heading, lbs, rows: [{rank, name}]}` per class in page order, or `[]` for a page with no class headings and no tables; anything else it does not understand throws. Its rules are the decisions above: a class by its limit in pounds, all or nothing, regular expressions rather than a DOM parser, and the board's seventeen classes each under its own heading, ranked 1, 2, 3 …, with the board's "OPEN (…)" read as a vacant title and entities decoded once. The two reviews' items were fixed in this commit before it was made, all but the PLAN line (decision above). The fixes for the second review's items were checked by the tests named in it, not read again by a third reader. `tests/fixtures/tbrb/tbrb-2026-11-28.html` is tbrb.org/mens-rankings as fetched that day (seventeen classes, each ranked 1–10 under a crowned row: a champion in seven, "OPEN (…)", vacant, in ten), left out of `deno fmt` in `deno.json`. `tests/tbrb/parse.test.ts` reads it, reads it changed in one place (a heading written another way, a class removed), and reads small seventeen-class pages built in the test for each other case. `docs/TBRB.md` names the module `parse.ts` (it said `scrape.ts`), says the fetch is the daily script's, gives the fixture's folder and states the rules. Nothing stores a list yet: the daily script, the API, the linking page and the timer are the rest of this step, and PLAN.md shows the step done meanwhile (decision above). Verified by `deno task test` (302 passed), `deno task check`, `deno fmt --check` and `deno lint`; nothing here runs in the browser.
 
 Reviewed by: two read-only Explore subagents, each a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28: the first read the parser as first written, the second read the fixes against the first review; their findings are the two reviews above
+
+## Review · 2026-11-28
+
+The daily run, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the ticked acceptance box held on the code path, and nothing else needing a decision but the re-read below. Its items, as it gave them; ticked where the fix holds (`tests/tbrb/store.test.ts`).
+
+### A same-day change back to the day before's list stores a second copy of it
+
+**Found** — `server/tbrb/store.ts`, `storeChangedLists`: a list was compared only with the latest on or before the date, so A on 11-27, B on 11-28, then A again on 11-28 left A on both days and reported the class stored.
+
+**Done when**
+
+- [x] Day D-1 holds A, D holds B, a run on D parses A → D's list for that class is gone, D-1's A is the class's latest, and the run counts the class as unchanged, not stored
+- [x] Day D-1 holds A, D holds B, a run on D parses C (neither A nor B) → D holds C, D-1 still holds A
+- [x] Day D holds B and a run on D parses B → nothing changes; counted unchanged
+- [x] No list before D, D holds B, a run on D parses A → D holds A
+- [x] Other classes in the same run → stored or left alone by their own lists, in the same one transaction
+
+**Not asked** — Keeping a history of lists replaced within a day; any change to the table's schema.
+
+### `--date` earlier than a class's latest list leaves a later copy that is now redundant
+
+**Found** — `scripts/tbrb-daily.ts` took any `--date`, and the store never looked at lists after it: B on 11-28, then B with `--date 2026-11-25`, left B on both.
+
+**Done when**
+
+- [x] `--date` earlier than any class's latest stored list → exits 1, says why, stores nothing
+- [x] `--date` equal to or later than every class's latest list → behaves as today's run does
+- [x] Run with no `--date` → unchanged
+
+**Not asked** — Any back-fill or history behaviour (task 13); changes to `rankAsOf` or `currentRanks`.
+
+The first line is the store's refusal, thrown inside the transaction; the script prints any thrown error and exits 1, as the tests of its other failures show.
+
+### Re-reading as-of ranks after a daily store is called "this step's" but nothing tracks it
+
+**Found** — The record called the re-read "still this step's", but no box or decision said so; the rank is copied once, at first save (`snapshotOf` in `server/api/card.ts`).
+
+**Done when**
+
+- [x] The task file → a `## Decisions` entry or an acceptance box says whether bouts dated on or after a newly stored daily list get their copied rank re-read, and in which commit
+- [x] Bouts dated before every newly stored list → their copied rank does not change
+
+**Not asked** — Building the re-read here; changing how first save copies the rank.
+
+The first line is put in the gate's "case → outcome" form; the reader wrote it as a sentence.
+
+## What was done
+
+2026-11-28. The daily run. `scripts/tbrb-daily.ts` fetches tbrb.org/mens-rankings (or `--url`, a saved page as `file:///…`), parses it and hands the lists to `storeChangedLists` in `server/tbrb/store.ts`, under today's date or `--date`; it prints one line to say what it stored and exits 0, or says why it failed and exits 1 with nothing stored: an answer that is not 200, a page the parser throws on, a page with no lists, a run that could not finish. The store's rules are the first decision above; names link by exact alias only (D14). `server/db/tbrb-snapshot.ts` gains `latestTbrbDate` and `deleteTbrbSnapshot`. `scripts/tbrb-daily.plist` is the launchd job (second decision above); `docs/SETUP.md` says how to install, run, and remove it, and `docs/TBRB.md` states the store's rules and what a missed day costs. `deno task check` now checks the script, and `deno task tbrb-daily -- --date …` works: the script drops the `--` that `deno task` hands it. `tests/tbrb/store.test.ts` covers a first run, the next day's run of the same page, one class changed, a title vacated and filled, a same-day change, a same-day change back, a date before a stored list, linking by alias and not by name, and a failed run storing nothing. The review's items were fixed in this commit before it was made. `tests/tbrb/daily.test.ts` runs the script on the saved page, a maintenance page (`tests/fixtures/tbrb/maintenance.html`) and a missing file, and with a `--`. Verified by `deno task test` (316 passed), `deno task check`, `deno fmt --check`, `deno lint` and `plutil -lint` on the plist. The script was also run against the live site into a copy of `data/boxing.db` in the scratchpad: 17 classes, 177 rows, 79 names linked by alias; a second run dated the next day stored nothing; a URL that answers 404 failed and stored nothing. `data/boxing.db` itself has no TBRB rows yet, and the launchd job is not installed: both are Erez's. Not done here, and still this step's: re-reading bouts' copied rank (the third decision above, with the linking), the API, the linking page. The fixes for the review's items were checked by the tests named in it, not read again by a second reader.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above

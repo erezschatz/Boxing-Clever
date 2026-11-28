@@ -52,13 +52,22 @@ retro-links every snapshot row with that name.
   under its own heading and ranked 1, 2, 3 …, and a heading, row, table or
   name it does not understand throws, so a changed page stores nothing. The
   parser only parses; fetching the page is the daily script's.
-- `scripts/tbrb-daily.ts`: run the scrape; if the parsed lists differ from
-  the latest stored snapshot for a class, store a new snapshot dated today
-  for that class. Identical lists store nothing. Run daily by a systemd
-  user timer on the Atrium machine (SETUP.md); a day of downtime costs
-  nothing because the next run catches the change.
-- Failure (site down, markup changed → zero classes parsed) logs and exits
-  non-zero; it never stores an empty snapshot.
+- `scripts/tbrb-daily.ts`: fetch the page, parse it, and hand the lists to
+  `server/tbrb/store.ts`, which stores a class's list under today's date
+  (the machine's own) only where it differs from that class's last list on
+  or before today. Same fighters at the same ranks, champion included, is
+  the same list; a title falling vacant or filled is a change. A list that
+  changes again the same day replaces that day's, or, if it is back to the
+  list before, leaves only that one. A date before a class's latest list is
+  refused: the daily run only adds the newest list. All seventeen classes
+  are stored in one transaction, or none. A bout's copied rank is re-read
+  when a stored list or a linked name changes it (task 12's linking). Names link by exact alias only (D14).
+  Run daily by launchd on the laptop until deploy, by a systemd user timer
+  on the Atrium machine after (SETUP.md). A missed day only dates a change
+  a day late; a list the board replaced within a longer gap is missed, and
+  task 13's tool can file it from an archive capture.
+- Failure (site down, a page the parser does not understand, no lists)
+  prints why to the log and exits 1, storing nothing.
 
 ## History tool (task 13)
 

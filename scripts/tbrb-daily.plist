@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The daily TBRB run on the laptop, until deploy moves it to a systemd timer
+     on the Atrium machine (task 12, SETUP.md). launchd runs it at 12:00, or at
+     the first wake after if the laptop was asleep then. Paths are absolute
+     because launchd gives a job no PATH and no ~. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.boxing-clever.tbrb-daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/deno</string>
+    <string>run</string>
+    <string>--allow-net</string>
+    <string>--allow-read</string>
+    <string>--allow-write</string>
+    <string>--allow-env</string>
+    <string>/Users/erez/dev/boxing-clever-gh/scripts/tbrb-daily.ts</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/erez/dev/boxing-clever-gh</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>12</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/erez/Library/Logs/boxing-clever-tbrb.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/erez/Library/Logs/boxing-clever-tbrb.log</string>
+</dict>
+</plist>

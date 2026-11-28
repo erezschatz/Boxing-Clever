@@ -30,6 +30,29 @@ export function listTbrbSnapshot(
   ).all(weightClassId, date) as TbrbSnapshot[];
 }
 
+// The date of one class's last list on or before `date`, if there is one: the
+// list a new one is compared with before it is stored (TBRB.md).
+export function latestTbrbDate(
+  db: Database,
+  weightClassId: number,
+  date: string,
+): string | undefined {
+  const row = db.prepare(
+    `SELECT MAX(snapshot_date) AS latest FROM tbrb_snapshot
+     WHERE weight_class_id = ? AND snapshot_date <= ?`,
+  ).get(weightClassId, date);
+  return (row?.latest as string | null) ?? undefined;
+}
+
+// One class's list for one date, gone: a list that changed again the same
+// day replaces that day's list.
+export function deleteTbrbSnapshot(db: Database, weightClassId: number, date: string): number {
+  return Number(
+    db.prepare('DELETE FROM tbrb_snapshot WHERE weight_class_id = ? AND snapshot_date = ?')
+      .run(weightClassId, date).changes,
+  );
+}
+
 // Merge: rankings linked to the duplicate are the target's.
 export function repointTbrbRows(db: Database, fromId: number, toId: number): number {
   return Number(
