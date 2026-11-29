@@ -12,3 +12,4 @@ evening.
 - [ ] A small page to paste/submit and see what was parsed before committing it
 - [ ] Historical bouts' snapshot rank back-filled by a script from the snapshots that now exist
 - [ ] Verified by Erez on at least three archive pages across the gap
+- [ ] A past bout back-filled from an archived list shows each ranked side's rank on its scorecard header (closes step 12's box 4)

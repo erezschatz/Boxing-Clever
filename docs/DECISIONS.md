@@ -2078,3 +2078,11 @@ Source: [tasks/merge-keeps-the-newer-record.md](../tasks/merge-keeps-the-newer-r
 **Why** — Erez, 2026-11-28, asked whether fixing it by hand is good enough: "Good enough". The case needs a duplicate entered with a stale record and then scored in the app, which the imports did not make and the fighter form's duplicate check (D43) makes rare.
 
 Source: [tasks/merge-keeps-the-newer-record.md](../tasks/merge-keeps-the-newer-record.md)
+
+## D180 · 2026-11-29 · A bout's rank on the scorecard is checked when step 13 has filled past lists
+
+**Decision** — Box 4's fighter card half is checked: Erez saw Usyk as champion and Fury fourth at heavyweight on 2026-11-29. The scorecard half is checked by step 13's verification, on a past bout whose rank the back-fill reads from an archived list; box 4 stays open until then.
+**Rejected** — Scoring a fight dated on or after 2026-11-28 now, out of order, to see a rank from the one stored list.
+**Why** — The only stored list is dated 2026-11-28, and a bout's rank is the last list on or before its date (D25, D58), so no bout yet has one: the database holds no bout with a rank and none dated on or after that day. Erez scores in order and is at May 2026; the first ranks he will see on a scorecard come from step 13's lists.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)

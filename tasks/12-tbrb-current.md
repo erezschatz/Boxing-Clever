@@ -101,6 +101,12 @@ mine to link once.
 **Rejected** — A dialog off the fighters page, which would hide the list behind a click on another page; a page under `/fighters`; the names in plain name order, which would bury the 33 a click would settle among the 65 that need a search or a hide.
 **Why** — It is a list Erez works through and comes back to as each new list brings names, so it wants a place he can reach from anywhere; the header holds the app's places.
 
+### 2026-11-29 · A bout's rank on the scorecard is checked when step 13 has filled past lists
+
+**Decision** — Box 4's fighter card half is checked: Erez saw Usyk as champion and Fury fourth at heavyweight on 2026-11-29. The scorecard half is checked by step 13's verification, on a past bout whose rank the back-fill reads from an archived list; box 4 stays open until then.
+**Rejected** — Scoring a fight dated on or after 2026-11-28 now, out of order, to see a rank from the one stored list.
+**Why** — The only stored list is dated 2026-11-28, and a bout's rank is the last list on or before its date (D25, D58), so no bout yet has one: the database holds no bout with a rank and none dated on or after that day. Erez scores in order and is at May 2026; the first ranks he will see on a scorecard come from step 13's lists.
+
 ## Review · 2026-11-28
 
 Read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. Its findings, as it gave them; a box is ticked where the fix holds (`tests/tbrb/parse.test.ts`).
