@@ -150,7 +150,7 @@ none. All ids are `INTEGER PRIMARY KEY`.
 | `title` | sanctioning_body, area (`World`, `World Silver`, `European`…), weight_class_id, interim (0/1) | unique on the four; a belt is regular or interim, nothing else; vacancy is the fight's, by `bout_title.holder_side` (D42) |
 | `bout_title` | bout_id, title_id, holder_side (`A`/`B`/`vacant`, or null: not recorded) | champion and title-for-title fall out of this; a bout from v1, which never stored the holder, arrives with it null (D127) |
 | `tbrb_snapshot` | snapshot_date, weight_class_id, rank (0 = champion), fighter_name, fighter_id (nullable) | one row per ranked name per snapshot; resolution to `fighter_id` by alias, never fuzzy (TBRB.md) |
-| `tbrb_filing` | snapshot_date, source (the address, null when pasted), stored, removed, dropped, reread, filed_at | one row per page the history tool filed, with how many classes' lists it stored, took away from that date and dropped as later copies, and the bout ranks it changed; a filing that stored nothing is logged too, and the daily run is not (D188, migration 011) |
+| `tbrb_filing` | snapshot_date, source (the address, null when pasted), stored, removed, dropped, reread, edited (0/1, migration 012), filed_at | one row per page the history tool filed, with how many classes' lists it stored, took away from that date and dropped as later copies, and the bout ranks it changed; a filing that stored nothing is logged too, and the daily run is not (D188, migration 011); `edited` is 1 for a month of the board's text archive filed as Erez corrected it (D190) |
 | `tbrb_hidden_name` | name | an unlinked TBRB name marked as no fighter of the user's, kept off the linking page's list; the mark only, its rows stay (D172, migration 010) |
 | `record_adjustment` | fighter_id, opponent_id, won, lost, draws, nc, kos, bout_description, bout_date | a result kept in the record after its bout was deleted with *keep the records*: what it added to that fighter's record, and which fight it was (the opponent, `A vs B, UD`, the event's date). Written for both fighters in the delete's transaction; a merge moves the duplicate's to the target and repoints the duplicate as opponent (D57, D62) |
 | `import_batch`, `import_reject` | source, started_at, counts; row text + reason | the staged importer's audit trail (IMPORT.md) |
@@ -275,9 +275,10 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 | GET | `/api/tbrb/names` | the names on stored lists that link to no fighter: `[{name, rows, snapshot_date, weight_class_id, rank, hidden, suggestions: [{fighter_id, exact}]}]`, where it last stood, and the fighters it may be, exact first (D173) |
 | POST | `/api/tbrb/names/link` | `{name, fighter_id}`: the name becomes the fighter's alias, its unlinked rows theirs, it is no longer hidden, and their bouts' copied ranks are re-read, in one transaction (D171). Answers `{name, fighter_id, rows, reread}`. `404` for no such fighter or no unlinked rows with that name; `409` if it is another fighter's alias (D19) |
 | PUT | `/api/tbrb/names/hidden` | `{name, hidden}`: hides an unlinked name, or shows it again; its rows are untouched (D172). `404` for no unlinked rows with that name |
-| POST | `/api/tbrb/snapshots/preview` | the history tool's look before filing (task 13): `{date, html}` or `{date, url}` (http or https, fetched by the server); with `html`, an optional `source` is checked as an address, as filing checks it, and otherwise not used, so the page can send the same body to both; the page read by the daily run's parser and filed as `POST /snapshots` would, then undone. Answers what filing would do, `{date, classes: [{weight_class_id, heading, stored, replaced, compared_with, dropped, rows: [{rank, name, fighter_id}]}], reread}`, plus the page read, `html`, to file it from. `400` for a bad body, a date after today, a page the parser does not read (its reason as `error`) or one with no lists; `502` for an address that does not answer 200 |
+| POST | `/api/tbrb/snapshots/preview` | the history tool's look before filing (task 13): `{date, html}` or `{date, url}` (http or https, fetched by the server), or `{date, text, month, edited?}`, a month of the board's text archive (its text and its title) read by `server/tbrb/archive.ts`, logged with the archive's address and the month's title as its fragment, and `edited`, the page's word that the text is Erez's correction (D190); with `html`, an optional `source` is checked as an address, as filing checks it, and otherwise not used, so the page can send the same body to both; the page read by the daily run's parser and filed as `POST /snapshots` would, then undone. Answers what filing would do, `{date, classes: [{weight_class_id, heading, stored, replaced, compared_with, dropped, rows: [{rank, name, fighter_id}]}], reread}`, plus the page read, `html`, to file it from (null for a month's text, which the page holds). `400` for a bad body, a date after today, a page the parser does not read (its reason as `error`) or one with no lists; `502` for an address that does not answer 200 |
 | POST | `/api/tbrb/snapshots` | the same body and refusals, and with `html` an optional `source`, the address the page was read from (http or https): the filing is logged with it, or with the address of `{date, url}` (D188); the page's lists filed under the date, all seventeen or none, and the bouts they now govern re-read (D171). Answers what it did, as the preview does without `html` |
-| GET | `/api/tbrb/filings` | every page filed, `[{id, snapshot_date, source, stored, removed, dropped, reread, filed_at}]`, by the date filed under, then in the order filed (D188) |
+| GET | `/api/tbrb/filings` | every page filed, `[{id, snapshot_date, source, stored, removed, dropped, reread, edited, filed_at}]`, by the date filed under, then in the order filed (D188) |
+| GET | `/api/tbrb/archive` | the board's text archive (`tbrb.org/rankings-archive`), fetched and cut into its months, newest first: `[{title, date, text, error, source}]`, `date` null when the title gives no day, `error` why the month's text cannot be read as it stands, or null, `source` what a filing of the month is logged with (D190). `502` if tbrb.org does not answer |
 
 ## Front end
 
@@ -387,8 +388,9 @@ reference lists, every fighter, class and title (D34). Pages:
   are under "Hidden", folded, each with "Show again" and the same links.
   Not from a design pass: the fighters page's look.
 - `/tbrb/history` **File a past list** (`tbrb-history-page.ts`, task 13;
-  linked from `/tbrb`): an archive.org capture's address, or a page's HTML
-  pasted, and its date, which a capture's address fills in until one is
+  linked from `/tbrb`; its parts `tbrb-preview.ts`, `tbrb-filings.ts`,
+  `tbrb-archive.ts`): an archive.org capture's address, a page's HTML
+  pasted, or a month of TBRB's own archive (D190), and its date, which a capture's address fills in until one is
   typed (an address with no capture's day, or choosing pasted HTML, takes
   a filled-in day away). "Read the page" shows what filing it would do (D183): a line for
   the whole (lists to store, bout ranks that would change, names linked
@@ -404,7 +406,14 @@ reference lists, every fighter, class and title (D34). Pages:
   "nothing filed", so the months not yet walked show (D188); its heading
   counts the months filed of those shown, from the first (a filing dated
   before 2023 opens the list at its month). If the filings cannot be read,
-  the list says so and the form still works.
+  the list says so and the form still works. Choosing TBRB's archive reads
+  it once and offers its months in a list, each marked filed (by the
+  month's source in the log), needing correcting or giving no day; a month
+  chosen puts its text in a box and its day in the date, filled in as a
+  capture's day is, so it goes when the source changes. Where the board misprinted it, the page says why it
+  cannot be read; Erez corrects the text and reads it again, and what is
+  read and filed is the text in the box, logged as corrected when it
+  differs from the board's.
 
 No CSS framework. One stylesheet, custom properties, light theme only.
 Native `<dialog>` for modals (v1 already did this): each form is a

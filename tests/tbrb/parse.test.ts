@@ -243,9 +243,16 @@ Deno.test('anything else the parse does not understand stores nothing: it throws
   throws(p([['*', 'A'], ['=2', 'B']]), /no rank/);
   throws(p([['1', 'A'], ['2', 'A']]), /A twice/);
   throws(p([['1', 'A'], ['2', 'B'], ['5', 'C']]), /do not run in order: 1, 2, 5/);
-  // A tie is followed by the rank that skips it, never by the next number.
-  throws(p([['1', 'A'], ['1', 'B'], ['2', 'C']]), /do not run in order: 1, 1, 2/);
+  // After a tie a list skips or runs on, one or the other throughout (D181, D191).
   throws(p([['1', 'A'], ['3', 'B'], ['3', 'C']]), /do not run in order: 1, 3, 3/);
+  throws(
+    p([['1', 'A'], ['1', 'B'], ['2', 'C'], ['4', 'D']]),
+    /do not run in order: 1, 1, 2, 4/,
+  );
+  throws(
+    p([['1', 'A'], ['2', 'B'], ['2', 'C'], ['3', 'D'], ['5', 'E']]),
+    /do not run in order: 1, 2, 2, 3, 5/,
+  );
   throws(p([['2', 'A']]), /do not run in order: 2/);
   throws(p([['1', 'A'], ['*', 'B']]), /do not run in order/);
   throws(p([['1', '']]), /no name/);
@@ -259,7 +266,7 @@ Deno.test('anything else the parse does not understand stores nothing: it throws
   );
 });
 
-Deno.test('two fighters the board ranks equal share the rank, and the next one skips it', () => {
+Deno.test('two fighters the board ranks equal share the rank; the next one skips it or runs on', () => {
   deepStrictEqual(
     flyRows(page([['*', 'C'], ['1', 'A'], ['2', 'B'], ['2', 'D'], ['4', 'E']])),
     [
@@ -275,6 +282,13 @@ Deno.test('two fighters the board ranks equal share the rank, and the next one s
     1,
     1,
   ]);
+  // Or the next one runs on, as the board's text archive often writes it (D191).
+  deepStrictEqual(
+    flyRows(page([['1', 'A'], ['1', 'B'], ['2', 'D'], ['3', 'E'], ['3', 'F'], ['4', 'G']])).map((
+      r,
+    ) => r.rank),
+    [1, 1, 2, 3, 3, 4],
+  );
 });
 
 // archive.org captures of the board's page (task 13), which the history tool

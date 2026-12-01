@@ -10,14 +10,16 @@ export type TbrbFilingFields = {
   removed: number; // classes whose list under that date went, not replaced
   dropped: number; // classes whose later copy went
   reread: number; // bout ranks changed (D171)
+  edited: number; // 1 when the text filed was Erez's correction of the archive's (D190)
   filed_at: string; // ISO timestamp
 };
 export type TbrbFiling = TbrbFilingFields & { id: number };
 
 export function insertTbrbFiling(db: Database, fields: TbrbFilingFields): number {
   const { lastInsertRowid } = db.prepare(
-    `INSERT INTO tbrb_filing (snapshot_date, source, stored, removed, dropped, reread, filed_at)
-     VALUES (:snapshot_date, :source, :stored, :removed, :dropped, :reread, :filed_at)`,
+    `INSERT INTO tbrb_filing
+       (snapshot_date, source, stored, removed, dropped, reread, edited, filed_at)
+     VALUES (:snapshot_date, :source, :stored, :removed, :dropped, :reread, :edited, :filed_at)`,
   ).run(fields);
   return Number(lastInsertRowid);
 }

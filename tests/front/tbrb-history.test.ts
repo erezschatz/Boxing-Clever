@@ -1,21 +1,14 @@
 // The history tool's page (task 13): the date an archive.org address gives,
-// and what the page says a filing would do and did. Its template is not
+// what the page says a filing would do and did, the filings by month, and
+// the months of the board's text archive (D190). Its template is not
 // tested (SPEC Testing); it is checked in the browser. The reports are as
 // POST /api/tbrb/snapshots(/preview) answers them.
 import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
-import type { FileReport, TbrbFiling } from '../../front/api.ts';
-import {
-  captureDate,
-  changes,
-  classText,
-  dateFromAddress,
-  filedHeading,
-  filedText,
-  filingMonths,
-  filingText,
-  monthText,
-  previewText,
-} from '../../front/tbrb-history-page.ts';
+import type { ArchiveMonthView, FileReport, TbrbFiling } from '../../front/api.ts';
+import { archiveFiled, archiveLabel, archiveSummary } from '../../front/tbrb-archive.ts';
+import { filedHeading, filingMonths, filingText, monthText } from '../../front/tbrb-filings.ts';
+import { captureDate, dateFromAddress, dateOnSwitch } from '../../front/tbrb-dates.ts';
+import { changes, classText, filedText, previewText } from '../../front/tbrb-preview.ts';
 
 type Filed = FileReport['classes'][number];
 const cls = (over: Partial<Filed> = {}): Filed => ({
@@ -74,17 +67,17 @@ Deno.test('each class says what filing would do to it, and who holds the title',
 
 Deno.test('the date follows the address until one is typed', () => {
   const capture = 'https://web.archive.org/web/20240614112236/https://tbrb.org/rankings';
-  const none = { date: '', dateFromUrl: false };
-  const suggested = { date: '2024-06-14', dateFromUrl: true };
+  const none = { date: '', dateFilled: false };
+  const suggested = { date: '2024-06-14', dateFilled: true };
   deepStrictEqual(dateFromAddress(none, capture), suggested);
   // Another capture moves a suggested date; an address with no day takes it away.
   deepStrictEqual(
     dateFromAddress(suggested, capture.replace('20240614', '20230718')),
-    { date: '2023-07-18', dateFromUrl: true },
+    { date: '2023-07-18', dateFilled: true },
   );
   deepStrictEqual(dateFromAddress(suggested, 'https://tbrb.org/rankings'), none);
   // A typed date is never overwritten; one emptied is no longer typed.
-  deepStrictEqual(dateFromAddress({ date: '2024-05-01', dateFromUrl: false }, capture), {});
+  deepStrictEqual(dateFromAddress({ date: '2024-05-01', dateFilled: false }, capture), {});
   deepStrictEqual(dateFromAddress(none, capture), suggested);
 });
 
@@ -148,6 +141,7 @@ const filing = (date: string, over: Partial<TbrbFiling> = {}): TbrbFiling => ({
   removed: 0,
   dropped: 0,
   reread: 85,
+  edited: 0,
   filed_at: '2026-12-01T12:00:00.000Z',
   ...over,
 });
@@ -196,4 +190,84 @@ Deno.test('the heading counts the months filed of those the list shows', () => {
     filedHeading(filingMonths([filing('2022-11-02')], '2023-01-31')),
     '1 of 3 months since Nov 2022',
   );
+});
+
+Deno.test('a filing of a month Erez corrected says so', () => {
+  assertEquals(
+    filingText(filing('2013-07-09', { edited: 1, source: 'https://tbrb.org/rankings-archive' })),
+    '17 lists stored, 85 bout ranks changed · corrected by you',
+  );
+});
+
+const ARCHIVE = 'https://tbrb.org/rankings-archive';
+const month = (title: string, date: string | null, error: string | null = null) =>
+  ({
+    title,
+    date,
+    text: 'Heavyweight',
+    error,
+    source: `${ARCHIVE}#${encodeURIComponent(title)}`,
+  }) as ArchiveMonthView;
+
+Deno.test('each archive month says whether it is filed, needs correcting, or gives no day', () => {
+  const october = month('9 October 2023', '2023-10-09');
+  const september = month('11 September 2023', '2023-09-11', 'TBRB: …');
+  const august = month('14 August 2023', '2023-08-14', 'TBRB: …');
+  const march = month('March', null);
+  const filings = [
+    filing('2023-10-09', { source: october.source }),
+    // A capture filed on a month's day is not that month.
+    filing('2023-09-11', { id: 2, source: 'https://web.archive.org/web/x' }),
+    // A corrected month, and "March" under the day Erez typed, are filed.
+    filing('2023-08-14', { id: 3, source: august.source, edited: 1 }),
+    filing('2014-03-11', { id: 4, source: march.source }),
+  ];
+  assertEquals(archiveFiled(october, filings), true);
+  assertEquals(archiveFiled(september, filings), false);
+  assertEquals(archiveFiled(march, filings), true);
+  assertEquals(archiveLabel(october, filings), '9 October 2023 · filed');
+  assertEquals(archiveLabel(september, filings), '11 September 2023 · needs correcting');
+  assertEquals(archiveLabel(august, filings), '14 August 2023 · filed');
+  assertEquals(archiveLabel(march, filings), 'March · filed · no day given');
+  assertEquals(archiveLabel(march, null), 'March · no day given');
+  assertEquals(
+    archiveSummary([october, september, august, march], filings),
+    '3 of 4 months filed; 1 need correcting before they can be.',
+  );
+});
+
+Deno.test('a filled-in day follows a change of source; a typed one stays', () => {
+  const capture = 'https://web.archive.org/web/20240614112236/https://tbrb.org/rankings';
+  const fromMonth = { date: '2022-12-12', dateFilled: true };
+  deepStrictEqual(dateOnSwitch(fromMonth, { source: 'url', url: capture }), {
+    date: '2024-06-14',
+    dateFilled: true,
+  });
+  deepStrictEqual(dateOnSwitch(fromMonth, { source: 'url', url: '' }), {
+    date: '',
+    dateFilled: false,
+  });
+  deepStrictEqual(dateOnSwitch(fromMonth, { source: 'html' }), { date: '', dateFilled: false });
+  deepStrictEqual(
+    dateOnSwitch({ date: '2024-06-14', dateFilled: true }, {
+      source: 'archive',
+      monthDate: '2022-12-12',
+    }),
+    fromMonth,
+  );
+  deepStrictEqual(dateOnSwitch(fromMonth, { source: 'archive', monthDate: null }), {
+    date: '',
+    dateFilled: false,
+  });
+  // A typed date stays whatever the source.
+  const typed = { date: '2023-03-01', dateFilled: false };
+  for (
+    const to of [
+      { source: 'url' as const, url: capture },
+      { source: 'html' as const },
+      { source: 'archive' as const, monthDate: '2022-12-12' },
+    ]
+  ) {
+    deepStrictEqual(dateOnSwitch(typed, to), {});
+  }
 });

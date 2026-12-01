@@ -466,3 +466,94 @@ Deno.test('the back-fill re-reads every bout’s rank from the lists stored now'
   // Run again, nothing is left to change.
   assertEquals(rereadEveryRank(api.db), 0);
 });
+
+// The board's own text archive (D190): its months, and a month's text filed.
+const archivePage = Deno.readTextFileSync(
+  new URL('rankings-archive-2026-12-01.html', FIXTURES),
+);
+
+Deno.test('the archive is answered month by month, each readable or with why not', async () => {
+  const api = testApi();
+  await withFetch({ 'https://tbrb.org/rankings-archive': archivePage }, async () => {
+    const res = await api.call('GET', '/api/tbrb/archive');
+    assertEquals(res.status, 200);
+    assertEquals(res.json.length, 133);
+    deepStrictEqual(
+      [res.json[0].title, res.json[0].date, res.json[0].error, res.json[0].source],
+      [
+        '9 October 2023',
+        '2023-10-09',
+        null,
+        'https://tbrb.org/rankings-archive#9%20October%202023',
+      ],
+    );
+    assertEquals(res.json.filter((m: { error: string | null }) => m.error === null).length, 115);
+    match(
+      res.json.find((m: { title: string }) => m.title === '11 February 2020').error,
+      /"eavyweight"/,
+    );
+  });
+  // tbrb.org not answering.
+  await withFetch({}, async () => {
+    assertEquals((await api.call('GET', '/api/tbrb/archive')).status, 502);
+  });
+});
+
+Deno.test('a month’s text is previewed and filed, and the log says if it was corrected', async () => {
+  const api = testApi();
+  let months: { title: string; date: string; text: string }[] = [];
+  await withFetch({ 'https://tbrb.org/rankings-archive': archivePage }, async () => {
+    months = (await api.call('GET', '/api/tbrb/archive')).json;
+  });
+  const october = months.find((m) => m.title === '9 October 2023')!;
+  const preview = await api.call('POST', '/api/tbrb/snapshots/preview', {
+    date: october.date,
+    text: october.text,
+    month: october.title,
+  });
+  assertEquals(preview.status, 200);
+  assertEquals(preview.json.html, null);
+  assertEquals(preview.json.classes.filter((c: { stored: boolean }) => c.stored).length, 17);
+  assertEquals(count(api), 0);
+  const filed = await api.call('POST', '/api/tbrb/snapshots', {
+    date: october.date,
+    text: october.text,
+    month: october.title,
+    edited: false,
+  });
+  assertEquals(filed.status, 200);
+  // A month the board misprinted is refused as written, and filed as corrected.
+  const february = months.find((m) => m.title === '11 February 2020')!;
+  const refused = await api.call('POST', '/api/tbrb/snapshots', {
+    date: february.date,
+    text: february.text,
+    month: february.title,
+  });
+  assertEquals(refused.status, 400);
+  match(refused.json.error, /"eavyweight"/);
+  const corrected = await api.call('POST', '/api/tbrb/snapshots', {
+    date: february.date,
+    text: february.text.replace(/^eavyweight$/m, 'Heavyweight'),
+    month: february.title,
+    edited: true,
+  });
+  assertEquals(corrected.status, 200);
+  deepStrictEqual(
+    (await api.call('GET', '/api/tbrb/filings')).json.map((
+      f: { snapshot_date: string; source: string; edited: number },
+    ) => [f.snapshot_date, f.source, f.edited]),
+    [
+      ['2020-02-11', 'https://tbrb.org/rankings-archive#11%20February%202020', 1],
+      ['2023-10-09', 'https://tbrb.org/rankings-archive#9%20October%202023', 0],
+    ],
+  );
+  // A text body takes its month's title, and no address or page beside it.
+  for (
+    const body of [
+      { date: october.date, text: october.text },
+      { date: october.date, text: october.text, month: october.title, source: 'https://x/' },
+    ]
+  ) {
+    assertEquals((await api.call('POST', '/api/tbrb/snapshots', body)).status, 400);
+  }
+});

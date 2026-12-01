@@ -84,7 +84,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
 - [stoppage-round](../tasks/stoppage-round.md) — A stoppage is offered the round after the last one scored · done
 - [tbrb-rank-across-classes](../tasks/tbrb-rank-across-classes.md) — Which TBRB list counts for a bout
-- [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023
+- [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023 · done
 - [title-kinds](../tasks/title-kinds.md) — A belt is regular or interim · done
 - [venue-name-first](../tasks/venue-name-first.md) — The venue's name first, the city under it · done
 - [venues](../tasks/venues.md) — Venues: an event's place as a record of its own · done

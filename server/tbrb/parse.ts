@@ -87,6 +87,13 @@ export function parseRankings(html: string): TbrbList[] {
     lists.push({ heading: h.text, lbs, rows: rowsOf(h.text, found[0]) });
   }
 
+  checkBoardClasses(lists);
+  return lists;
+}
+
+// The lists must be the board's seventeen classes, each once (D166); the
+// board's text archive is held to the same (server/tbrb/archive.ts).
+export function checkBoardClasses(lists: TbrbList[]): void {
   const missing = BOARD_CLASSES.filter((lbs) => !lists.some((l) => l.lbs === lbs));
   const strange = lists.filter((l) => !BOARD_CLASSES.includes(l.lbs));
   if (missing.length > 0 || strange.length > 0) {
@@ -97,7 +104,6 @@ export function parseRankings(html: string): TbrbList[] {
         `unknown ${strange.map((l) => l.heading).join(', ') || 'none'}`,
     );
   }
-  return lists;
 }
 
 function limitOf(heading: string): number | null {
@@ -134,17 +140,28 @@ function rowsOf(heading: string, table: string): TbrbRow[] {
     }
     rows.push({ rank, name });
   });
+  checkRanks(heading, rows);
+  return rows;
+}
+
+// A list has someone on it, and its ranks run 1, 2, 3 … in order (D166,
+// D181); the board's text archive is held to the same.
+export function checkRanks(heading: string, rows: TbrbRow[]): void {
   if (rows.length === 0) throw new Error(`TBRB: an empty list under ${heading}`);
   // The ranks run 1, 2, 3 … in order, after the champion if there is one. A
-  // tie is the rank above it again, and the rank after a tie is its place in
-  // the list, as the board writes it ("5, 5, 7"); any other repeat or gap
-  // throws.
+  // tie is the rank above it again. After a tie the list either skips, the
+  // next rank its place in the list, as the live page writes it ("5, 5, 7";
+  // D181), or runs on, as the board's text archive often does ("5, 5, 6";
+  // D191), but one or the other throughout: a list that mixes them, or any
+  // other repeat or gap, throws.
   const ranked = rows.filter((r) => r.rank > 0).map((r) => r.rank);
-  const inOrder = (rank: number, i: number) => rank === i + 1 || (i > 0 && rank === ranked[i - 1]);
-  if (!ranked.every(inOrder) || rows.some((r, i) => r.rank === 0 && i > 0)) {
+  const skips = (rank: number, i: number) => rank === i + 1 || (i > 0 && rank === ranked[i - 1]);
+  const runsOn = (rank: number, i: number) =>
+    i === 0 ? rank === 1 : rank === ranked[i - 1] || rank === ranked[i - 1] + 1;
+  const ordered = ranked.every(skips) || ranked.every(runsOn);
+  if (!ordered || rows.some((r, i) => r.rank === 0 && i > 0)) {
     throw new Error(`TBRB: the ranks under ${heading} do not run in order: ${ranked.join(', ')}`);
   }
-  return rows;
 }
 
 // A row's cells by column number, each cell split at its <td> as the rows
@@ -203,7 +220,7 @@ const ACCENTS: Record<string, string> = {
   caron: '̌',
 };
 
-function clean(s: string): string {
+export function clean(s: string): string {
   const text = s.replace(/<[^>]*>/g, ' ');
   const unended = text.match(/&#?[a-zA-Z0-9]+(?![a-zA-Z0-9;])/);
   if (unended) throw new Error(`TBRB: an entity with no semicolon: ${unended[0]}`);

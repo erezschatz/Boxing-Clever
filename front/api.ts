@@ -11,6 +11,7 @@ import type { BoutView } from '../server/api/card.ts';
 import type { DeleteDone, DeletePreview } from '../server/api/bouts.ts';
 import type { MergePreview, Standing } from '../server/api/fighters.ts';
 import type {
+  ArchiveMonthView,
   FilePreview,
   FileReport,
   LinkDone,
@@ -19,6 +20,7 @@ import type {
 } from '../server/api/tbrb.ts';
 
 export type {
+  ArchiveMonthView,
   BoutView,
   DeleteDone,
   DeletePreview,

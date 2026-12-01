@@ -3,10 +3,13 @@
 // page, and its date; "Read the page" shows what filing it would do, class by
 // class, with nothing stored (D183); "File these lists" files exactly the
 // page shown. A capture's address names the day it was taken, which the date
-// takes if he has not given one; the date is his to change (D185).
+// takes if he has not given one; the date is his to change (D185). The
+// board's own text archive is the third source: a month chosen from it is
+// shown as text he can correct before it is read (D190).
 import {
   api,
   ApiError,
+  type ArchiveMonthView,
   byId,
   type Fighter,
   type FilePreview,
@@ -18,17 +21,27 @@ import {
 import { Component, createRef, html, nothing, ref } from './component.ts';
 import { dateText, fighterName } from './format.ts';
 import { messageOf } from './router.ts';
+import { archiveLabel, archiveSummary } from './tbrb-archive.ts';
+import { dateFromAddress, dateOnSwitch } from './tbrb-dates.ts';
+import { filedList } from './tbrb-filings.ts';
+import { changes, classText, filedText, previewText } from './tbrb-preview.ts';
 
-type Source = 'url' | 'html';
+type Source = 'url' | 'html' | 'archive';
 
 type State = {
   source: Source;
   url: string;
   html: string;
   date: string;
-  dateFromUrl: boolean; // the date was taken from the address, not typed
+  dateFilled: boolean; // the date was filled in from the source, not typed
   preview: FilePreview | null;
-  previewSource: string | null; // the address the preview was read from
+  // What "File these lists" sends: the page the preview read, with the
+  // address it came from (D188), or the month's text as read (D190).
+  fileBody: Record<string, unknown> | null;
+  archive: ArchiveMonthView[] | null; // the board's text archive, once read
+  archiveError: string | null; // why it could not be read
+  month: number | null; // the archive month chosen, by its place
+  text: string; // that month's text, as Erez has it
   filings: TbrbFiling[] | null; // every page filed (D188); null until read
   filingsError: string | null; // why the filings could not be read
   said: string | null; // what the last read or filing did, or why it failed
@@ -50,9 +63,13 @@ export class TbrbHistoryPage extends Component<State> {
       url: '',
       html: '',
       date: '',
-      dateFromUrl: false,
+      dateFilled: false,
       preview: null,
-      previewSource: null,
+      fileBody: null,
+      archive: null,
+      archiveError: null,
+      month: null,
+      text: '',
       filings: null,
       filingsError: null,
       said: null,
@@ -89,24 +106,60 @@ export class TbrbHistoryPage extends Component<State> {
   }
 
   async read() {
-    const { source, url, html: page, date } = this.state;
-    const body = source === 'url' ? { date, url: url.trim() } : { date, html: page };
+    const { source, url, html: page, date, text } = this.state;
+    const body = source === 'url'
+      ? { date, url: url.trim() }
+      : source === 'html'
+      ? { date, html: page }
+      : { date, text, month: this.state.archive![this.state.month!].title, edited: this.edited() };
     await this.act('reading', async () => {
       const preview = await api<FilePreview>('/tbrb/snapshots/preview', json('POST', body));
-      this.set({ preview, previewSource: source === 'url' ? url.trim() : null });
+      const fileBody = preview.html === null
+        ? body
+        : { date, html: preview.html, ...(source === 'url' ? { source: url.trim() } : {}) };
+      this.set({ preview, fileBody });
       this.#preview.value?.focus();
       return null;
     });
   }
 
-  // A suggested date came from the address, which pasted HTML does not send.
+  // A filled-in day follows the source; a typed one stays (tbrb-dates.ts).
   setSource(source: Source) {
+    const { archive, month, url } = this.state;
+    const to = source === 'url'
+      ? { source, url }
+      : source === 'html'
+      ? { source }
+      : { source, monthDate: archive && month !== null ? archive[month].date : null };
+    this.set({ source, preview: null, ...dateOnSwitch(this.state, to) });
+    if (source === 'archive' && !archive) this.loadArchive();
+  }
+
+  async loadArchive() {
+    this.set({ archiveError: null });
+    try {
+      this.set({ archive: await api<ArchiveMonthView[]>('/tbrb/archive') });
+    } catch (err) {
+      this.set({ archiveError: err instanceof ApiError ? err.message : messageOf(err) });
+    }
+  }
+
+  // Choosing a month puts its text in the box and its day in the date.
+  chooseMonth(index: number | null) {
+    const m = index === null ? null : this.state.archive![index];
     this.set({
-      source,
+      month: index,
+      text: m?.text ?? '',
+      date: m?.date ?? '',
+      dateFilled: Boolean(m?.date),
       preview: null,
-      ...(this.state.dateFromUrl && source === 'html' ? { date: '', dateFromUrl: false } : {}),
-      ...(source === 'url' ? this.dateFor(this.state.url) : {}),
     });
+  }
+
+  // Whether the month's text in the box is Erez's correction of the board's.
+  edited(): boolean {
+    const { archive, month, text } = this.state;
+    return archive !== null && month !== null && text !== archive[month].text;
   }
 
   dateFor(url: string): Partial<State> {
@@ -114,17 +167,22 @@ export class TbrbHistoryPage extends Component<State> {
   }
 
   async file() {
-    const { preview, previewSource } = this.state;
-    if (!preview) return;
-    // The address goes with the page, for the log of filings (D188).
-    const source = previewSource === null ? {} : { source: previewSource };
+    const { preview, fileBody } = this.state;
+    if (!preview || !fileBody) return;
     await this.act('filing', async () => {
-      const done = await api<FileReport>(
-        '/tbrb/snapshots',
-        json('POST', { date: preview.date, html: preview.html, ...source }),
-      );
-      // Ready for the next page: the address and the page go, the date with them.
-      this.set({ preview: null, url: '', html: '', date: '', dateFromUrl: false });
+      const done = await api<FileReport>('/tbrb/snapshots', json('POST', fileBody));
+      // Ready for the next page: the address, the page or the month go, the
+      // date with them.
+      this.set({
+        preview: null,
+        fileBody: null,
+        url: '',
+        html: '',
+        date: '',
+        dateFilled: false,
+        month: null,
+        text: '',
+      });
       try {
         this.set({ filings: await api<TbrbFiling[]>('/tbrb/filings'), filingsError: null });
       } catch (err) {
@@ -151,7 +209,8 @@ export class TbrbHistoryPage extends Component<State> {
 
   view() {
     const { source, url, html: page, date, preview, said, busy } = this.state;
-    const ready = date !== '' && (source === 'url' ? url.trim() !== '' : page.trim() !== '');
+    const given = source === 'url' ? url : source === 'html' ? page : this.state.text;
+    const ready = date !== '' && given.trim() !== '';
     return html`
       <div class="tbrb-page tbrb-history">
         <div class="tb-head">
@@ -172,8 +231,11 @@ export class TbrbHistoryPage extends Component<State> {
               this.setSource('url')}> An address</label>
             <label><input type="radio" name="source" .checked=${source === 'html'} @change=${() =>
               this.setSource('html')}> Pasted HTML</label>
+            <label><input type="radio" name="source" .checked=${source ===
+              'archive'} @change=${() =>
+              this.setSource('archive')}> TBRB's archive, 2012–2023</label>
           </fieldset>
-          ${source === 'url'
+          ${source === 'archive' ? this.archivePicker() : source === 'url'
             ? html`
               <label class="th-field">
                 <span>Address <span class="muted">an archive.org capture of tbrb.org/rankings or /mens-rankings</span></span>
@@ -194,13 +256,15 @@ export class TbrbHistoryPage extends Component<State> {
               </label>
             `}
           <label class="th-field th-date">
-            <span>Date <span class="muted">${this.state.dateFromUrl
-              ? 'the day archive.org took it'
-              : 'the day the list stood'}</span></span>
+            <span>Date <span class="muted">${!this.state.dateFilled
+              ? 'the day the list stood'
+              : source === 'archive'
+              ? 'the day the board dated it'
+              : 'the day archive.org took it'}</span></span>
             <input type="date" .value=${date} @input=${(e: Event) =>
               this.set({
                 date: (e.target as HTMLInputElement).value,
-                dateFromUrl: false,
+                dateFilled: false,
                 preview: null,
               })}>
           </label>
@@ -218,55 +282,57 @@ export class TbrbHistoryPage extends Component<State> {
           this.#said,
         )}>${said ?? nothing}</p>
         ${preview ? this.shown(preview) : nothing}
-        ${this.filed()}
+        ${filedList(this.state.filings, this.state.filingsError)}
       </div>
     `;
   }
 
-  // The pages filed, month by month across the gap, so the months not yet
-  // walked show (D188).
-  filed() {
-    const { filings, filingsError } = this.state;
-    if (!filings) {
-      return filingsError
-        ? html`
-          <section class="th-filed">
-            <h2>Filed</h2>
-            <p
-              class="muted">The list of filings could not be read (${filingsError}); reload the page to see it.</p>
-          </section>
-        `
-        : nothing;
+  // The month picker and the month's text, which Erez can correct where the
+  // board misprinted it; what is read and filed is the text in the box.
+  archivePicker() {
+    const { archive, archiveError, month, text, filings } = this.state;
+    if (archiveError) {
+      return html`<p class="muted">TBRB's archive could not be read (${archiveError}).
+        <button type="button" class="tb-quiet" @click=${() =>
+        this.loadArchive()}>Try again</button></p>`;
     }
-    const months = filingMonths(filings, today());
+    if (!archive) return html`<p class="muted">Reading TBRB's archive…</p>`;
+    const chosen = month === null ? null : archive[month];
+    const edited = this.edited();
     return html`
-      <section class="th-filed">
-        <h2>Filed <span class="muted">${filedHeading(months)}</span></h2>
-        <ul class="th-months">
-          ${months.map((m) =>
-            html`
-              <li class=${m.filings.length > 0 ? '' : 'is-empty'}>
-                <span class="th-month">${monthText(m.month)}</span>
-                ${m.filings.length === 0 ? html`<span class="muted">nothing filed</span>` : html`
-                  <ul>
-                    ${m.filings.map((f) =>
-                      html`
-                        <li>
-                          ${dateText(f.snapshot_date)}
-                          <span class="muted">${filingText(f)}</span>
-                          ${f.source
-                            ? html`<a href=${f.source} target="_blank" rel="noopener">source</a>`
-                            : nothing}
-                        </li>
-                      `
-                    )}
-                  </ul>
-                `}
-              </li>
-            `
+      <label class="th-field">
+        <span>Month <span class="muted">${archiveSummary(archive, filings)}</span></span>
+        <select @change=${(e: Event) => {
+          const value = (e.target as HTMLSelectElement).value;
+          this.chooseMonth(value === '' ? null : Number(value));
+        }}>
+          <option value="" ?selected=${month === null}>Choose a month…</option>
+          ${archive.map((m, i) =>
+            html`<option value=${i} ?selected=${month === i}>${archiveLabel(m, filings)}</option>`
           )}
-        </ul>
-      </section>
+        </select>
+      </label>
+      ${chosen?.error && !edited
+        ? html`
+          <p
+            class="th-refused">As the board wrote it, this month cannot be read: ${chosen
+              .error}. Correct it below and read it again.</p>
+        `
+        : nothing}
+      ${chosen
+        ? html`
+          <label class="th-field">
+            <span>The month <span class="muted">${edited
+              ? 'corrected by you'
+              : 'as the board wrote it'}</span></span>
+            <textarea rows="12" .value=${text} @input=${(e: Event) =>
+              this.set({
+                text: (e.target as HTMLTextAreaElement).value,
+                preview: null,
+              })}></textarea>
+          </label>
+        `
+        : nothing}
     `;
   }
 
@@ -282,7 +348,7 @@ export class TbrbHistoryPage extends Component<State> {
             ${busy === 'filing' ? 'Filing…' : 'File these lists'}
           </button>
           <button type="button" class="tb-quiet" ?disabled=${busy !== null}
-            @click=${() => this.set({ preview: null })}>Not this one</button>
+            @click=${() => this.set({ preview: null, fileBody: null })}>Not this one</button>
         </div>
         <ul class="th-classes">
           ${preview.classes.map((c) =>
@@ -315,142 +381,4 @@ export class TbrbHistoryPage extends Component<State> {
       </li>
     `;
   }
-}
-
-// The date as an address leaves it (D187): a typed date stays; otherwise
-// an archive.org capture's day fills it and any other address empties it.
-// A date Erez emptied counts as not typed.
-export function dateFromAddress(
-  current: { date: string; dateFromUrl: boolean },
-  url: string,
-): { date?: string; dateFromUrl?: boolean } {
-  if (current.date !== '' && !current.dateFromUrl) return {};
-  const taken = captureDate(url);
-  return { date: taken ?? '', dateFromUrl: taken !== null };
-}
-
-// The months from January 2023, where the gap starts (TBRB.md), to this
-// one, each with the pages filed under a date in it; a filing dated before
-// 2023 opens the list at its month.
-export const GAP_START = '2023-01';
-
-export function filingMonths(
-  filings: TbrbFiling[],
-  today: string,
-): { month: string; filings: TbrbFiling[] }[] {
-  const first = [GAP_START, ...filings.map((f) => f.snapshot_date.slice(0, 7))].sort()[0];
-  const months: { month: string; filings: TbrbFiling[] }[] = [];
-  let [y, m] = first.split('-').map(Number);
-  const last = today.slice(0, 7);
-  for (;;) {
-    const month = `${y}-${String(m).padStart(2, '0')}`;
-    if (month > last) break;
-    months.push({ month, filings: filings.filter((f) => f.snapshot_date.startsWith(month)) });
-    [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
-  }
-  return months;
-}
-
-// "3 of 47 months since Jan 2023": the months the list shows, from its first.
-export function filedHeading(months: { month: string; filings: TbrbFiling[] }[]): string {
-  const walked = months.filter((m) => m.filings.length > 0).length;
-  return `${walked} of ${months.length} months since ${monthText(months[0].month)}`;
-}
-
-// "Jul 2023".
-export function monthText(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-}
-
-// One filing's line: what it did, or that it changed nothing.
-export function filingText(f: TbrbFiling): string {
-  const parts = [
-    ...(f.stored > 0 ? [`${count(f.stored, 'list')} stored`] : []),
-    ...(f.removed > 0 ? [`${count(f.removed, 'list')} of that date gone`] : []),
-    ...(f.dropped > 0 ? [`${count(f.dropped, 'later copy', 'later copies')} gone`] : []),
-  ];
-  if (parts.length === 0) return 'the same as the lists before; nothing stored';
-  return `${parts.join(', ')}, ${count(f.reread, 'bout rank')} changed`;
-}
-
-// Today on the browser's clock, as the server's today() reads the machine's.
-function today(): string {
-  const now = new Date();
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-}
-
-// The day in an archive.org capture's address, "…/web/20240614112236/…",
-// as 2024-06-14; null for any other address.
-export function captureDate(url: string): string | null {
-  const m = url.match(/web\.archive\.org\/web\/(\d{4})(\d{2})(\d{2})\d*[a-z_]*\//);
-  if (!m) return null;
-  const [, y, mo, d] = m;
-  const day = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
-  return day.getUTCMonth() === Number(mo) - 1 && day.getUTCDate() === Number(d)
-    ? `${y}-${mo}-${d}`
-    : null;
-}
-
-// Whether filing the page would change anything stored.
-export function changes(report: FileReport): boolean {
-  return report.classes.some((c) => c.stored || c.replaced || c.dropped);
-}
-
-// One class's line: what filing would do to it, then its champion.
-export function classText(c: FileReport['classes'][number]): string {
-  const what = c.stored
-    ? c.replaced ? 'replaces this date’s list' : 'new'
-    : c.replaced
-    ? 'this date’s list goes; the same as the one before'
-    : c.compared_with === null
-    ? 'new'
-    : `the same as ${dateText(c.compared_with)}`;
-  const dropped = c.dropped ? `; the copy of ${dateText(c.dropped)} goes` : '';
-  const champion = c.rows[0]?.rank === 0 ? `champion ${c.rows[0].name}` : 'title vacant';
-  return `${what}${dropped} · ${champion}`;
-}
-
-// The preview's sentence: what filing would store, take away and change.
-export function previewText(report: FileReport): string {
-  const n = report.classes.length;
-  if (!changes(report)) {
-    return n === 1
-      ? 'The list is the same as the one already standing on this date; filing it would change nothing.'
-      : `All ${n} lists are the same as those already standing on this date; filing it would change nothing.`;
-  }
-  const rows = report.classes.flatMap((c) => c.rows);
-  const unlinked = rows.filter((r) => r.fighter_id === null).length;
-  return `${effects(report, 'would')} ${count(report.reread, 'bout rank')} would change. ` +
-    `${unlinked} of ${rows.length} names link to no fighter.`;
-}
-
-// What filing did.
-export function filedText(report: FileReport): string {
-  return `Filed under ${dateText(report.date)}: ${effects(report, 'did')} ` +
-    `${count(report.reread, 'bout rank')} changed.`;
-}
-
-// The lists stored, the lists of that date taken away and not replaced,
-// the later copies gone, and the rest, which stand as they were.
-function effects(report: FileReport, mood: 'would' | 'did'): string {
-  const stored = report.classes.filter((c) => c.stored).length;
-  const removed = report.classes.filter((c) => c.replaced && !c.stored).length;
-  const dropped = report.classes.filter((c) => c.dropped).length;
-  const same = report.classes.filter((c) => !c.stored && !c.replaced).length;
-  const go = mood === 'would' ? 'would go' : 'gone';
-  const parts = [
-    `${count(stored, 'list')} ${mood === 'would' ? 'to store' : 'stored'}`,
-    ...(removed > 0
-      ? [`${count(removed, 'list')} of this date ${go}, the same as the one before`]
-      : []),
-    ...(dropped > 0 ? [`${count(dropped, 'later copy', 'later copies')} ${go}`] : []),
-    ...(mood === 'would' && same > 0 ? [`${same} the same as the list before`] : []),
-  ];
-  return parts.join(', ') + ';';
-}
-
-function count(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
 }

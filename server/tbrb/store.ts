@@ -166,22 +166,24 @@ function fileWork(db: Database, lists: TbrbList[], date: string): FileReport {
 
 // Files the lists under the date, all the classes or none, and logs the
 // filing with the address it was read from (null when pasted), so the page
-// can say which dates have been filed even where nothing was stored (D188).
+// can say which dates have been filed even where nothing was stored (D188),
+// and whether its text was Erez's correction of the board's archive (D190).
 export function fileLists(
   db: Database,
   lists: TbrbList[],
   date: string,
-  source: string | null = null,
+  from: { source?: string | null; edited?: boolean } = {},
 ): FileReport {
   return transaction(db, () => {
     const report = fileWork(db, lists, date);
     insertTbrbFiling(db, {
       snapshot_date: date,
-      source,
+      source: from.source ?? null,
       stored: report.classes.filter((c) => c.stored).length,
       removed: report.classes.filter((c) => c.replaced && !c.stored).length,
       dropped: report.classes.filter((c) => c.dropped).length,
       reread: report.reread,
+      edited: from.edited ? 1 : 0,
       filed_at: new Date().toISOString(),
     });
     return report;

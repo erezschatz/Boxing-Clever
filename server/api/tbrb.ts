@@ -18,6 +18,13 @@ import {
   listUnlinkedNames,
   type UnlinkedName,
 } from '../db/tbrb-snapshot.ts';
+import {
+  ARCHIVE_URL,
+  type ArchiveMonth,
+  archiveSource,
+  parseArchiveMonth,
+  splitArchive,
+} from '../tbrb/archive.ts';
 import { fetchRankingsPage } from '../tbrb/fetch.ts';
 import { parseRankings, type TbrbList } from '../tbrb/parse.ts';
 import { rereadRanks } from '../tbrb/reread.ts';
@@ -38,6 +45,14 @@ const pageSchema = z.union([
     source: z.url({ protocol: /^https?$/ }).optional(),
   }),
   z.strictObject({ date: z.iso.date(), url: z.url({ protocol: /^https?$/ }) }),
+  // A month of the board's text archive, as Erez read it, and whether he
+  // corrected it (D190).
+  z.strictObject({
+    date: z.iso.date(),
+    text: z.string().min(1),
+    month: z.string().min(1).max(200), // its title in the archive
+    edited: z.boolean().optional(),
+  }),
 ]);
 
 // GET /names: each unlinked name with the fighters it may be (D173).
@@ -46,9 +61,14 @@ export type TbrbName = UnlinkedName & { suggestions: Suggestion[] };
 export type LinkDone = { name: string; fighter_id: number; rows: number; reread: number };
 
 // POST /snapshots answers what it filed; /snapshots/preview what it would,
-// with the page it read, which the page sends back to file exactly that.
+// with the page it read, which the page sends back to file exactly that; a
+// month's text is the page's own already, so its `html` is null.
 export type { FileReport };
-export type FilePreview = FileReport & { html: string };
+export type FilePreview = FileReport & { html: string | null };
+// GET /archive: the board's text archive by month, each with why it cannot
+// be read as it stands, or null, and the source its filings are logged with
+// (D190).
+export type ArchiveMonthView = ArchiveMonth & { error: string | null; source: string };
 export type { TbrbFiling };
 
 export type TbrbClassList = {
@@ -153,7 +173,30 @@ export function tbrbRoutes(db: GetDb): Hono {
   routes.post('/snapshots', async (c) => {
     const page = await readPage(c);
     if (!page.ok) return page.response;
-    return c.json(fileLists(db(), page.lists, page.date, page.source));
+    return c.json(
+      fileLists(db(), page.lists, page.date, { source: page.source, edited: page.edited }),
+    );
+  });
+
+  // The board's text archive, cut into its months (D190); 502 if tbrb.org
+  // does not answer.
+  routes.get('/archive', async (c) => {
+    let html: string;
+    try {
+      html = await fetchRankingsPage(ARCHIVE_URL);
+    } catch (err) {
+      return c.json({ error: (err as Error).message }, 502);
+    }
+    const months: ArchiveMonthView[] = splitArchive(html).map((m) => {
+      const source = archiveSource(m.title);
+      try {
+        parseArchiveMonth(m.text);
+        return { ...m, error: null, source };
+      } catch (err) {
+        return { ...m, error: (err as Error).message, source };
+      }
+    });
+    return c.json(months);
   });
 
   // Every page filed, by the date filed under (D188).
@@ -163,7 +206,14 @@ export function tbrbRoutes(db: GetDb): Hono {
 }
 
 type Page =
-  | { ok: true; date: string; html: string; source: string | null; lists: TbrbList[] }
+  | {
+    ok: true;
+    date: string;
+    html: string | null;
+    source: string | null;
+    edited: boolean;
+    lists: TbrbList[];
+  }
   | { ok: false; response: Response };
 
 // The body, the page it names fetched, and the page read. A date after today
@@ -176,6 +226,21 @@ async function readPage(c: Context): Promise<Page> {
   const { date } = body.data;
   if (date > today()) {
     return { ok: false, response: c.json({ error: `${date} is after today` }, 400) };
+  }
+  if ('text' in body.data) {
+    try {
+      const lists = parseArchiveMonth(body.data.text);
+      return {
+        ok: true,
+        date,
+        html: null,
+        source: archiveSource(body.data.month),
+        edited: body.data.edited ?? false,
+        lists,
+      };
+    } catch (err) {
+      return { ok: false, response: c.json({ error: (err as Error).message }, 400) };
+    }
   }
   let html: string;
   let source: string | null;
@@ -199,5 +264,5 @@ async function readPage(c: Context): Promise<Page> {
   if (lists.length === 0) {
     return { ok: false, response: c.json({ error: 'the page has no TBRB lists' }, 400) };
   }
-  return { ok: true, date, html, source, lists };
+  return { ok: true, date, html, source, edited: false, lists };
 }

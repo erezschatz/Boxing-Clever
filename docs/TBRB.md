@@ -60,7 +60,8 @@ rows stay, it is listed apart, and it can be shown again or linked (D172).
   the class with no limit. A vacant title stores no champion. The parse is
   all or nothing: the page must give the board's seventeen classes, each
   under its own heading and ranked 1, 2, 3 … (two the board ranks equal
-  share a rank and the next skips it, "5, 5, 7"), and a heading, row, table or
+  share a rank and the next skips it, "5, 5, 7", or runs on, "5, 5, 6",
+  one or the other throughout the list; D181, D191), and a heading, row, table or
   name it does not understand throws, so a changed page stores nothing. The
   parser only parses; fetching the page is the daily script's.
 - `scripts/tbrb-daily.ts`: fetch the page, parse it, and hand the lists to
@@ -122,9 +123,24 @@ the gap one page at a time; automating the archive.org walk is out of
 phase 1.
 
 tbrb.org's own archive (`tbrb.org/rankings-archive`) holds a list a month
-from 2012 to October 2023, all on one page and written as text ("Champion:
-…", "1. …") under class names with no limits; this parser does not read
-it (`tasks/tbrb-text-archive.md`).
+from 11 October 2012 to 9 October 2023, 133 months on one page, each
+written as text ("Champion: …", "1. …") under class names with no limits.
+`server/tbrb/archive.ts` cuts the page into its months
+(`GET /api/tbrb/archive`) and reads a month's text into the same lists as
+the page parser, held to the same rules; its class names are matched to
+limits by a table ("Jr." is "Junior"), since the archive gives none. A rank
+may be written "1. Name", "1 Name", "1: Name" or "1.Name", a champion
+"Champion: Name" or "Champion Name", a vacant title "Championship: Open"
+or "Champion: Vacant" and nothing more; a name may hold commas and brackets ("Gary Russell,
+Jr.", "Tepparith Kokeitgym (Singwancha)"). A numbered list is numbered as a
+browser shows it, from its `start`. As fetched on 2026-12-01, 115 months
+read as written, one of them ("March", 2014) with no day; two are empty,
+and sixteen hold a misprint ("eavyweight", "Bantamweigh t", "Cesar Juarez
+bumped out", a class twice, ranks out of order), which Erez corrects in the
+history tool before filing, one month at a time (D190). Each filing is
+logged with the archive's address and the month's title, so the tool marks
+the months filed. Three months write a tie without skipping ("5, 5, 6"),
+which is read as printed (D191).
 
 ## Not stored
 

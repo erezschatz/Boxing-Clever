@@ -345,18 +345,15 @@ function rankAsOfName(db: Database, classId: number, date: string, name: string)
 // The log of filings (D188): every filing, whatever it stored; never a preview.
 const filings = (db: Database) =>
   db.prepare(
-    'SELECT snapshot_date, source, stored, removed, dropped, reread FROM tbrb_filing ORDER BY id',
+    'SELECT snapshot_date, source, stored, removed, dropped, reread, edited FROM tbrb_filing ORDER BY id',
   )
     .all().map((r) => ({ ...r }));
 
 Deno.test('each filing is logged with what it did, even one that stored nothing', () => {
   const db = testDatabase();
-  fileLists(
-    db,
-    live,
-    '2024-01-01',
-    'https://web.archive.org/web/20240101000000/https://tbrb.org/rankings',
-  );
+  fileLists(db, live, '2024-01-01', {
+    source: 'https://web.archive.org/web/20240101000000/https://tbrb.org/rankings',
+  });
   fileLists(db, live, '2024-02-01');
   storeChangedLists(db, heavyB, '2026-11-28');
   fileLists(db, heavyB, '2024-06-14');
@@ -369,11 +366,39 @@ Deno.test('each filing is logged with what it did, even one that stored nothing'
       removed: 0,
       dropped: 0,
       reread: 0,
+      edited: 0,
     },
     // The same lists as the month before: nothing stored, but filed.
-    { snapshot_date: '2024-02-01', source: null, stored: 0, removed: 0, dropped: 0, reread: 0 },
-    { snapshot_date: '2024-06-14', source: null, stored: 1, removed: 0, dropped: 1, reread: 0 },
+    {
+      snapshot_date: '2024-02-01',
+      source: null,
+      stored: 0,
+      removed: 0,
+      dropped: 0,
+      reread: 0,
+      edited: 0,
+    },
+    {
+      snapshot_date: '2024-06-14',
+      source: null,
+      stored: 1,
+      removed: 0,
+      dropped: 1,
+      reread: 0,
+      edited: 0,
+    },
   ]);
+  // A month of the board's archive, filed as Erez corrected it (D190).
+  fileLists(db, live, '2024-03-01', { source: 'https://tbrb.org/rankings-archive', edited: true });
+  deepStrictEqual(filings(db).at(-1), {
+    snapshot_date: '2024-03-01',
+    source: 'https://tbrb.org/rankings-archive',
+    stored: 0,
+    removed: 0,
+    dropped: 0,
+    reread: 0,
+    edited: 1,
+  });
   // The daily run is not a filing.
   assertEquals(filings(db).some((f) => f.snapshot_date === '2026-11-28'), false);
 });
