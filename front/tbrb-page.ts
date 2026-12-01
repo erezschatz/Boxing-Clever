@@ -131,7 +131,7 @@ export class TbrbPage extends Component<State> {
       <div class="tbrb-page">
         <div class="tb-head">
           <h1>TBRB names</h1>
-          <p class="muted">${headText(names)}</p>
+          <p class="muted">${headText(names)} <a href="/tbrb/history">File a past list</a></p>
         </div>
         ${names.length > 0
           ? html`

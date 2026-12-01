@@ -10,7 +10,7 @@ import type { Title } from '../server/db/title.ts';
 import type { BoutView } from '../server/api/card.ts';
 import type { DeleteDone, DeletePreview } from '../server/api/bouts.ts';
 import type { MergePreview, Standing } from '../server/api/fighters.ts';
-import type { LinkDone, TbrbName } from '../server/api/tbrb.ts';
+import type { FilePreview, FileReport, LinkDone, TbrbName } from '../server/api/tbrb.ts';
 
 export type {
   BoutView,
@@ -18,6 +18,8 @@ export type {
   DeletePreview,
   Event,
   Fighter,
+  FilePreview,
+  FileReport,
   LinkDone,
   MergePreview,
   Standing,

@@ -102,7 +102,8 @@ rule (`server/tbrb/store.ts`): a list is stored only if it differs from its
 class's list before that date; a list already under that date is replaced;
 and if the class's next list is now a copy of the one standing from this
 date, that copy goes, because the change it recorded happened earlier. The
-bouts of each class from that date on are re-read (D171). The user walks
+bouts of each class from that date on are re-read (D171). The page for it is
+`/tbrb/history`, linked from the TBRB names page. The user walks
 the gap one page at a time; automating the archive.org walk is out of
 phase 1.
 

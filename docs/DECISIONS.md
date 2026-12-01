@@ -2134,3 +2134,11 @@ Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
 **Why** — Erez, 2026-12-01: "Later, own task". Step 13's promise is the gap from 2023, which archive.org's captures of the page cover.
 
 Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D187 · 2026-12-01 · The history tool is a page of its own under /tbrb, and a capture's address suggests the date
+
+**Decision** — The tool is `/tbrb/history`, "File a past list", linked from the TBRB names page's head, not from the header; the header's "TBRB" is marked on it. It takes an address by default, with pasted HTML the other choice. An archive.org address fills the date with the day the capture was taken, until Erez types one; a typed date is never overwritten, and one he empties counts as not typed. A filled-in day follows the address: another capture moves it, an address with no capture's day empties it, and choosing pasted HTML empties it, since that address is no longer sent. Changing the address, the page, the date or the choice between them drops the preview, as does "Not this one"; the form is locked while a read or a filing runs, so no answer arrives for inputs no longer there. "File these lists" is off when filing would change nothing. After a filing the form empties for the next page.
+**Rejected** — A section on the names page, which is a list Erez works through and would grow a form above it; a dialog, which would hide a class-by-class preview of 180 rows in a small box; leaving the date empty for every capture, which makes him copy eight digits out of the address each time; a header link, for a tool used while the gap is walked and seldom after.
+**Why** — The promise is minutes per page: paste the address, check the date it suggests, read, file. D185 leaves the date Erez's; the suggestion is shown as "the day archive.org took it" so he can tell it from one he typed.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)

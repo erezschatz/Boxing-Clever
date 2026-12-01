@@ -9,7 +9,7 @@ evening.
 
 **Acceptance.**
 - [x] `POST /api/tbrb/snapshots` with `{date, html|url}` through the same parser
-- [ ] A small page to paste/submit and see what was parsed before committing it
+- [x] A small page to paste/submit and see what was parsed before committing it
 - [ ] Historical bouts' snapshot rank back-filled by a script from the snapshots that now exist
 - [ ] Verified by Erez on at least three archive pages across the gap
 - [ ] A past bout back-filled from an archived list shows each ranked side's rank on its scorecard header (closes step 12's box 4)
@@ -53,6 +53,12 @@ evening.
 **Why** — Erez, 2026-12-01: "Later, own task". Step 13's promise is the gap from 2023, which archive.org's captures of the page cover.
 
 
+### 2026-12-01 · The history tool is a page of its own under /tbrb, and a capture's address suggests the date
+
+**Decision** — The tool is `/tbrb/history`, "File a past list", linked from the TBRB names page's head, not from the header; the header's "TBRB" is marked on it. It takes an address by default, with pasted HTML the other choice. An archive.org address fills the date with the day the capture was taken, until Erez types one; a typed date is never overwritten, and one he empties counts as not typed. A filled-in day follows the address: another capture moves it, an address with no capture's day empties it, and choosing pasted HTML empties it, since that address is no longer sent. Changing the address, the page, the date or the choice between them drops the preview, as does "Not this one"; the form is locked while a read or a filing runs, so no answer arrives for inputs no longer there. "File these lists" is off when filing would change nothing. After a filing the form empties for the next page.
+**Rejected** — A section on the names page, which is a list Erez works through and would grow a form above it; a dialog, which would hide a class-by-class preview of 180 rows in a small box; leaving the date empty for every capture, which makes him copy eight digits out of the address each time; a header link, for a tool used while the gap is walked and seldom after.
+**Why** — The promise is minutes per page: paste the address, check the date it suggests, read, file. D185 leaves the date Erez's; the suggestion is shown as "the day archive.org took it" so he can tell it from one he typed.
+
 ## Review · 2026-12-01
 
 The history tool's server side, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the first acceptance box held by the code path (`readPage` → `parseRankings` → `fileLists` → `storeClass`). Read branch by branch, `storeClass` stores, replaces and re-reads for the daily run exactly as the old `storeChangedLists` did. The record's other claims and the decisions covering what the diff does held, as did the code rules. Its one item, as it gave it, with the fix:
@@ -76,5 +82,83 @@ The fetch is kept shared; D184 and the record now say what the daily run does (t
 2026-12-01. The history tool on the server; the page to paste and submit, the back-fill script and Erez's verification come next. `POST /api/tbrb/snapshots/preview` and `POST /api/tbrb/snapshots` (`server/api/tbrb.ts`) take `{date, html}` or `{date, url}`, fetch an address through `server/tbrb/fetch.ts` (now the daily script's fetch too), read the page with the daily run's parser, and file it through `fileLists` / `previewFileLists` in `server/tbrb/store.ts`. Both they and the daily run's `storeChangedLists` now go through one per-class rule, `storeClass`, whose daily behaviour is unchanged (its tests pass as they were) and which, for a list filed in the past, drops the class's next list when it is now a copy (D182). The preview is the filing inside a transaction that is always rolled back (`rehearse`, `server/db/connection.ts`; D183), and answers the page it read so the page files that. A date after today, a bad body, a page the parser refuses or one with no lists is `400`; an address that does not answer 200 is `502` (D184, D185). `today()` moved from the daily script to `store.ts`. The daily run's fetch is now `fetch.ts`'s, so it waits two minutes instead of 60 s and sends `boxing-clever-tbrb` instead of `boxing-clever-tbrb-daily` (D184); how it stores is unchanged. The parser accepts ties as the board writes them, "5, 5, 7" (D181); `listTbrbSnapshot` and `latestTbrbLists` order tied names by row id, the page's order, and `nextTbrbDate` is new in `server/db/tbrb-snapshot.ts`. Two archive.org captures are saved in `tests/fixtures/tbrb/`: 2024-06-14 as archive.org shows it, toolbar and all, which parses as the live page does, and 2023-01-24, whose cruiserweight tie now passes and whose misprinted 140 lb list is refused. `tests/tbrb/parse.test.ts` covers ties and the two captures; `tests/tbrb/store.test.ts` covers filing before the latest list, a filed list that repeats the one before, a later copy dropped, a same-date list replaced or matched, the preview leaving nothing stored and filing doing what it said, the rows' links, a failed filing, and a tied list read back the same; `tests/api/tbrb.test.ts` covers preview then file of a pasted page, a past page giving a bout fought after it both ranks (and one filed after the fight giving none), an address fetched (the test's fetch answers from a table), and each refusal. SPEC's API table gives the two routes; TBRB.md gives the captures, the tie, the filing rule and the board's text archive, which is a task of its own now (`tasks/tbrb-text-archive.md`, D186). The first acceptance box is ticked. As with step 12 (D168), PLAN.md shows step 13 done from this record while four boxes are open.
 
 Verified by `deno task test` (356 passed), `deno task check` and `deno fmt --check`; `deno lint` reports one problem, an unused `Side` in `server/rules/records.ts`, which this commit does not touch. On a copy of `data/boxing.db` in the scratchpad, through the app: the preview of `https://web.archive.org/web/20240614112236/https://tbrb.org/rankings` by address answered in 1.3 s with seventeen lists to store, 127 of 180 names linked by alias and 85 bout sides re-read, and stored nothing; filing the HTML it answered stored them and re-read 85 sides (Riakporhe 2 and Billam-Smith 1 on 2024-06-15, for one). Eight other captures from 2023 to 2026 were run through the parser: seven parse, the eighth is the misprint above. Nothing here runs in the browser, and `data/boxing.db` itself has no filed list.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above
+
+## Review · 2026-12-01
+
+The history tool's page, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the second acceptance box held on the code path, the page sending what the record says and `changes()` agreeing with the server, the error answers reaching the message, and the code rules kept. Its items, as it gave them; ticked where the fix holds on the code path and, where it is logic, in `tests/front/tbrb-history.test.ts`.
+
+### A read still in flight puts up a preview of what the form no longer says
+
+**Found** — `front/tbrb-history-page.ts`, `read()` / `act()`: nothing in the form was disabled during a read, so a changed address, page, date or source could be followed by the earlier read's preview, filed under its own date; anything typed while filing ran was cleared by the reset after it.
+
+**Done when**
+
+- [x] The address, page, date or source changes while a read is in flight → no preview of the earlier inputs appears when that read answers; either the form cannot be edited during a read, or the late answer is dropped
+- [x] A read answers and the inputs have not changed → its preview shows, as now
+- [x] The inputs change while a preview is shown and nothing is in flight → the preview goes, as now
+- [x] A filing answers → the form empties and the message says what was filed, as now, and nothing typed during the filing is lost without a sign
+
+**Not asked** — No cancellation of the server's fetch, no change to either endpoint, no queue of reads.
+
+### The preview's sentence and the filing's message leave out what filing removes
+
+**Found** — `previewText` counted only `stored`, so lists of the date taken away and later copies dropped read as "the same as the list before"; `filedText` never said a list of the date went; `reread` was "would change" in one and "read again" in the other.
+
+**Done when**
+
+- [x] The preview has classes whose later copy would go → the preview's sentence says how many
+- [x] The preview has a class whose list under this date would be removed and not replaced → the sentence says so, and does not count it as "the same as the list before"
+- [x] Filing removed a list under its own date → the message says so
+- [x] Filing dropped later copies → the message says how many, as now
+- [x] The bout-rank count → the preview and the filing describe it the same way, as ranks changed
+- [x] A page that only stores new lists → the sentence and the message read as now
+- [x] A page that changes nothing → "filing it would change nothing" and filing is off, as now
+
+**Not asked** — No new field in `FileReport`, no change to `storeClass`.
+
+### The focus after a read is not what the code's comment says
+
+**Found** — The comment said the message takes the focus after a read; a read that succeeded focused nothing, leaving the focus on the body after its button was disabled.
+
+**Done when**
+
+- [ ] A read succeeds → the focus is on a stated element (the preview's heading, its sentence or "File these lists"), and the code's comment and the record say which
+- [x] A read or a filing fails → the message takes the focus, as now
+- [x] A filing succeeds → the message takes the focus, as now
+
+**Not asked** — No change to the names page's focus.
+
+### The date's suggestion outlives its address, and a cleared date is no longer protected
+
+**Found** — `setUrl` and the source radios: an address with no capture's day emptied a suggested date, unstated; choosing pasted HTML kept the hidden address's day under its label; an emptied typed date was overwritten by the next address, unstated.
+
+**Done when**
+
+- [x] An archive.org address with no date typed → the date is the capture's day, labelled as the day archive.org took it, as now
+- [x] A date typed, then the address changed → the typed date stays, as now
+- [x] A suggested date, then an address with no capture date → the date does what D187 or the record says it does
+- [x] A suggested date, then "Pasted HTML" chosen → the date and its label do what D187 or the record says
+- [x] A typed date cleared, then an archive.org address → the date does what D187 or the record says
+
+**Not asked** — No reading of a date from pasted HTML, no server-side date suggestion.
+
+### The record leaves out parts of the page
+
+**Found** — The record and D187 did not mention "Not this one", the source choice dropping the preview, the "archive.org can take a minute" note, or the error kept on screen while the form is edited; a one-class page that changes nothing read "All 1 lists are …", asserted as such in the test.
+
+**Done when**
+
+- [x] The record and SPEC's front-end line → name every way the preview is dropped: the address, the page, the date, the source and "Not this one"
+- [x] A one-class page that changes nothing → its sentence reads correctly for one list
+
+**Not asked** — No new controls.
+
+The fixes: the inputs sit in a fieldset disabled while a read or a filing runs; `previewText` and `filedText` share one account of what was stored, taken away, dropped and left, and both say "bout ranks … change(d)"; after a read the preview's heading (`tabindex="-1"`) takes the focus; the date rule is `dateFromAddress`, pure and tested, and D187 and SPEC state it. The first focus line is left open: it is built and said, and only the browser shows it. The fixes were checked by the tests named and on their code paths, not read again by a second reader.
+
+## What was done
+
+2026-12-01. The history tool's page. `front/tbrb-history-page.ts` is `/tbrb/history` (`front/app.ts`), linked as "File a past list" from the head of the TBRB names page (`front/tbrb-page.ts`); its look is at the end of `front/style.css` under `.tbrb-history`, on top of the names page's `.tbrb-page`. It takes an address or pasted HTML and a date, which an archive.org address fills in until one is typed (`captureDate`), calls `POST /api/tbrb/snapshots/preview`, and shows a sentence for the whole (`previewText`) and a folded row per class saying what filing does to it and who holds the title (`classText`), with its rows and the fighter each name links to; "File these lists" sends the preview's own HTML and date to `POST /api/tbrb/snapshots` and says what it did (`filedText`), focusing that message as the names page does; after a read the preview's heading takes the focus. The form is locked while a read or a filing runs and "archive.org can take a minute" shows during a read of an address; changing the address, the page, the date or the choice between them, or "Not this one", drops the preview; an error stays on screen until the next read or filing. The date rule is `dateFromAddress` (D187). `front/api.ts` re-exports the wire types `FilePreview` and `FileReport`. SPEC's front-end list gives the page and TBRB.md names it. `tests/front/tbrb-history.test.ts` covers the capture's date, the date rule, each class's line, the preview's sentence, a page that would change nothing, and what filing did; the template is not tested (SPEC Testing). The second acceptance box is ticked. Verified by `deno task test` (362 passed), `deno task check`, `deno fmt --check` and `deno task build`; through the app on a copy of `data/boxing.db`, `/tbrb/history` answers the front page and `/app.js` carries the new page. The page has not been looked at in a browser; that, and filing three captures across the gap, are Erez's (the fourth and fifth boxes). The back-fill script, the third box, is next.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above

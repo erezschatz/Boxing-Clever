@@ -384,6 +384,19 @@ reference lists, every fighter, class and title (D34). Pages:
   suggestion come first; a filter finds a name by its words. Hidden names
   are under "Hidden", folded, each with "Show again" and the same links.
   Not from a design pass: the fighters page's look.
+- `/tbrb/history` **File a past list** (`tbrb-history-page.ts`, task 13;
+  linked from `/tbrb`): an archive.org capture's address, or a page's HTML
+  pasted, and its date, which a capture's address fills in until one is
+  typed (an address with no capture's day, or choosing pasted HTML, takes
+  a filled-in day away). "Read the page" shows what filing it would do (D183): a line for
+  the whole (lists to store, bout ranks that would change, names linked
+  to no fighter) and one folded row per class, new or the same as an
+  earlier list, with its rows and the fighter each name links to. "File
+  these lists" files the page shown; it is off when filing would change
+  nothing. Changing the address, the page, the date or the choice between
+  them drops the preview, as does "Not this one"; the form is locked while
+  a read or a filing runs. After a read the preview's heading takes the
+  focus; after a filing, or an error, the message does.
 
 No CSS framework. One stylesheet, custom properties, light theme only.
 Native `<dialog>` for modals (v1 already did this): each form is a
