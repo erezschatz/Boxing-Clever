@@ -1,13 +1,14 @@
-// The TBRB lists stored only where a class's list changed (TBRB.md, "Current
-// rankings"; task 12). Tier 3: what a sequence of runs leaves in the
-// database, from the saved page in tests/fixtures/tbrb.
+// The TBRB lists stored only where a class's list changed (TBRB.md): by the
+// daily run (task 12) and by the history tool filing a past page (task 13).
+// Tier 3: what a sequence of runs leaves in the database, from the saved page
+// in tests/fixtures/tbrb.
 import { deepStrictEqual, strictEqual as assertEquals, throws } from 'node:assert/strict';
 import type { Database } from '../../server/db/connection.ts';
 import { insertAlias } from '../../server/db/fighter-alias.ts';
 import { insertFighter } from '../../server/db/fighter.ts';
 import { currentRanks, listTbrbSnapshot, rankAsOf } from '../../server/db/tbrb-snapshot.ts';
 import { parseRankings, type TbrbList } from '../../server/tbrb/parse.ts';
-import { storeChangedLists } from '../../server/tbrb/store.ts';
+import { fileLists, previewFileLists, storeChangedLists } from '../../server/tbrb/store.ts';
 import { testDatabase } from '../helpers/db.ts';
 
 const live = parseRankings(
@@ -197,3 +198,146 @@ Deno.test('a date before a class’s latest list is refused, and nothing is stor
   deepStrictEqual(storeChangedLists(db, live, '2026-11-20').unchanged, 17);
   deepStrictEqual(storeChangedLists(db, live, '2026-11-21').unchanged, 17);
 });
+
+// The history tool (task 13): a page from the past, filed under its date.
+const heavyRows = live[0].rows;
+const heavyB = withRows(null, [...heavyRows.slice(0, 10), { rank: 10, name: 'Someone Else' }]);
+const heavyC = withRows(null, [...heavyRows.slice(0, 10), { rank: 10, name: 'Another One' }]);
+const filed = (report: ReturnType<typeof fileLists>, lbs: number | null) =>
+  report.classes.find((c) => live.find((l) => l.heading === c.heading)!.lbs === lbs)!;
+
+Deno.test('a list filed before the latest is stored under its date; the later list stays', () => {
+  const db = testDatabase();
+  storeChangedLists(db, live, '2026-11-28');
+  const report = fileLists(db, heavyB, '2024-06-14');
+  // Every class is new that far back: nothing was stored before it.
+  assertEquals(report.classes.filter((c) => c.stored).length, 17);
+  const heavy = filed(report, null);
+  deepStrictEqual(
+    { ...heavy, rows: heavy.rows.length },
+    {
+      weight_class_id: HEAVY,
+      heading: 'Heavyweight (+200lbs/+91kg)',
+      stored: true,
+      replaced: false,
+      compared_with: null,
+      dropped: null,
+      rows: 11,
+    },
+  );
+  deepStrictEqual(dates(db), ['2024-06-14', '2026-11-28']);
+  assertEquals(listTbrbSnapshot(db, HEAVY, '2024-06-14')[10].fighter_name, 'Someone Else');
+  assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-28')[10].fighter_name, heavyRows[10].name);
+});
+
+Deno.test('a list filed in the past that is the list before it stores nothing', () => {
+  const db = testDatabase();
+  fileLists(db, live, '2024-01-01');
+  storeChangedLists(db, heavyB, '2026-11-28');
+  const report = fileLists(db, live, '2024-06-14');
+  assertEquals(report.classes.filter((c) => c.stored).length, 0);
+  assertEquals(filed(report, null).compared_with, '2024-01-01');
+  deepStrictEqual(dates(db), ['2024-01-01', '2026-11-28']);
+});
+
+Deno.test('a list filed in the past that the next list repeats leaves that copy out', () => {
+  const db = testDatabase();
+  fileLists(db, live, '2024-01-01');
+  storeChangedLists(db, heavyB, '2026-11-28');
+  // The change to B is found to have happened by 2024-06-14: the list of
+  // 2026-11-28 recorded no change, so only the earlier one stands.
+  const report = fileLists(db, heavyB, '2024-06-14');
+  deepStrictEqual(
+    report.classes.filter((c) => c.stored || c.dropped).map((c) => [c.heading, c.dropped]),
+    [['Heavyweight (+200lbs/+91kg)', '2026-11-28']],
+  );
+  assertEquals(listTbrbSnapshot(db, HEAVY, '2026-11-28').length, 0);
+  assertEquals(listTbrbSnapshot(db, HEAVY, '2024-06-14')[10].fighter_name, 'Someone Else');
+  // The other classes' lists of 2024-01-01 stand, unchanged, as before.
+  deepStrictEqual(dates(db), ['2024-01-01', '2024-06-14']);
+  assertEquals(rankAsOfName(db, HEAVY, '2026-12-01', 'Someone Else'), 10);
+});
+
+Deno.test('a page filed under a date that has a list replaces it, or matches it', () => {
+  const db = testDatabase();
+  fileLists(db, live, '2024-01-01');
+  fileLists(db, heavyB, '2024-06-14');
+  const same = fileLists(db, heavyB, '2024-06-14');
+  assertEquals(same.classes.filter((c) => c.stored || c.replaced).length, 0);
+  assertEquals(filed(same, null).compared_with, '2024-06-14');
+  const other = fileLists(db, heavyC, '2024-06-14');
+  deepStrictEqual(
+    [filed(other, null).stored, filed(other, null).replaced, filed(other, null).compared_with],
+    [true, true, '2024-01-01'],
+  );
+  assertEquals(listTbrbSnapshot(db, HEAVY, '2024-06-14')[10].fighter_name, 'Another One');
+  // Back to the list before: that day's list goes and nothing is stored.
+  const back = fileLists(db, live, '2024-06-14');
+  deepStrictEqual([filed(back, null).stored, filed(back, null).replaced], [false, true]);
+  deepStrictEqual(dates(db), ['2024-01-01']);
+});
+
+Deno.test('the preview answers what filing would do and leaves nothing stored', () => {
+  const db = testDatabase();
+  storeChangedLists(db, heavyB, '2026-11-28');
+  const before = count(db);
+  const preview = previewFileLists(db, heavyB, '2024-06-14');
+  assertEquals(count(db), before);
+  deepStrictEqual(dates(db), ['2026-11-28']);
+  // Filing it then does exactly what the preview said.
+  deepStrictEqual(fileLists(db, heavyB, '2024-06-14'), preview);
+  deepStrictEqual(dates(db), ['2024-06-14']);
+});
+
+Deno.test('a filed row says which fighter its name links to, by alias only', () => {
+  const db = testDatabase();
+  const usyk = fighter(db, 'Oleksandr', 'Usyk');
+  insertAlias(db, usyk, 'Oleksandr Usyk');
+  fighter(db, 'Daniel', 'Dubois');
+  const rows = filed(previewFileLists(db, live, '2024-06-14'), null).rows;
+  deepStrictEqual(rows.slice(0, 2), [
+    { rank: 0, name: 'Oleksandr Usyk', fighter_id: usyk },
+    { rank: 1, name: 'Daniel Dubois', fighter_id: null },
+  ]);
+});
+
+Deno.test('a filed page that fails stores nothing', () => {
+  const db = testDatabase();
+  storeChangedLists(db, live, '2026-11-28');
+  throws(() => fileLists(db, [], '2024-06-14'), /no lists/);
+  const strange = [...heavyB, {
+    heading: 'Atom (99lbs/45kg)',
+    lbs: 99,
+    rows: [{ rank: 1, name: 'A' }],
+  }];
+  throws(() => fileLists(db, strange, '2024-06-14'), /no weight class/);
+  deepStrictEqual(dates(db), ['2026-11-28']);
+});
+
+Deno.test('a tied list is stored in the page’s order and read back the same', () => {
+  const db = testDatabase();
+  const tied = withRows(null, [
+    { rank: 0, name: 'Champ' },
+    { rank: 1, name: 'Zed' },
+    { rank: 1, name: 'Abe' },
+    { rank: 3, name: 'Mid' },
+  ]);
+  fileLists(db, tied, '2023-01-24');
+  deepStrictEqual(
+    listTbrbSnapshot(db, HEAVY, '2023-01-24').map((r) => [r.rank, r.fighter_name]),
+    [[0, 'Champ'], [1, 'Zed'], [1, 'Abe'], [3, 'Mid']],
+  );
+  // The same tied list again is the same list.
+  assertEquals(storeChangedLists(db, tied, '2023-02-01').unchanged, 17);
+  assertEquals(fileLists(db, tied, '2023-01-30').classes.filter((c) => c.stored).length, 0);
+});
+
+// A name's rank in a class as of a date, by the name as stored.
+function rankAsOfName(db: Database, classId: number, date: string, name: string): number | null {
+  const row = db.prepare(
+    `SELECT rank FROM tbrb_snapshot WHERE weight_class_id = ? AND fighter_name = ?
+     AND snapshot_date = (SELECT MAX(snapshot_date) FROM tbrb_snapshot
+                          WHERE weight_class_id = ? AND snapshot_date <= ?)`,
+  ).get(classId, name, classId, date) as { rank: number } | undefined;
+  return row?.rank ?? null;
+}

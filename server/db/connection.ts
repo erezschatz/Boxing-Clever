@@ -36,3 +36,16 @@ export function transaction<T>(db: Database, work: () => T): T {
     throw err;
   }
 }
+
+// Runs `work` inside BEGIN/ROLLBACK: whatever it writes is undone, and what
+// it answers is what it would have done. The TBRB history tool shows a page's
+// lists this way before they are filed (task 13), through the same code that
+// files them (D183). `work` must not start a transaction of its own.
+export function rehearse<T>(db: Database, work: () => T): T {
+  db.exec('BEGIN');
+  try {
+    return work();
+  } finally {
+    db.exec('ROLLBACK');
+  }
+}

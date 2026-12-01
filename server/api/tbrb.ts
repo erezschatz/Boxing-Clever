@@ -1,9 +1,9 @@
 // /api/tbrb: the stored TBRB lists, and the names on them that link to no
 // fighter (TBRB.md; task 12). A name links to a fighter only when Erez links
 // it here, which makes it that fighter's alias (D14); a name can be hidden
-// instead, keeping its rows (D172). POST /snapshots, the history tool, is
-// task 13's.
-import { Hono } from 'hono';
+// instead, keeping its rows (D172). POST /snapshots is the history tool: a
+// past page, pasted or fetched, filed under the date Erez gives it (task 13).
+import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { transaction } from '../db/connection.ts';
 import { findFighterIdByAlias, insertAlias } from '../db/fighter-alias.ts';
@@ -17,18 +17,31 @@ import {
   listUnlinkedNames,
   type UnlinkedName,
 } from '../db/tbrb-snapshot.ts';
+import { fetchRankingsPage } from '../tbrb/fetch.ts';
+import { parseRankings, type TbrbList } from '../tbrb/parse.ts';
 import { rereadRanks } from '../tbrb/reread.ts';
+import { fileLists, type FileReport, previewFileLists, today } from '../tbrb/store.ts';
 import { suggestFighters, type Suggestion } from '../tbrb/suggest.ts';
 import { conflict, type GetDb, notFound, pathId, readBody } from './http.ts';
 
 const nameSchema = z.string().min(1);
 const linkSchema = z.strictObject({ name: nameSchema, fighter_id: z.number().int().positive() });
 const hiddenSchema = z.strictObject({ name: nameSchema, hidden: z.boolean() });
+// A past page, pasted as its HTML or named by its address, and its date.
+const pageSchema = z.union([
+  z.strictObject({ date: z.iso.date(), html: z.string().min(1) }),
+  z.strictObject({ date: z.iso.date(), url: z.url({ protocol: /^https?$/ }) }),
+]);
 
 // GET /names: each unlinked name with the fighters it may be (D173).
 export type TbrbName = UnlinkedName & { suggestions: Suggestion[] };
 // POST /names/link's answer.
 export type LinkDone = { name: string; fighter_id: number; rows: number; reread: number };
+
+// POST /snapshots answers what it filed; /snapshots/preview what it would,
+// with the page it read, which the page sends back to file exactly that.
+export type { FileReport };
+export type FilePreview = FileReport & { html: string };
 
 export type TbrbClassList = {
   weight_class_id: number;
@@ -116,5 +129,61 @@ export function tbrbRoutes(db: GetDb): Hono {
     return c.json({ name, hidden });
   });
 
+  // The history tool (task 13). The preview reads the page and answers what
+  // filing it would do, through the same code, leaving nothing stored; the
+  // page is then filed by sending its HTML back.
+  routes.post('/snapshots/preview', async (c) => {
+    const page = await readPage(c);
+    if (!page.ok) return page.response;
+    const preview: FilePreview = {
+      ...previewFileLists(db(), page.lists, page.date),
+      html: page.html,
+    };
+    return c.json(preview);
+  });
+
+  routes.post('/snapshots', async (c) => {
+    const page = await readPage(c);
+    if (!page.ok) return page.response;
+    return c.json(fileLists(db(), page.lists, page.date));
+  });
+
   return routes;
+}
+
+type Page =
+  | { ok: true; date: string; html: string; lists: TbrbList[] }
+  | { ok: false; response: Response };
+
+// The body, the page it names fetched, and the page read. A date after today
+// would stand ahead of the daily run's lists, which only add the newest (D185); a
+// page that cannot be fetched is 502; one the parser does not read, or that
+// has no lists, is 400 with the parser's reason (D164).
+async function readPage(c: Context): Promise<Page> {
+  const body = await readBody(c, pageSchema);
+  if (!body.ok) return body;
+  const { date } = body.data;
+  if (date > today()) {
+    return { ok: false, response: c.json({ error: `${date} is after today` }, 400) };
+  }
+  let html: string;
+  if ('html' in body.data) {
+    html = body.data.html;
+  } else {
+    try {
+      html = await fetchRankingsPage(body.data.url);
+    } catch (err) {
+      return { ok: false, response: c.json({ error: (err as Error).message }, 502) };
+    }
+  }
+  let lists: TbrbList[];
+  try {
+    lists = parseRankings(html);
+  } catch (err) {
+    return { ok: false, response: c.json({ error: (err as Error).message }, 400) };
+  }
+  if (lists.length === 0) {
+    return { ok: false, response: c.json({ error: 'the page has no TBRB lists' }, 400) };
+  }
+  return { ok: true, date, html, lists };
 }

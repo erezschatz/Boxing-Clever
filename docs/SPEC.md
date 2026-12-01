@@ -274,7 +274,8 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 | GET | `/api/tbrb/names` | the names on stored lists that link to no fighter: `[{name, rows, snapshot_date, weight_class_id, rank, hidden, suggestions: [{fighter_id, exact}]}]`, where it last stood, and the fighters it may be, exact first (D173) |
 | POST | `/api/tbrb/names/link` | `{name, fighter_id}`: the name becomes the fighter's alias, its unlinked rows theirs, it is no longer hidden, and their bouts' copied ranks are re-read, in one transaction (D171). Answers `{name, fighter_id, rows, reread}`. `404` for no such fighter or no unlinked rows with that name; `409` if it is another fighter's alias (D19) |
 | PUT | `/api/tbrb/names/hidden` | `{name, hidden}`: hides an unlinked name, or shows it again; its rows are untouched (D172). `404` for no unlinked rows with that name |
-| POST | `/api/tbrb/snapshots` | manual back-fill: a dated page's parsed rows |
+| POST | `/api/tbrb/snapshots/preview` | the history tool's look before filing (task 13): `{date, html}` or `{date, url}` (http or https, fetched by the server); the page read by the daily run's parser and filed as `POST /snapshots` would, then undone. Answers what filing would do, `{date, classes: [{weight_class_id, heading, stored, replaced, compared_with, dropped, rows: [{rank, name, fighter_id}]}], reread}`, plus the page read, `html`, to file it from. `400` for a bad body, a date after today, a page the parser does not read (its reason as `error`) or one with no lists; `502` for an address that does not answer 200 |
+| POST | `/api/tbrb/snapshots` | the same body and refusals: the page's lists filed under the date, all seventeen or none, and the bouts they now govern re-read (D171). Answers what it did, as the preview does without `html` |
 
 ## Front end
 

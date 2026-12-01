@@ -19,15 +19,31 @@ export function insertTbrbRow(db: Database, fields: TbrbSnapshotFields): number 
   return Number(lastInsertRowid);
 }
 
-// One class's list exactly as stored for that date, champion first.
+// One class's list exactly as stored for that date, champion first. Two
+// names the board ranks equal come back in the page's order, the order they
+// were stored in, so the same list always reads the same.
 export function listTbrbSnapshot(
   db: Database,
   weightClassId: number,
   date: string,
 ): TbrbSnapshot[] {
   return db.prepare(
-    'SELECT * FROM tbrb_snapshot WHERE weight_class_id = ? AND snapshot_date = ? ORDER BY rank',
+    'SELECT * FROM tbrb_snapshot WHERE weight_class_id = ? AND snapshot_date = ? ORDER BY rank, id',
   ).all(weightClassId, date) as TbrbSnapshot[];
+}
+
+// The date of one class's first list after `date`, if there is one: the list
+// a list filed in the past may leave a copy of itself (task 13).
+export function nextTbrbDate(
+  db: Database,
+  weightClassId: number,
+  date: string,
+): string | undefined {
+  const row = db.prepare(
+    `SELECT MIN(snapshot_date) AS next FROM tbrb_snapshot
+     WHERE weight_class_id = ? AND snapshot_date > ?`,
+  ).get(weightClassId, date);
+  return (row?.next as string | null) ?? undefined;
 }
 
 // The date of one class's last list on or before `date`, if there is one: the
@@ -118,7 +134,7 @@ export function latestTbrbLists(db: Database): TbrbSnapshot[] {
        SELECT weight_class_id, MAX(snapshot_date) AS latest FROM tbrb_snapshot
        GROUP BY weight_class_id
      ) l ON l.weight_class_id = s.weight_class_id AND l.latest = s.snapshot_date
-     ORDER BY s.weight_class_id, s.rank`,
+     ORDER BY s.weight_class_id, s.rank, s.id`,
   ).all() as TbrbSnapshot[];
 }
 

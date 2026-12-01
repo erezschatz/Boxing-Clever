@@ -59,7 +59,8 @@ rows stay, it is listed apart, and it can be shown again or linked (D172).
   Welterweight" is the app's Super Lightweight); Heavyweight's "+200lbs" is
   the class with no limit. A vacant title stores no champion. The parse is
   all or nothing: the page must give the board's seventeen classes, each
-  under its own heading and ranked 1, 2, 3 …, and a heading, row, table or
+  under its own heading and ranked 1, 2, 3 … (two the board ranks equal
+  share a rank and the next skips it, "5, 5, 7"), and a heading, row, table or
   name it does not understand throws, so a changed page stores nothing. The
   parser only parses; fetching the page is the daily script's.
 - `scripts/tbrb-daily.ts`: fetch the page, parse it, and hand the lists to
@@ -81,11 +82,34 @@ rows stay, it is listed apart, and it can be shown again or linked (D172).
 
 ## History tool (task 13)
 
-`POST /api/tbrb/snapshots` with `{ date, html }` or a URL: the same parser
-over a pasted archive page (tbrb.org's own monthly archives, or an
-archive.org capture), stored under the given date. The user walks the gap
-one page at a time. Automating the archive.org walk is explicitly out of
-phase 1; the tool must make the manual walk a matter of minutes per page.
+The board's page is captured on archive.org about monthly: as
+`tbrb.org/rankings` from January 2023 to December 2024, as
+`tbrb.org/mens-rankings` from January 2025. A capture is the same page as
+today's, and the daily run's parser reads it as archive.org serves it,
+toolbar and rewritten links included (`tests/fixtures/tbrb/archive-*.html`).
+The board's own misprints stop a page like any other surprise: the capture
+of 2023-01-24 ranks Junior Welterweight 1 … 5, 7, 8, 9, 9, 10, and is
+refused with that reason; the next capture is the way round it.
+
+`POST /api/tbrb/snapshots/preview` with `{date, html}` (a pasted page) or
+`{date, url}` (fetched by the server, `server/tbrb/fetch.ts`) answers what
+filing the page under that date would do, by doing it and rolling it back:
+per class, the rows and which fighter each name links to, whether the list
+is stored or is the same as the list before it, and the bout ranks that
+would change. `POST /api/tbrb/snapshots` files it. The date is the one the
+user gives; it may not be after today. Filing goes through the daily run's
+rule (`server/tbrb/store.ts`): a list is stored only if it differs from its
+class's list before that date; a list already under that date is replaced;
+and if the class's next list is now a copy of the one standing from this
+date, that copy goes, because the change it recorded happened earlier. The
+bouts of each class from that date on are re-read (D171). The user walks
+the gap one page at a time; automating the archive.org walk is out of
+phase 1.
+
+tbrb.org's own archive (`tbrb.org/rankings-archive`) holds a list a month
+from 2012 to October 2023, all on one page and written as text ("Champion:
+…", "1. …") under class names with no limits; this parser does not read
+it (`tasks/tbrb-text-archive.md`).
 
 ## Not stored
 

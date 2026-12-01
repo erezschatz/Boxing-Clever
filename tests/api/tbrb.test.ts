@@ -1,9 +1,10 @@
-// /api/tbrb (task 12): the stored lists, the unlinked names, linking and
-// hiding them, and a bout's copied rank read again when a list or a link
-// changes it (D14, D171, D172, D173). Tier 3: HTTP in, and what it leaves in
+// /api/tbrb (tasks 12 and 13): the stored lists, the unlinked names, linking
+// and hiding them, a bout's copied rank read again when a list or a link
+// changes it (D14, D171, D172, D173), and a past page filed by the history
+// tool. Tier 3: HTTP in, and what it leaves in
 // the database. The lists are the saved page of 2026-11-28, stored as the
 // daily run stores them, under whatever date a test needs.
-import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
+import { deepStrictEqual, match, strictEqual as assertEquals } from 'node:assert/strict';
 import { getBout } from '../../server/db/bout.ts';
 import { insertAlias, listAliases } from '../../server/db/fighter-alias.ts';
 import { parseRankings, type TbrbList } from '../../server/tbrb/parse.ts';
@@ -241,4 +242,136 @@ Deno.test('a merge whose duplicate brings no TBRB rows changes no bout’s rank'
     200,
   );
   assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, 0);
+});
+
+// The history tool (task 13). The saved capture is archive.org's copy of the
+// board's page on 2024-06-14, as archive.org shows it.
+const FIXTURES = new URL('../fixtures/tbrb/', import.meta.url);
+const june = Deno.readTextFileSync(new URL('archive-2024-06-14.html', FIXTURES));
+const dates = (api: Api) =>
+  (api.db.prepare('SELECT DISTINCT snapshot_date AS d FROM tbrb_snapshot ORDER BY d').all() as {
+    d: string;
+  }[]).map((r) => r.d);
+
+// A test's fetch answers from a table of addresses instead of the network.
+async function withFetch(pages: Record<string, string>, work: () => Promise<void>) {
+  const real = globalThis.fetch;
+  globalThis.fetch = (input: RequestInfo | URL) => {
+    const page = pages[String(input)];
+    return Promise.resolve(
+      page === undefined ? new Response('not found', { status: 404 }) : new Response(page),
+    );
+  };
+  try {
+    await work();
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+Deno.test('a pasted page is previewed with nothing stored, then filed as the preview said', async () => {
+  const api = testApi();
+  storeChangedLists(api.db, live, '2026-11-28');
+  const preview = await api.call('POST', '/api/tbrb/snapshots/preview', {
+    date: '2024-06-14',
+    html: june,
+  });
+  assertEquals(preview.status, 200);
+  deepStrictEqual(dates(api), ['2026-11-28']);
+  assertEquals(preview.json.date, '2024-06-14');
+  assertEquals(preview.json.html, june);
+  assertEquals(preview.json.classes.length, 17);
+  const heavy = preview.json.classes[0];
+  deepStrictEqual(
+    [heavy.weight_class_id, heavy.stored, heavy.compared_with, heavy.rows[0], heavy.rows[1]],
+    [
+      HEAVYWEIGHT,
+      true,
+      null,
+      { rank: 0, name: 'Oleksandr Usyk', fighter_id: null },
+      { rank: 1, name: 'Tyson Fury', fighter_id: null },
+    ],
+  );
+  const { html: _, ...report } = preview.json;
+  const filed = await api.call('POST', '/api/tbrb/snapshots', { date: '2024-06-14', html: june });
+  assertEquals(filed.status, 200);
+  deepStrictEqual(filed.json, report);
+  deepStrictEqual(dates(api), ['2024-06-14', '2026-11-28']);
+});
+
+Deno.test('a past page filed gives a bout fought after it each ranked side’s rank', async () => {
+  const api = testApi();
+  const { aId, bId, boutId } = await usykFury(api);
+  insertAlias(api.db, aId, 'Oleksandr Usyk');
+  insertAlias(api.db, bId, 'Tyson Fury');
+  // Scored before any list was filed: both unranked on the night, for now.
+  await finalise(api, boutId, { decision_type: 'SD', winner: 'A' });
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, null);
+  // The June page filed as the list standing from 2024-05-01, before the fight on the 18th.
+  const res = await api.call('POST', '/api/tbrb/snapshots', { date: '2024-05-01', html: june });
+  assertEquals(res.json.reread, 2);
+  const bout = (await api.call('GET', `/api/bouts/${boutId}`)).json;
+  deepStrictEqual([bout.a_tbrb_rank, bout.b_tbrb_rank], [0, 1]);
+  // Filed after the fight instead, it governs no bout of theirs.
+  const later = testApi();
+  const ids = await usykFury(later);
+  insertAlias(later.db, ids.aId, 'Oleksandr Usyk');
+  await finalise(later, ids.boutId, { decision_type: 'SD', winner: 'A' });
+  await later.call('POST', '/api/tbrb/snapshots', { date: '2024-06-14', html: june });
+  assertEquals(getBout(later.db, ids.boutId)!.a_tbrb_rank, null);
+});
+
+Deno.test('a page named by its address is fetched, read and filed', async () => {
+  const api = testApi();
+  const url = 'https://web.archive.org/web/20240614112236/https://tbrb.org/rankings';
+  await withFetch({ [url]: june }, async () => {
+    const preview = await api.call('POST', '/api/tbrb/snapshots/preview', {
+      date: '2024-06-14',
+      url,
+    });
+    assertEquals(preview.status, 200);
+    assertEquals(preview.json.html, june);
+    const filed = await api.call('POST', '/api/tbrb/snapshots', { date: '2024-06-14', url });
+    assertEquals(filed.status, 200);
+  });
+  deepStrictEqual(dates(api), ['2024-06-14']);
+});
+
+Deno.test('a page that cannot be had or read is refused, and nothing is stored', async () => {
+  const api = testApi();
+  const file = (body: unknown) => api.call('POST', '/api/tbrb/snapshots', body);
+  const misprinted = Deno.readTextFileSync(new URL('archive-2023-01-24.html', FIXTURES));
+  const maintenance = Deno.readTextFileSync(new URL('maintenance.html', FIXTURES));
+  // A page the parser does not read: the reason is the parser's.
+  const bad = await file({ date: '2023-01-24', html: misprinted });
+  assertEquals(bad.status, 400);
+  match(bad.json.error, /JUNIOR WELTERweight .* do not run in order/);
+  assertEquals(
+    (await file({ date: '2023-01-24', html: maintenance })).json.error,
+    'the page has no TBRB lists',
+  );
+  // The body's shape, the date, the address.
+  for (
+    const body of [
+      { date: '2024-06-14' },
+      { date: '2024-06-14', html: '' },
+      { date: '2024-06-31', html: june },
+      { date: '2024-06-14', html: june, url: 'https://tbrb.org/' },
+      { date: '2024-06-14', url: 'ftp://tbrb.org/rankings' },
+      { date: '2024-06-14', url: 'not an address' },
+    ]
+  ) {
+    assertEquals((await file(body)).status, 400, JSON.stringify(body).slice(0, 80));
+  }
+  const after = await file({ date: '2999-01-01', html: june });
+  deepStrictEqual([after.status, after.json.error], [400, '2999-01-01 is after today']);
+  // An address that does not answer 200.
+  await withFetch({}, async () => {
+    const gone = await file({ date: '2024-06-14', url: 'https://web.archive.org/web/1/x' });
+    deepStrictEqual([gone.status, gone.json.error], [
+      502,
+      'https://web.archive.org/web/1/x answered 404',
+    ]);
+  });
+  assertEquals(count(api), 0);
 });

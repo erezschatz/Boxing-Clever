@@ -241,9 +241,11 @@ Deno.test('anything else the parse does not understand stores nothing: it throws
   const p = (rows: Rows) => () => parseRankings(page(rows));
   throws(p([['*', 'A'], ['one', 'B']]), /no rank/);
   throws(p([['*', 'A'], ['=2', 'B']]), /no rank/);
-  throws(p([['1', 'A'], ['1', 'B']]), /rank 1 twice/);
   throws(p([['1', 'A'], ['2', 'A']]), /A twice/);
   throws(p([['1', 'A'], ['2', 'B'], ['5', 'C']]), /do not run in order: 1, 2, 5/);
+  // A tie is followed by the rank that skips it, never by the next number.
+  throws(p([['1', 'A'], ['1', 'B'], ['2', 'C']]), /do not run in order: 1, 1, 2/);
+  throws(p([['1', 'A'], ['3', 'B'], ['3', 'C']]), /do not run in order: 1, 3, 3/);
   throws(p([['2', 'A']]), /do not run in order: 2/);
   throws(p([['1', 'A'], ['*', 'B']]), /do not run in order/);
   throws(p([['1', '']]), /no name/);
@@ -254,5 +256,45 @@ Deno.test('anything else the parse does not understand stores nothing: it throws
         page([['1', 'A']]).replace('Class 108weight (108lbs', 'Class 112weight (112lbs'),
       ),
     /two lists/,
+  );
+});
+
+Deno.test('two fighters the board ranks equal share the rank, and the next one skips it', () => {
+  deepStrictEqual(
+    flyRows(page([['*', 'C'], ['1', 'A'], ['2', 'B'], ['2', 'D'], ['4', 'E']])),
+    [
+      { rank: 0, name: 'C' },
+      { rank: 1, name: 'A' },
+      { rank: 2, name: 'B' },
+      { rank: 2, name: 'D' },
+      { rank: 4, name: 'E' },
+    ],
+  );
+  deepStrictEqual(flyRows(page([['1', 'A'], ['1', 'B'], ['1', 'D']])).map((r) => r.rank), [
+    1,
+    1,
+    1,
+  ]);
+});
+
+// archive.org captures of the board's page (task 13), which the history tool
+// is handed pasted or fetched. The 2024 one is the page as archive.org shows
+// it, its toolbar and rewritten links included.
+Deno.test('an archive.org capture of the page parses as the live page does', () => {
+  const june = parseRankings(Deno.readTextFileSync(new URL('archive-2024-06-14.html', FIXTURES)));
+  deepStrictEqual(june.map((l) => l.lbs), LIMITS);
+  deepStrictEqual(june[0].rows.slice(0, 2), [
+    { rank: 0, name: 'Oleksandr Usyk' },
+    { rank: 1, name: 'Tyson Fury' },
+  ]);
+});
+
+Deno.test('the capture of January 2023: its tie is read, its misprinted list throws', () => {
+  // Cruiserweight's 5, 5, 7 is a tie and passes; Junior Welterweight's
+  // 1 … 5, 7, 8, 9, 9, 10 is the board's misprint (its "last week" column
+  // runs 6 … 10) and stops the page.
+  throws(
+    () => parseRankings(Deno.readTextFileSync(new URL('archive-2023-01-24.html', FIXTURES))),
+    /ranks under JUNIOR WELTERweight \(140lbs\/63\.5kg\) do not run in order: 1, 2, 3, 4, 5, 7, 8, 9, 9, 10/,
   );
 });

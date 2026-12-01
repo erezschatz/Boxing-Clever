@@ -48,7 +48,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [10-import-v1](../tasks/10-import-v1.md) — 10 · Import: v1 databases · done
 - [11-import-sheet](../tasks/11-import-sheet.md) — 11 · Import: the Numbers sheet · done
 - [12-tbrb-current](../tasks/12-tbrb-current.md) — 12 · TBRB: current rankings · done
-- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool
+- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool · done
 - [14-deploy](../tasks/14-deploy.md) — 14 · Deploy
 - [15-live-use](../tasks/15-live-use.md) — 15 · Live use and fixes
 - [answers-2026-11-03](../tasks/answers-2026-11-03.md) — Answers to the open questions, 2026-11-03 · done
@@ -84,6 +84,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
 - [stoppage-round](../tasks/stoppage-round.md) — A stoppage is offered the round after the last one scored · done
 - [tbrb-rank-across-classes](../tasks/tbrb-rank-across-classes.md) — Which TBRB list counts for a bout
+- [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023
 - [title-kinds](../tasks/title-kinds.md) — A belt is regular or interim · done
 - [venue-name-first](../tasks/venue-name-first.md) — The venue's name first, the city under it · done
 - [venues](../tasks/venues.md) — Venues: an event's place as a record of its own · done

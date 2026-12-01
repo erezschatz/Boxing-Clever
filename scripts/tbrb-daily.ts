@@ -13,18 +13,11 @@
 import { parseArgs } from 'node:util';
 import { databasePath, openDatabase } from '../server/db/connection.ts';
 import { migrate } from '../server/db/migrate.ts';
+import { fetchRankingsPage } from '../server/tbrb/fetch.ts';
 import { parseRankings } from '../server/tbrb/parse.ts';
-import { storeChangedLists } from '../server/tbrb/store.ts';
+import { storeChangedLists, today } from '../server/tbrb/store.ts';
 
 const TBRB_URL = 'https://tbrb.org/mens-rankings';
-
-// Today on the machine's own clock: the list is the one up on the day the
-// user would have looked, wherever the laptop is.
-function today(): string {
-  const now = new Date();
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-}
 
 const stamp = () => new Date().toISOString();
 
@@ -38,12 +31,7 @@ try {
   const date = values.date ?? today();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`not a date: ${date}`);
 
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'boxing-clever-tbrb-daily' },
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const lists = parseRankings(await response.text());
+  const lists = parseRankings(await fetchRankingsPage(url));
   if (lists.length === 0) throw new Error(`${url} gave no TBRB lists`);
 
   const db = openDatabase(databasePath());

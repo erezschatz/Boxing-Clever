@@ -2086,3 +2086,51 @@ Source: [tasks/merge-keeps-the-newer-record.md](../tasks/merge-keeps-the-newer-r
 **Why** — The only stored list is dated 2026-11-28, and a bout's rank is the last list on or before its date (D25, D58), so no bout yet has one: the database holds no bout with a rank and none dated on or after that day. Erez scores in order and is at May 2026; the first ranks he will see on a scorecard come from step 13's lists.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D181 · 2026-12-01 · Two fighters the board ranks equal share the rank (supersedes D164 and D166 in part)
+
+**Decision** — The parser accepts a tie as the board writes it: a rank the same as the one above it, and the rank after a tie its place in the list ("5, 5, 7"; "1, 1, 1"). Any other repeat or gap still throws, so "5, 5, 6" and the board's misprint of 2023-01-24 ("1 … 5, 7, 8, 9, 9, 10" at 140 lbs) stop the page. Tied names are stored in the page's order and read back in it, so the same tied list is the same list the next time. What changes is only D164's "a rank twice in one list" and D166's "the ranks must run 1, 2, 3 …"; the rest of both stands.
+**Rejected** — Refusing a tie and fixing the page by hand before pasting; storing each row's place in the list instead of the printed rank, which would make one of two equals a rank lower than the board put him; accepting any non-decreasing run, which would let the misprint through.
+**Why** — Erez, 2026-12-01: "Accept ties", to Claude's finding that the archive.org capture of 2023-01-24 ranks two cruiserweights fifth. The board ranks equals equal; the scorecard should say what the board said.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D182 · 2026-12-01 · A list filed in the past goes through the daily run's rule, and a later copy of it goes
+
+**Decision** — The history tool files each class's list through the same per-class rule as the daily run (`storeClass` in `server/tbrb/store.ts`): stored only if it differs from the class's last list before the date; a different list under that very date is replaced, and one that is then the same as the list before leaves only that one (D169). A list filed in the past can make the class's next list a copy of the one now standing from its date; that later list goes, since the change it recorded happened on the earlier date. The daily run still refuses a date before a class's latest list. All seventeen classes are filed in one transaction, or none.
+**Rejected** — Storing every filed page whole, whatever it repeats, which would leave runs of identical lists and break D169's one list per change; keeping a later copy, which would date a change to the day it was first seen rather than the day it is now known by; a separate rule for the past.
+**Why** — D169 makes the table one dated list per change, and the history tool fills in what happened before what is stored. The step 12 review found the same case for `--date` (a later list left redundant); the daily run answers it by refusing, the history tool by dropping the copy.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D183 · 2026-12-01 · A page is previewed by filing it and rolling it back, and filed from the HTML the preview read
+
+**Decision** — `POST /api/tbrb/snapshots/preview` runs the filing itself inside a transaction that is always rolled back (`rehearse` in `server/db/connection.ts`), and answers what it did: per class, the rows with the fighter each name links to, stored or the same as the list before, replaced, the later copy dropped, and how many bout ranks change. Its answer carries the page it read, `html`, and the page sends that back to `POST /api/tbrb/snapshots` to file it, so a page fetched from an address is fetched once and what is filed is what was shown.
+**Rejected** — A second code path that only predicts the outcome, which could disagree with the filing; a `dry_run` flag on `POST /snapshots`; fetching the address again to file it, which costs archive.org's wait twice and could file a page other than the one shown.
+**Why** — The acceptance asks to see what was parsed before committing it; a rehearsal through the same code cannot say anything the filing would not do.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D184 · 2026-12-01 · The server fetches a page from an address as served, and an address that fails is 502
+
+**Decision** — `{date, url}` takes an http or https address, which `server/tbrb/fetch.ts` fetches (two minutes' wait; archive.org can be slow) and hands to the parser as served. An archive.org capture is read with archive.org's toolbar and rewritten links; the address is not rewritten to the raw capture (`…id_/`). The daily script fetches through the same module. A page that does not answer 200, or no answer, is `502` with the reason; a page the parser does not read is `400` with the parser's reason, and one with no lists `400`.
+**Rejected** — Rewriting archive.org addresses to their raw form, which the parser does not need: a capture as shown parses (`tests/fixtures/tbrb/archive-2024-06-14.html`); fetching in the browser, which the page cannot do across origins; `file://` addresses, which would let the API read any file on the machine.
+**Why** — D167 keeps the parser apart from the fetch, and one fetch serves both. The daily run's changes with it: it now waits two minutes rather than 60 s and sends the user-agent `boxing-clever-tbrb` rather than `boxing-clever-tbrb-daily`. The longer wait costs the daily run nothing, since tbrb.org answers in a second, and one user-agent names the app to both sites.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D185 · 2026-12-01 · The date filed is the one Erez gives, and not after today
+
+**Decision** — The date of a filed page is the date in the request; nothing is read from the page or the capture's address on the server. A date after today is refused (`400`), since a list dated ahead would stand in front of the daily run's, which only adds the newest.
+**Rejected** — Taking the archive.org capture's timestamp as the date, which is when the page was seen, not when the list was issued; reading a date from the page, which carries none in a form the board keeps to.
+**Why** — The acceptance: "give it its date". The page may suggest the capture's day; the choice is Erez's.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D186 · 2026-12-01 · The board's text archive is its own task, after step 13
+
+**Decision** — tbrb.org's own archive, a list a month from 2012 to October 2023 written as text on one page, is not read in step 13; `tasks/tbrb-text-archive.md` holds it.
+**Rejected** — A second format in step 13; leaving the years before 2023 without ranks for good.
+**Why** — Erez, 2026-12-01: "Later, own task". Step 13's promise is the gap from 2023, which archive.org's captures of the page cover.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)

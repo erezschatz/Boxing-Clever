@@ -13,7 +13,8 @@
 // The parse is all or nothing (D164). Anything on the page it does not
 // understand throws, so a changed page stores nothing rather than a wrong
 // list: every class the board ranks must be there, each under its own
-// heading, each list ranked 1, 2, 3 … with no gap. A page with no class
+// heading, each list ranked 1, 2, 3 …, two fighters the board ranks equal
+// sharing a rank and the next one skipping it (5, 5, 7; D181). A page with no class
 // headings and no tables gives no lists, and the caller treats that as a
 // failure too (TBRB.md: never store an empty snapshot).
 //
@@ -128,18 +129,19 @@ function rowsOf(heading: string, table: string): TbrbRow[] {
     else throw new Error(`TBRB: a row under ${heading} has no rank: "${markText}"`);
     if (name === '') throw new Error(`TBRB: rank ${rank} under ${heading} has no name`);
     if (VACANT.test(name)) throw new Error(`TBRB: rank ${rank} under ${heading} is "${name}"`);
-    if (rows.some((r) => r.rank === rank)) {
-      throw new Error(`TBRB: rank ${rank} twice under ${heading}`);
-    }
     if (rows.some((r) => r.name === name)) {
       throw new Error(`TBRB: ${name} twice under ${heading}`);
     }
     rows.push({ rank, name });
   });
   if (rows.length === 0) throw new Error(`TBRB: an empty list under ${heading}`);
-  // The ranks run 1, 2, 3 … in order, after the champion if there is one.
+  // The ranks run 1, 2, 3 … in order, after the champion if there is one. A
+  // tie is the rank above it again, and the rank after a tie is its place in
+  // the list, as the board writes it ("5, 5, 7"); any other repeat or gap
+  // throws.
   const ranked = rows.filter((r) => r.rank > 0).map((r) => r.rank);
-  if (ranked.some((rank, i) => rank !== i + 1) || rows.some((r, i) => r.rank === 0 && i > 0)) {
+  const inOrder = (rank: number, i: number) => rank === i + 1 || (i > 0 && rank === ranked[i - 1]);
+  if (!ranked.every(inOrder) || rows.some((r, i) => r.rank === 0 && i > 0)) {
     throw new Error(`TBRB: the ranks under ${heading} do not run in order: ${ranked.join(', ')}`);
   }
   return rows;
