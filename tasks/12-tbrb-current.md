@@ -11,7 +11,7 @@ mine to link once.
 - [x] `server/tbrb/parse.ts` pure over HTML; fixture of the live page in `tests/fixtures/`
 - [x] `scripts/tbrb-daily.ts`: diff against latest snapshot per class, store only on change, non-zero exit on an empty parse
 - [x] `GET /api/tbrb/current`, `GET /api/tbrb/fighters/:id`; unlinked-names admin page; linking creates the alias and retro-links
-- [ ] As-of rank copied into the bout snapshot on finalise; shown on the scorecard header and the fighter card
+- [x] As-of rank copied into the bout snapshot on finalise; shown on the scorecard header and the fighter card
 - [ ] systemd user timer on the Atrium machine (SETUP.md)
 - [ ] Verified by Erez: timer ran, a change was captured, a name linked
 

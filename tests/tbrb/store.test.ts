@@ -341,3 +341,45 @@ function rankAsOfName(db: Database, classId: number, date: string, name: string)
   ).get(classId, name, classId, date) as { rank: number } | undefined;
   return row?.rank ?? null;
 }
+
+// The log of filings (D188): every filing, whatever it stored; never a preview.
+const filings = (db: Database) =>
+  db.prepare(
+    'SELECT snapshot_date, source, stored, removed, dropped, reread FROM tbrb_filing ORDER BY id',
+  )
+    .all().map((r) => ({ ...r }));
+
+Deno.test('each filing is logged with what it did, even one that stored nothing', () => {
+  const db = testDatabase();
+  fileLists(
+    db,
+    live,
+    '2024-01-01',
+    'https://web.archive.org/web/20240101000000/https://tbrb.org/rankings',
+  );
+  fileLists(db, live, '2024-02-01');
+  storeChangedLists(db, heavyB, '2026-11-28');
+  fileLists(db, heavyB, '2024-06-14');
+  previewFileLists(db, heavyC, '2024-07-01');
+  deepStrictEqual(filings(db), [
+    {
+      snapshot_date: '2024-01-01',
+      source: 'https://web.archive.org/web/20240101000000/https://tbrb.org/rankings',
+      stored: 17,
+      removed: 0,
+      dropped: 0,
+      reread: 0,
+    },
+    // The same lists as the month before: nothing stored, but filed.
+    { snapshot_date: '2024-02-01', source: null, stored: 0, removed: 0, dropped: 0, reread: 0 },
+    { snapshot_date: '2024-06-14', source: null, stored: 1, removed: 0, dropped: 1, reread: 0 },
+  ]);
+  // The daily run is not a filing.
+  assertEquals(filings(db).some((f) => f.snapshot_date === '2026-11-28'), false);
+});
+
+Deno.test('a filing that fails is not logged', () => {
+  const db = testDatabase();
+  throws(() => fileLists(db, [], '2024-06-14'), /no lists/);
+  deepStrictEqual(filings(db), []);
+});

@@ -17,6 +17,7 @@ const SPEC_TABLES = [
   'import_reject',
   'record_adjustment',
   'round_score',
+  'tbrb_filing',
   'tbrb_hidden_name',
   'tbrb_snapshot',
   'title',

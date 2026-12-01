@@ -2837,3 +2837,46 @@ dialog.form .error {
   outline: 2px solid var(--ds-ink);
   outline-offset: 2px;
 }
+
+/* The pages filed, month by month (D188). */
+.th-filed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.th-months {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ds-line);
+}
+
+.th-months > li {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--ds-line);
+  font-size: 0.9rem;
+}
+
+.th-months > li.is-empty {
+  color: var(--ds-muted);
+}
+
+.th-month {
+  font-weight: 600;
+}
+
+.th-months ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.th-months ul li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}

@@ -11,8 +11,8 @@ evening.
 - [x] `POST /api/tbrb/snapshots` with `{date, html|url}` through the same parser
 - [x] A small page to paste/submit and see what was parsed before committing it
 - [ ] Historical bouts' snapshot rank back-filled by a script from the snapshots that now exist
-- [ ] Verified by Erez on at least three archive pages across the gap
-- [ ] A past bout back-filled from an archived list shows each ranked side's rank on its scorecard header (closes step 12's box 4)
+- [x] Verified by Erez on at least three archive pages across the gap
+- [x] A past bout back-filled from an archived list shows each ranked side's rank on its scorecard header (closes step 12's box 4)
 
 ## Decisions
 
@@ -58,6 +58,12 @@ evening.
 **Decision** — The tool is `/tbrb/history`, "File a past list", linked from the TBRB names page's head, not from the header; the header's "TBRB" is marked on it. It takes an address by default, with pasted HTML the other choice. An archive.org address fills the date with the day the capture was taken, until Erez types one; a typed date is never overwritten, and one he empties counts as not typed. A filled-in day follows the address: another capture moves it, an address with no capture's day empties it, and choosing pasted HTML empties it, since that address is no longer sent. Changing the address, the page, the date or the choice between them drops the preview, as does "Not this one"; the form is locked while a read or a filing runs, so no answer arrives for inputs no longer there. "File these lists" is off when filing would change nothing. After a filing the form empties for the next page.
 **Rejected** — A section on the names page, which is a list Erez works through and would grow a form above it; a dialog, which would hide a class-by-class preview of 180 rows in a small box; leaving the date empty for every capture, which makes him copy eight digits out of the address each time; a header link, for a tool used while the gap is walked and seldom after.
 **Why** — The promise is minutes per page: paste the address, check the date it suggests, read, file. D185 leaves the date Erez's; the suggestion is shown as "the day archive.org took it" so he can tell it from one he typed.
+
+### 2026-12-01 · Every page filed is logged, and the history page lists the filings month by month
+
+**Decision** — A new table, `tbrb_filing` (migration 011), keeps one row per filing: the date filed under, the address it was read from (null when pasted), how many classes' lists it stored, took away from that date and dropped as later copies, the bout ranks it changed, and when. It is written in the filing's transaction; a preview, a refused page and the daily run write nothing to it. `POST /api/tbrb/snapshots` with `html` takes an optional `source`, the address, which the page sends when the preview it files was read from one; `GET /api/tbrb/filings` lists them. Under the form, `/tbrb/history` lists every month from January 2023 to this one, each with the pages filed under a date in it or "nothing filed", and a count of months walked. The three pages Erez filed before the log existed are not in it; filing them again stores nothing and logs them.
+**Rejected** — Showing only the dates that hold a stored list, which needs no table: a page that repeats the list before it stores nothing and would not show, and the daily run's dates would mix in; filling the log from the stored dates before 2026-11-28 in the migration, which would guess at what was filed and miss the filings that stored nothing.
+**Why** — Erez, 2026-12-01, after filing three captures: "how do I keep a track on dates I added?", then "Log of filed pages", chosen between the two Claude offered.
 
 ## Review · 2026-12-01
 
@@ -160,5 +166,54 @@ The fixes: the inputs sit in a fieldset disabled while a read or a filing runs; 
 ## What was done
 
 2026-12-01. The history tool's page. `front/tbrb-history-page.ts` is `/tbrb/history` (`front/app.ts`), linked as "File a past list" from the head of the TBRB names page (`front/tbrb-page.ts`); its look is at the end of `front/style.css` under `.tbrb-history`, on top of the names page's `.tbrb-page`. It takes an address or pasted HTML and a date, which an archive.org address fills in until one is typed (`captureDate`), calls `POST /api/tbrb/snapshots/preview`, and shows a sentence for the whole (`previewText`) and a folded row per class saying what filing does to it and who holds the title (`classText`), with its rows and the fighter each name links to; "File these lists" sends the preview's own HTML and date to `POST /api/tbrb/snapshots` and says what it did (`filedText`), focusing that message as the names page does; after a read the preview's heading takes the focus. The form is locked while a read or a filing runs and "archive.org can take a minute" shows during a read of an address; changing the address, the page, the date or the choice between them, or "Not this one", drops the preview; an error stays on screen until the next read or filing. The date rule is `dateFromAddress` (D187). `front/api.ts` re-exports the wire types `FilePreview` and `FileReport`. SPEC's front-end list gives the page and TBRB.md names it. `tests/front/tbrb-history.test.ts` covers the capture's date, the date rule, each class's line, the preview's sentence, a page that would change nothing, and what filing did; the template is not tested (SPEC Testing). The second acceptance box is ticked. Verified by `deno task test` (362 passed), `deno task check`, `deno fmt --check` and `deno task build`; through the app on a copy of `data/boxing.db`, `/tbrb/history` answers the front page and `/app.js` carries the new page. The page has not been looked at in a browser; that, and filing three captures across the gap, are Erez's (the fourth and fifth boxes). The back-fill script, the third box, is next.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above
+
+## Review · 2026-12-01
+
+Erez's verification and the log of filings, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the record's claims held on the code path: what is logged and when, what is not (a preview, a refused page, the daily run, a failed filing), how the address reaches the log, and the migration, SPEC and type agreeing. The ticked boxes held on what Erez reported. It noted that the ranks Erez saw were read in by each filing's re-read (D171), not by the back-fill script, and that the test of a failed filing fails before any write; the claim holds because the log's insert is the transaction's last step. The code rules held. Its items, as it gave them; ticked where the fix holds on the code path and, where it is logic, in the tests.
+
+### The preview route also accepts `source`, and nothing records it
+
+**Found** — `server/api/tbrb.ts`, `pageSchema`: the `html` branch's optional `source` is read for `POST /snapshots/preview` too, checked and ignored; SPEC's preview row, D188 and the record did not say so.
+
+**Done when**
+
+- [x] `POST /api/tbrb/snapshots/preview` with `{date, html, source}` → answers as the SPEC preview row says it does, and that row describes `source` for the preview (accepted or refused)
+- [x] `POST /api/tbrb/snapshots/preview` with `{date, html}` or `{date, url}` → answers as before, and nothing is written to `tbrb_filing`
+- [x] `POST /api/tbrb/snapshots` with `{date, html, source}` → filed and logged with `source`, as now
+- [x] `POST /api/tbrb/snapshots` with `{date, url, source}` → `400`, as now
+
+**Not asked** — a schema change; logging previews; a second body schema beyond what the answer above needs.
+
+### A failed read of the filings when the page opens leaves the whole page without its data
+
+**Found** — `front/tbrb-history-page.ts`, `load()`: the filings were a third member of one `Promise.all` with the fighters and classes, so a failed read of them lost all three without a word.
+
+**Done when**
+
+- [x] `/tbrb/history` opened while `GET /api/tbrb/filings` fails → the form, fighters and classes still load, and the page says the list of filings could not be read
+- [x] `/tbrb/history` opened while everything answers → the form and "Filed" show as now
+- [x] a filing that succeeds when the later filings read fails → the filing's message plus "could not be read again", as now
+
+**Not asked** — retries; caching; any change to the API.
+
+### "N of M months since January 2023" is wrong when a filing is dated before 2023
+
+**Found** — `front/tbrb-history-page.ts`, `filed()`: a filing before 2023 opens the list at its month, but the heading still said "since January 2023" while counting the earlier months.
+
+**Done when**
+
+- [x] filings only from 2023 on → heading reads "<walked> of <months> months since January 2023", list starts at Jan 2023, as now
+- [x] a filing dated before 2023 → the heading's words and both counts describe the same range of months the list shows
+- [x] no filings → every month from Jan 2023 to this month shows "nothing filed", and the heading reads "0 of <months>"
+
+**Not asked** — refusing dates before 2023 on the server; a schema change.
+
+The fixes: SPEC's preview row says the preview checks `source` and does not use it; the filings are read apart, with `filingsError` shown in their place; the heading is `filedHeading`, from the list's first month ("since Jan 2023"). The fixes were checked by the tests named and on their code paths, not read again by a second reader.
+
+## What was done
+
+2026-12-01. Erez's verification, and the log of filings. Erez filed three archive.org captures through `/tbrb/history` on `data/boxing.db`, dated 2023-07-18, 2024-04-11 and 2025-04-04, each storing all seventeen classes, and reported: "Works like a charm, added those three, and I got Inoue as unranked in his title match and later as can be seen, champion", with a screenshot of a later Inoue scorecard reading "TBRB champion" against "TBRB #8". Those ranks were read in by the re-read every filing does (D171), not by the back-fill script, which is still to come. That checks the fourth and fifth boxes here and, as D180 had it, step 12's box for the rank on the scorecard header, ticked in `tasks/12-tbrb-current.md`. Then the log (D188): migration 011 adds `tbrb_filing`, with `server/db/tbrb-filing.ts`; `fileLists` in `server/tbrb/store.ts` takes the address and logs each filing in its transaction; `server/api/tbrb.ts` accepts `source` beside `html`, on the preview too, where it is checked as an address and otherwise not used, and answers `GET /filings`, and exports `TbrbFiling`, which `front/api.ts` re-exports. `front/tbrb-history-page.ts` remembers the address a preview was read from and sends it with the filing, reads the filings apart from the fighters and classes when the page opens, so a failed read leaves the form working and the list saying why, and again after a filing (saying so if that read fails), and lists them under "Filed" by month from January 2023, or from an earlier filing's month, under a heading counting the months filed of those shown (`filingMonths`, `filedHeading`, `monthText`, `filingText`), each with a link to its source; its look is at the end of `front/style.css`. SPEC gives the table, the route, `source` and the list; TBRB.md the log. `tests/tbrb/store.test.ts` covers a filing logged with what it did, one that stored nothing, a preview and the daily run not logged, and a failed filing not logged; `tests/api/tbrb.test.ts` the address from `url` and from `source`, a bad `source` refused on both routes, a preview with a `source` not logged, `source` beside `url` refused, and the listing's order; `tests/front/tbrb-history.test.ts` the months, the heading and each filing's line; `tests/db/migrate.test.ts` knows the table. Verified by `deno task test` (368 passed), `deno task check`, `deno fmt --check` and `deno task build`. On a copy of `data/boxing.db`, migration 011 applied, and filing the 2024-06-14 capture stored nothing (the lists of 2024-04-11 still stood) and was listed by `GET /api/tbrb/filings` with its address. `data/boxing.db` takes the migration when the chamber next starts; Erez's three filings are not in the log until filed again. The list has not been looked at in a browser. Left in this step: the back-fill script, the third box.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above

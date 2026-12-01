@@ -2142,3 +2142,11 @@ Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
 **Why** — The promise is minutes per page: paste the address, check the date it suggests, read, file. D185 leaves the date Erez's; the suggestion is shown as "the day archive.org took it" so he can tell it from one he typed.
 
 Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D188 · 2026-12-01 · Every page filed is logged, and the history page lists the filings month by month
+
+**Decision** — A new table, `tbrb_filing` (migration 011), keeps one row per filing: the date filed under, the address it was read from (null when pasted), how many classes' lists it stored, took away from that date and dropped as later copies, the bout ranks it changed, and when. It is written in the filing's transaction; a preview, a refused page and the daily run write nothing to it. `POST /api/tbrb/snapshots` with `html` takes an optional `source`, the address, which the page sends when the preview it files was read from one; `GET /api/tbrb/filings` lists them. Under the form, `/tbrb/history` lists every month from January 2023 to this one, each with the pages filed under a date in it or "nothing filed", and a count of months walked. The three pages Erez filed before the log existed are not in it; filing them again stores nothing and logs them.
+**Rejected** — Showing only the dates that hold a stored list, which needs no table: a page that repeats the list before it stores nothing and would not show, and the daily run's dates would mix in; filling the log from the stored dates before 2026-11-28 in the migration, which would guess at what was filed and miss the filings that stored nothing.
+**Why** — Erez, 2026-12-01, after filing three captures: "how do I keep a track on dates I added?", then "Log of filed pages", chosen between the two Claude offered.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)

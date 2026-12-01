@@ -103,7 +103,11 @@ class's list before that date; a list already under that date is replaced;
 and if the class's next list is now a copy of the one standing from this
 date, that copy goes, because the change it recorded happened earlier. The
 bouts of each class from that date on are re-read (D171). The page for it is
-`/tbrb/history`, linked from the TBRB names page. The user walks
+`/tbrb/history`, linked from the TBRB names page. Every filing is logged
+(`tbrb_filing`, `GET /api/tbrb/filings`) with its date, its address and
+what it did, since a page that repeats the lists before it stores nothing;
+the page lists the filings month by month from January 2023, so the
+months not yet walked show (D188). The user walks
 the gap one page at a time; automating the archive.org walk is out of
 phase 1.
 

@@ -3,13 +3,17 @@
 // tested (SPEC Testing); it is checked in the browser. The reports are as
 // POST /api/tbrb/snapshots(/preview) answers them.
 import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
-import type { FileReport } from '../../front/api.ts';
+import type { FileReport, TbrbFiling } from '../../front/api.ts';
 import {
   captureDate,
   changes,
   classText,
   dateFromAddress,
+  filedHeading,
   filedText,
+  filingMonths,
+  filingText,
+  monthText,
   previewText,
 } from '../../front/tbrb-history-page.ts';
 
@@ -133,5 +137,63 @@ Deno.test('what filing did', () => {
   assertEquals(
     filedText(report([cls({ stored: false, replaced: true, compared_with: '2024-01-01' })], 2)),
     'Filed under 14 Jun 2024: 0 lists stored, 1 list of this date gone, the same as the one before; 2 bout ranks changed.',
+  );
+});
+
+const filing = (date: string, over: Partial<TbrbFiling> = {}): TbrbFiling => ({
+  id: 1,
+  snapshot_date: date,
+  source: null,
+  stored: 17,
+  removed: 0,
+  dropped: 0,
+  reread: 85,
+  filed_at: '2026-12-01T12:00:00.000Z',
+  ...over,
+});
+
+Deno.test('the filings are shown month by month from January 2023 to this month', () => {
+  const months = filingMonths(
+    [filing('2023-07-18'), filing('2023-07-30', { id: 2 }), filing('2024-04-11', { id: 3 })],
+    '2024-05-02',
+  );
+  assertEquals(months.length, 17);
+  deepStrictEqual(months[0], { month: '2023-01', filings: [] });
+  deepStrictEqual(months[6].filings.map((f) => f.snapshot_date), ['2023-07-18', '2023-07-30']);
+  assertEquals(months.at(-1)!.month, '2024-05');
+  assertEquals(months.filter((m) => m.filings.length > 0).length, 2);
+  // A filing before 2023 opens the list at its month.
+  assertEquals(filingMonths([filing('2022-11-02')], '2023-01-31')[0].month, '2022-11');
+  assertEquals(monthText('2023-07'), 'Jul 2023');
+});
+
+Deno.test('a filing says what it did, or that it stored nothing', () => {
+  assertEquals(filingText(filing('2023-07-18')), '17 lists stored, 85 bout ranks changed');
+  assertEquals(
+    filingText(filing('2023-07-18', { stored: 1, dropped: 2, reread: 1 })),
+    '1 list stored, 2 later copies gone, 1 bout rank changed',
+  );
+  assertEquals(
+    filingText(filing('2023-07-18', { stored: 0, removed: 1, reread: 0 })),
+    '1 list of that date gone, 0 bout ranks changed',
+  );
+  assertEquals(
+    filingText(filing('2023-07-18', { stored: 0, reread: 0 })),
+    'the same as the lists before; nothing stored',
+  );
+});
+
+Deno.test('the heading counts the months filed of those the list shows', () => {
+  assertEquals(filedHeading(filingMonths([], '2026-12-01')), '0 of 48 months since Jan 2023');
+  assertEquals(
+    filedHeading(
+      filingMonths([filing('2023-07-18'), filing('2024-04-11', { id: 2 })], '2026-12-01'),
+    ),
+    '2 of 48 months since Jan 2023',
+  );
+  // A filing before 2023: the heading starts where the list does.
+  assertEquals(
+    filedHeading(filingMonths([filing('2022-11-02')], '2023-01-31')),
+    '1 of 3 months since Nov 2022',
   );
 });

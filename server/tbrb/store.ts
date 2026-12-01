@@ -22,6 +22,7 @@
 // again (D171).
 import { type Database, rehearse, transaction } from '../db/connection.ts';
 import { findFighterIdByAlias } from '../db/fighter-alias.ts';
+import { insertTbrbFiling } from '../db/tbrb-filing.ts';
 import {
   deleteTbrbSnapshot,
   insertTbrbRow,
@@ -163,9 +164,28 @@ function fileWork(db: Database, lists: TbrbList[], date: string): FileReport {
   return report;
 }
 
-// Files the lists under the date, all the classes or none.
-export function fileLists(db: Database, lists: TbrbList[], date: string): FileReport {
-  return transaction(db, () => fileWork(db, lists, date));
+// Files the lists under the date, all the classes or none, and logs the
+// filing with the address it was read from (null when pasted), so the page
+// can say which dates have been filed even where nothing was stored (D188).
+export function fileLists(
+  db: Database,
+  lists: TbrbList[],
+  date: string,
+  source: string | null = null,
+): FileReport {
+  return transaction(db, () => {
+    const report = fileWork(db, lists, date);
+    insertTbrbFiling(db, {
+      snapshot_date: date,
+      source,
+      stored: report.classes.filter((c) => c.stored).length,
+      removed: report.classes.filter((c) => c.replaced && !c.stored).length,
+      dropped: report.classes.filter((c) => c.dropped).length,
+      reread: report.reread,
+      filed_at: new Date().toISOString(),
+    });
+    return report;
+  });
 }
 
 // What filing the lists would do, with nothing left stored.

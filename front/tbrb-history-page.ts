@@ -12,6 +12,7 @@ import {
   type FilePreview,
   type FileReport,
   json,
+  type TbrbFiling,
   type WeightClass,
 } from './api.ts';
 import { Component, createRef, html, nothing, ref } from './component.ts';
@@ -27,6 +28,9 @@ type State = {
   date: string;
   dateFromUrl: boolean; // the date was taken from the address, not typed
   preview: FilePreview | null;
+  previewSource: string | null; // the address the preview was read from
+  filings: TbrbFiling[] | null; // every page filed (D188); null until read
+  filingsError: string | null; // why the filings could not be read
   said: string | null; // what the last read or filing did, or why it failed
   busy: 'reading' | 'filing' | null;
   fighters: Map<number, Fighter>;
@@ -48,6 +52,9 @@ export class TbrbHistoryPage extends Component<State> {
       date: '',
       dateFromUrl: false,
       preview: null,
+      previewSource: null,
+      filings: null,
+      filingsError: null,
       said: null,
       busy: null,
       fighters: new Map(),
@@ -56,11 +63,18 @@ export class TbrbHistoryPage extends Component<State> {
   }
 
   override async load() {
+    // The filings are read on their own: if they cannot be, the form and
+    // its preview still work, and the list says why it is missing.
+    const filings = api<TbrbFiling[]>('/tbrb/filings').then(
+      (filings) => this.set({ filings, filingsError: null }),
+      (err) => this.set({ filingsError: messageOf(err) }),
+    );
     const [fighters, classes] = await Promise.all([
       api<Fighter[]>('/fighters'),
       api<WeightClass[]>('/weight-classes'),
     ]);
     this.set({ fighters: byId(fighters), classes: byId(classes) });
+    await filings;
   }
 
   // Any change to what would be read drops the preview: it no longer says
@@ -79,7 +93,7 @@ export class TbrbHistoryPage extends Component<State> {
     const body = source === 'url' ? { date, url: url.trim() } : { date, html: page };
     await this.act('reading', async () => {
       const preview = await api<FilePreview>('/tbrb/snapshots/preview', json('POST', body));
-      this.set({ preview });
+      this.set({ preview, previewSource: source === 'url' ? url.trim() : null });
       this.#preview.value?.focus();
       return null;
     });
@@ -100,15 +114,24 @@ export class TbrbHistoryPage extends Component<State> {
   }
 
   async file() {
-    const { preview } = this.state;
+    const { preview, previewSource } = this.state;
     if (!preview) return;
+    // The address goes with the page, for the log of filings (D188).
+    const source = previewSource === null ? {} : { source: previewSource };
     await this.act('filing', async () => {
       const done = await api<FileReport>(
         '/tbrb/snapshots',
-        json('POST', { date: preview.date, html: preview.html }),
+        json('POST', { date: preview.date, html: preview.html, ...source }),
       );
       // Ready for the next page: the address and the page go, the date with them.
       this.set({ preview: null, url: '', html: '', date: '', dateFromUrl: false });
+      try {
+        this.set({ filings: await api<TbrbFiling[]>('/tbrb/filings'), filingsError: null });
+      } catch (err) {
+        return `${filedText(done)} The list of filings could not be read again (${
+          messageOf(err)
+        }); reload the page to see it.`;
+      }
       return filedText(done);
     });
   }
@@ -195,7 +218,55 @@ export class TbrbHistoryPage extends Component<State> {
           this.#said,
         )}>${said ?? nothing}</p>
         ${preview ? this.shown(preview) : nothing}
+        ${this.filed()}
       </div>
+    `;
+  }
+
+  // The pages filed, month by month across the gap, so the months not yet
+  // walked show (D188).
+  filed() {
+    const { filings, filingsError } = this.state;
+    if (!filings) {
+      return filingsError
+        ? html`
+          <section class="th-filed">
+            <h2>Filed</h2>
+            <p
+              class="muted">The list of filings could not be read (${filingsError}); reload the page to see it.</p>
+          </section>
+        `
+        : nothing;
+    }
+    const months = filingMonths(filings, today());
+    return html`
+      <section class="th-filed">
+        <h2>Filed <span class="muted">${filedHeading(months)}</span></h2>
+        <ul class="th-months">
+          ${months.map((m) =>
+            html`
+              <li class=${m.filings.length > 0 ? '' : 'is-empty'}>
+                <span class="th-month">${monthText(m.month)}</span>
+                ${m.filings.length === 0 ? html`<span class="muted">nothing filed</span>` : html`
+                  <ul>
+                    ${m.filings.map((f) =>
+                      html`
+                        <li>
+                          ${dateText(f.snapshot_date)}
+                          <span class="muted">${filingText(f)}</span>
+                          ${f.source
+                            ? html`<a href=${f.source} target="_blank" rel="noopener">source</a>`
+                            : nothing}
+                        </li>
+                      `
+                    )}
+                  </ul>
+                `}
+              </li>
+            `
+          )}
+        </ul>
+      </section>
     `;
   }
 
@@ -256,6 +327,58 @@ export function dateFromAddress(
   if (current.date !== '' && !current.dateFromUrl) return {};
   const taken = captureDate(url);
   return { date: taken ?? '', dateFromUrl: taken !== null };
+}
+
+// The months from January 2023, where the gap starts (TBRB.md), to this
+// one, each with the pages filed under a date in it; a filing dated before
+// 2023 opens the list at its month.
+export const GAP_START = '2023-01';
+
+export function filingMonths(
+  filings: TbrbFiling[],
+  today: string,
+): { month: string; filings: TbrbFiling[] }[] {
+  const first = [GAP_START, ...filings.map((f) => f.snapshot_date.slice(0, 7))].sort()[0];
+  const months: { month: string; filings: TbrbFiling[] }[] = [];
+  let [y, m] = first.split('-').map(Number);
+  const last = today.slice(0, 7);
+  for (;;) {
+    const month = `${y}-${String(m).padStart(2, '0')}`;
+    if (month > last) break;
+    months.push({ month, filings: filings.filter((f) => f.snapshot_date.startsWith(month)) });
+    [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
+  }
+  return months;
+}
+
+// "3 of 47 months since Jan 2023": the months the list shows, from its first.
+export function filedHeading(months: { month: string; filings: TbrbFiling[] }[]): string {
+  const walked = months.filter((m) => m.filings.length > 0).length;
+  return `${walked} of ${months.length} months since ${monthText(months[0].month)}`;
+}
+
+// "Jul 2023".
+export function monthText(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+}
+
+// One filing's line: what it did, or that it changed nothing.
+export function filingText(f: TbrbFiling): string {
+  const parts = [
+    ...(f.stored > 0 ? [`${count(f.stored, 'list')} stored`] : []),
+    ...(f.removed > 0 ? [`${count(f.removed, 'list')} of that date gone`] : []),
+    ...(f.dropped > 0 ? [`${count(f.dropped, 'later copy', 'later copies')} gone`] : []),
+  ];
+  if (parts.length === 0) return 'the same as the lists before; nothing stored';
+  return `${parts.join(', ')}, ${count(f.reread, 'bout rank')} changed`;
+}
+
+// Today on the browser's clock, as the server's today() reads the machine's.
+function today(): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
 // The day in an archive.org capture's address, "…/web/20240614112236/…",

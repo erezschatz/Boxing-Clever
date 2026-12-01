@@ -375,3 +375,63 @@ Deno.test('a page that cannot be had or read is refused, and nothing is stored',
   });
   assertEquals(count(api), 0);
 });
+
+Deno.test('the filings are listed with the address each page was read from', async () => {
+  const api = testApi();
+  const url = 'https://web.archive.org/web/20240614112236/https://tbrb.org/rankings';
+  await withFetch({ [url]: june }, async () => {
+    await api.call('POST', '/api/tbrb/snapshots', { date: '2024-06-14', url });
+  });
+  // Pasted, saying where it came from, as the page sends a previewed address.
+  const pasted = await api.call('POST', '/api/tbrb/snapshots', {
+    date: '2024-07-01',
+    html: june,
+    source: 'https://web.archive.org/web/20240701000000/https://tbrb.org/rankings',
+  });
+  assertEquals(pasted.status, 200);
+  await api.call('POST', '/api/tbrb/snapshots', { date: '2024-05-01', html: june });
+  // A preview is not a filing, with a source or without; nor is a refused one.
+  await api.call('POST', '/api/tbrb/snapshots/preview', { date: '2024-08-01', html: june });
+  const previewed = await api.call('POST', '/api/tbrb/snapshots/preview', {
+    date: '2024-08-01',
+    html: june,
+    source: url,
+  });
+  assertEquals(previewed.status, 200);
+  assertEquals(
+    (await api.call('POST', '/api/tbrb/snapshots/preview', {
+      date: '2024-08-01',
+      html: june,
+      source: 'ftp://x/y',
+    })).status,
+    400,
+  );
+  assertEquals(
+    (await api.call('POST', '/api/tbrb/snapshots', { date: '2024-08-01', url, source: url }))
+      .status,
+    400,
+  );
+  const bad = await api.call('POST', '/api/tbrb/snapshots', {
+    date: '2024-08-01',
+    html: june,
+    source: 'not an address',
+  });
+  assertEquals(bad.status, 400);
+  const res = await api.call('GET', '/api/tbrb/filings');
+  assertEquals(res.status, 200);
+  deepStrictEqual(
+    res.json.map((f: { snapshot_date: string; source: string | null; stored: number }) => [
+      f.snapshot_date,
+      f.source,
+      f.stored,
+    ]),
+    [
+      // By the date filed under; filed third, it took over the lists of 2024-06-14.
+      ['2024-05-01', null, 17],
+      ['2024-06-14', url, 17],
+      // The same page again changed nothing, and is still listed.
+      ['2024-07-01', 'https://web.archive.org/web/20240701000000/https://tbrb.org/rankings', 0],
+    ],
+  );
+  assertEquals(typeof res.json[0].filed_at, 'string');
+});

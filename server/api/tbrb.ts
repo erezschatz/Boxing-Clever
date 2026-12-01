@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { transaction } from '../db/connection.ts';
 import { findFighterIdByAlias, insertAlias } from '../db/fighter-alias.ts';
 import { getFighter, listFighters } from '../db/fighter.ts';
+import { listTbrbFilings, type TbrbFiling } from '../db/tbrb-filing.ts';
 import { hideTbrbName, unhideTbrbName } from '../db/tbrb-hidden-name.ts';
 import {
   isUnlinkedTbrbName,
@@ -29,7 +30,13 @@ const linkSchema = z.strictObject({ name: nameSchema, fighter_id: z.number().int
 const hiddenSchema = z.strictObject({ name: nameSchema, hidden: z.boolean() });
 // A past page, pasted as its HTML or named by its address, and its date.
 const pageSchema = z.union([
-  z.strictObject({ date: z.iso.date(), html: z.string().min(1) }),
+  // `source`, with pasted HTML: the address it was read from, for the log
+  // of filings (D188); the page sends it when filing a page it fetched.
+  z.strictObject({
+    date: z.iso.date(),
+    html: z.string().min(1),
+    source: z.url({ protocol: /^https?$/ }).optional(),
+  }),
   z.strictObject({ date: z.iso.date(), url: z.url({ protocol: /^https?$/ }) }),
 ]);
 
@@ -42,6 +49,7 @@ export type LinkDone = { name: string; fighter_id: number; rows: number; reread:
 // with the page it read, which the page sends back to file exactly that.
 export type { FileReport };
 export type FilePreview = FileReport & { html: string };
+export type { TbrbFiling };
 
 export type TbrbClassList = {
   weight_class_id: number;
@@ -145,14 +153,17 @@ export function tbrbRoutes(db: GetDb): Hono {
   routes.post('/snapshots', async (c) => {
     const page = await readPage(c);
     if (!page.ok) return page.response;
-    return c.json(fileLists(db(), page.lists, page.date));
+    return c.json(fileLists(db(), page.lists, page.date, page.source));
   });
+
+  // Every page filed, by the date filed under (D188).
+  routes.get('/filings', (c) => c.json(listTbrbFilings(db())));
 
   return routes;
 }
 
 type Page =
-  | { ok: true; date: string; html: string; lists: TbrbList[] }
+  | { ok: true; date: string; html: string; source: string | null; lists: TbrbList[] }
   | { ok: false; response: Response };
 
 // The body, the page it names fetched, and the page read. A date after today
@@ -167,9 +178,12 @@ async function readPage(c: Context): Promise<Page> {
     return { ok: false, response: c.json({ error: `${date} is after today` }, 400) };
   }
   let html: string;
+  let source: string | null;
   if ('html' in body.data) {
     html = body.data.html;
+    source = body.data.source ?? null;
   } else {
+    source = body.data.url;
     try {
       html = await fetchRankingsPage(body.data.url);
     } catch (err) {
@@ -185,5 +199,5 @@ async function readPage(c: Context): Promise<Page> {
   if (lists.length === 0) {
     return { ok: false, response: c.json({ error: 'the page has no TBRB lists' }, 400) };
   }
-  return { ok: true, date, html, lists };
+  return { ok: true, date, html, source, lists };
 }
