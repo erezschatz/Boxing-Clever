@@ -52,6 +52,24 @@ export function migrate(db: Database, migrations: Migration[] = readMigrations()
   return applied;
 }
 
+// The versions not yet applied, read without writing anything: a database
+// with no schema_version table has none applied. The back-fill's dry run
+// uses it to refuse a database it would otherwise have to migrate (D189).
+export function pendingMigrations(
+  db: Database,
+  migrations: Migration[] = readMigrations(),
+): number[] {
+  const hasTable = db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'",
+  ).get() !== undefined;
+  const applied = new Set(
+    hasTable
+      ? db.prepare('SELECT version FROM schema_version').all().map((r) => r.version as number)
+      : [],
+  );
+  return migrations.map((m) => m.version).filter((v) => !applied.has(v));
+}
+
 export function readMigrations(): Migration[] {
   const migrations = [];
   for (const entry of Deno.readDirSync(MIGRATIONS)) {

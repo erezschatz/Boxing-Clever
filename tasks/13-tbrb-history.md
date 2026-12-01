@@ -10,7 +10,7 @@ evening.
 **Acceptance.**
 - [x] `POST /api/tbrb/snapshots` with `{date, html|url}` through the same parser
 - [x] A small page to paste/submit and see what was parsed before committing it
-- [ ] Historical bouts' snapshot rank back-filled by a script from the snapshots that now exist
+- [x] Historical bouts' snapshot rank back-filled by a script from the snapshots that now exist
 - [x] Verified by Erez on at least three archive pages across the gap
 - [x] A past bout back-filled from an archived list shows each ranked side's rank on its scorecard header (closes step 12's box 4)
 
@@ -64,6 +64,12 @@ evening.
 **Decision** — A new table, `tbrb_filing` (migration 011), keeps one row per filing: the date filed under, the address it was read from (null when pasted), how many classes' lists it stored, took away from that date and dropped as later copies, the bout ranks it changed, and when. It is written in the filing's transaction; a preview, a refused page and the daily run write nothing to it. `POST /api/tbrb/snapshots` with `html` takes an optional `source`, the address, which the page sends when the preview it files was read from one; `GET /api/tbrb/filings` lists them. Under the form, `/tbrb/history` lists every month from January 2023 to this one, each with the pages filed under a date in it or "nothing filed", and a count of months walked. The three pages Erez filed before the log existed are not in it; filing them again stores nothing and logs them.
 **Rejected** — Showing only the dates that hold a stored list, which needs no table: a page that repeats the list before it stores nothing and would not show, and the daily run's dates would mix in; filling the log from the stored dates before 2026-11-28 in the migration, which would guess at what was filed and miss the filings that stored nothing.
 **Why** — Erez, 2026-12-01, after filing three captures: "how do I keep a track on dates I added?", then "Log of filed pages", chosen between the two Claude offered.
+
+### 2026-12-01 · The back-fill script re-reads every bout's rank, and is a check that should find nothing
+
+**Decision** — `scripts/tbrb-reread.ts` (`deno task tbrb-reread`) re-reads the copied rank of every classed bout's snapshotted sides from the lists stored now, through the same `rereadRanks` as each filing, in one transaction after migrating the database as the chamber does, and prints how many sides changed; `--dry-run` runs it rolled back (`rehearse`), prints how many would, and writes nothing at all: a database a migration behind is refused (`pendingMigrations` in `server/db/migrate.ts`) rather than migrated. Either way a path with no database at it is refused, not created. It does not list which bouts, and it takes no date range. Because each filing, link and merge already re-reads what it governs (D171, D175), on Erez's database it finds nothing: run on a copy, 0 changed, with 142 bouts holding a rank.
+**Rejected** — A dry run that migrates first, which the first draft did, writing to the database it promised to leave alone and making one at a mistyped path; filling only the ranks that are null, which would leave a rank a later filing made wrong; a range of dates or classes, which nothing needs while the whole database re-reads in a moment; listing every changed bout, which on a database that agrees is an empty list and on one that does not is better read on the scorecards.
+**Why** — The acceptance asks for historical bouts back-filled by a script. The filings do that as they go, which is why Erez saw ranks without one; the script is the way to be sure nothing was left behind, after an import or a run of filings.
 
 ## Review · 2026-12-01
 
@@ -215,5 +221,43 @@ The fixes: SPEC's preview row says the preview checks `source` and does not use 
 ## What was done
 
 2026-12-01. Erez's verification, and the log of filings. Erez filed three archive.org captures through `/tbrb/history` on `data/boxing.db`, dated 2023-07-18, 2024-04-11 and 2025-04-04, each storing all seventeen classes, and reported: "Works like a charm, added those three, and I got Inoue as unranked in his title match and later as can be seen, champion", with a screenshot of a later Inoue scorecard reading "TBRB champion" against "TBRB #8". Those ranks were read in by the re-read every filing does (D171), not by the back-fill script, which is still to come. That checks the fourth and fifth boxes here and, as D180 had it, step 12's box for the rank on the scorecard header, ticked in `tasks/12-tbrb-current.md`. Then the log (D188): migration 011 adds `tbrb_filing`, with `server/db/tbrb-filing.ts`; `fileLists` in `server/tbrb/store.ts` takes the address and logs each filing in its transaction; `server/api/tbrb.ts` accepts `source` beside `html`, on the preview too, where it is checked as an address and otherwise not used, and answers `GET /filings`, and exports `TbrbFiling`, which `front/api.ts` re-exports. `front/tbrb-history-page.ts` remembers the address a preview was read from and sends it with the filing, reads the filings apart from the fighters and classes when the page opens, so a failed read leaves the form working and the list saying why, and again after a filing (saying so if that read fails), and lists them under "Filed" by month from January 2023, or from an earlier filing's month, under a heading counting the months filed of those shown (`filingMonths`, `filedHeading`, `monthText`, `filingText`), each with a link to its source; its look is at the end of `front/style.css`. SPEC gives the table, the route, `source` and the list; TBRB.md the log. `tests/tbrb/store.test.ts` covers a filing logged with what it did, one that stored nothing, a preview and the daily run not logged, and a failed filing not logged; `tests/api/tbrb.test.ts` the address from `url` and from `source`, a bad `source` refused on both routes, a preview with a `source` not logged, `source` beside `url` refused, and the listing's order; `tests/front/tbrb-history.test.ts` the months, the heading and each filing's line; `tests/db/migrate.test.ts` knows the table. Verified by `deno task test` (368 passed), `deno task check`, `deno fmt --check` and `deno task build`. On a copy of `data/boxing.db`, migration 011 applied, and filing the 2024-06-14 capture stored nothing (the lists of 2024-04-11 still stood) and was listed by `GET /api/tbrb/filings` with its address. `data/boxing.db` takes the migration when the chamber next starts; Erez's three filings are not in the log until filed again. The list has not been looked at in a browser. Left in this step: the back-fill script, the third box.
+
+Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above
+
+## Review · 2026-12-01
+
+The back-fill script, read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. It found the third acceptance box held on the code path (every bout with a class and a snapshotted side reached, contracted weights, unsaved bouts and unsnapshotted sides left), the output and exit codes as recorded, `rehearse`'s precondition kept, and the code rules held; it noted that the back-fill also empties a rank no stored list supports, which D189's rejection of filling only nulls covers. Its items, as it gave them; ticked where the fix holds in `tests/tbrb/reread-script.test.ts` and on the code path.
+
+### The dry run migrates the database, and creates it if the path names no file
+
+**Found** — `scripts/tbrb-reread.ts`: `openDatabase` and `migrate` ran before the dry-run branch and outside `rehearse`, so a dry run applied pending migrations for good, made and migrated a new file at a path with none, and said "nothing changed" either way.
+
+**Done when**
+
+- [x] `--dry-run` on a database one migration behind → no migration applied, `schema_version` unchanged after the run, and the output says nothing changed
+- [x] `--dry-run` with `BOXING_DB` naming a path where no file exists → no file created, and the run exits 1 saying why
+- [x] The run without `--dry-run` on a database one migration behind → migrated, then re-read and committed, as now
+- [x] `--dry-run` on an up-to-date database with ranks left behind → prints how many would change, and every bout's `a_tbrb_rank`/`b_tbrb_rank` reads the same afterwards
+- [x] A run whose re-read throws → exit 1, and its message is true about whether any migration was applied
+
+**Not asked** — Changing `migrate` itself or `scripts/tbrb-daily.ts`; a new flag; a schema change.
+
+### Nothing tested shows the run commits or the dry run rolls back
+
+**Found** — `tests/tbrb/reread-script.test.ts` ran only on an empty in-memory database, where every run answers 0 and nothing outlives the process; swapping `rehearse` and `transaction` would have passed.
+
+**Done when**
+
+- [x] The script, without `--dry-run`, on a database file with a ranked side left behind → prints "N bout ranks changed" with N > 0, and the rank is stored once the process has exited
+- [x] The script, with `--dry-run`, on the same database → prints "N bout ranks would change; nothing changed", and the rank is still null afterwards
+- [x] Either run on a database that already agrees → prints 0, exits 0
+
+**Not asked** — Listing which bouts changed; a date or class range (D189 rejects both).
+
+The fixes: the dry run checks `pendingMigrations` (read-only, added to `server/db/migrate.ts`, not a change to `migrate`) and refuses rather than migrate; a path with no file is refused before opening; the failure message names any migration the run applied; the script's tests run on files made and read by `deno eval`. The dry-run line "the output says nothing changed" is met by a refusal that says "no bout rank changed" and why, exiting 1, rather than a count. A re-read that throws after a migration is not exercised by a test; its message is on the code path. The fixes were checked by the tests named, not read again by a second reader.
+
+## What was done
+
+2026-12-01. The back-fill script, the third box. `rereadEveryRank` in `server/tbrb/reread.ts` runs `rereadRanks` over every weight class from the first date on; `scripts/tbrb-reread.ts` runs it on `BOXING_DB` or `data/boxing.db`: after migrating the database, in a transaction; or, with `--dry-run`, rolled back, and only on a database with no migration pending (`pendingMigrations`, new in `server/db/migrate.ts`), so the dry run writes nothing (D189). A path with no database at it is refused either way rather than created. It prints how many bout ranks changed or would; any failure exits 1 saying no rank changed, and naming any migration the run had applied before it failed. `deno.json` gains the task `tbrb-reread` and checks the script. TBRB.md says what it does and why it should find nothing. `tests/api/tbrb.test.ts` stores rows with no re-read after them and checks the back-fill gives both sides their rank, leaves an unsaved bout alone, and finds nothing the second time; `tests/tbrb/reread-script.test.ts` runs the script on database files that `tests/helpers/reread-db.ts` makes and reads in a `deno eval` of their own (the test may not write): a dry run counting a rank left behind and leaving it, the run storing it, both then finding nothing; a dry run refusing a database a migration behind and leaving its versions, the run migrating it; a missing path refused with no file made; a fresh in-memory database run and refused a dry run; an unknown argument exiting 1. Verified by `deno task test` (374 passed), `deno task check` and `deno fmt --check`. Run on a copy of `data/boxing.db`: the dry run and the run each said 0 bout ranks changed, and a path with no file was refused with none made; 142 bouts there hold a rank. Every acceptance box of step 13 is now ticked.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-12-01; its findings are the review above

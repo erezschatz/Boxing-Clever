@@ -7,7 +7,9 @@
 import { deepStrictEqual, match, strictEqual as assertEquals } from 'node:assert/strict';
 import { getBout } from '../../server/db/bout.ts';
 import { insertAlias, listAliases } from '../../server/db/fighter-alias.ts';
+import { insertTbrbRow } from '../../server/db/tbrb-snapshot.ts';
 import { parseRankings, type TbrbList } from '../../server/tbrb/parse.ts';
+import { rereadEveryRank } from '../../server/tbrb/reread.ts';
 import { storeChangedLists } from '../../server/tbrb/store.ts';
 import { type Api, finalise, HEAVYWEIGHT, testApi, usykFury, venueId } from '../helpers/api.ts';
 
@@ -434,4 +436,33 @@ Deno.test('the filings are listed with the address each page was read from', asy
     ],
   );
   assertEquals(typeof res.json[0].filed_at, 'string');
+});
+
+// The back-fill script's re-read (task 13): a rank left behind by a list
+// stored without one, put right; everything already right, left.
+Deno.test('the back-fill re-reads every bout’s rank from the lists stored now', async () => {
+  const api = testApi();
+  const { aId, bId, boutId } = await usykFury(api);
+  await finalise(api, boutId, { decision_type: 'SD', winner: 'A' });
+  // A bout never saved has no snapshot, and no rank to read.
+  const unsaved = (await usykFury(api)).boutId;
+  // Rows stored the way an import might, with no re-read after them.
+  for (const [rank, name, id] of [[0, 'Oleksandr Usyk', aId], [1, 'Tyson Fury', bId]] as const) {
+    insertTbrbRow(api.db, {
+      snapshot_date: '2024-05-01',
+      weight_class_id: HEAVYWEIGHT,
+      rank,
+      fighter_name: name,
+      fighter_id: id,
+    });
+  }
+  assertEquals(getBout(api.db, boutId)!.a_tbrb_rank, null);
+  assertEquals(rereadEveryRank(api.db), 2);
+  deepStrictEqual([getBout(api.db, boutId)!.a_tbrb_rank, getBout(api.db, boutId)!.b_tbrb_rank], [
+    0,
+    1,
+  ]);
+  assertEquals(getBout(api.db, unsaved)!.a_tbrb_rank, null);
+  // Run again, nothing is left to change.
+  assertEquals(rereadEveryRank(api.db), 0);
 });

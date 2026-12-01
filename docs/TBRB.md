@@ -107,7 +107,17 @@ bouts of each class from that date on are re-read (D171). The page for it is
 (`tbrb_filing`, `GET /api/tbrb/filings`) with its date, its address and
 what it did, since a page that repeats the lists before it stores nothing;
 the page lists the filings month by month from January 2023, so the
-months not yet walked show (D188). The user walks
+months not yet walked show (D188).
+
+`deno task tbrb-reread` (`scripts/tbrb-reread.ts`) is the back-fill: it
+reads every classed bout's copied rank again from the lists stored now
+(`rereadEveryRank`, `server/tbrb/reread.ts`), and says how many changed;
+`-- --dry-run` says how many would, and writes nothing: it refuses a
+database a migration behind rather than migrate it, and the script
+refuses a path with no database at it rather than make one. Since every
+filing, link and merge already re-reads the bouts it touches (D171, D175),
+it should find nothing; it is the check after a run of filings or an
+import (D189). The user walks
 the gap one page at a time; automating the archive.org walk is out of
 phase 1.
 

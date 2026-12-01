@@ -7,6 +7,7 @@
 import type { Database } from '../db/connection.ts';
 import { listRankedBouts, setSideTbrbRank } from '../db/bout.ts';
 import { rankAsOf } from '../db/tbrb-snapshot.ts';
+import { listWeightClasses } from '../db/weight-class.ts';
 
 // Answers how many bout sides changed rank.
 export function rereadRanks(
@@ -24,6 +25,19 @@ export function rereadRanks(
         changed += 1;
       }
     }
+  }
+  return changed;
+}
+
+// Every classed bout's copied rank read again from the lists stored now, as
+// the back-fill script does (task 13): what each filing and link already
+// does for the bouts it governs, done for all of them at once, so any rank
+// left behind by an earlier store, link or import is put right. Answers how
+// many bout sides changed rank.
+export function rereadEveryRank(db: Database): number {
+  let changed = 0;
+  for (const cls of listWeightClasses(db)) {
+    changed += rereadRanks(db, { weightClassId: cls.id, fromDate: '0000-01-01' });
   }
   return changed;
 }

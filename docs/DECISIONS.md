@@ -2150,3 +2150,11 @@ Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
 **Why** — Erez, 2026-12-01, after filing three captures: "how do I keep a track on dates I added?", then "Log of filed pages", chosen between the two Claude offered.
 
 Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
+
+## D189 · 2026-12-01 · The back-fill script re-reads every bout's rank, and is a check that should find nothing
+
+**Decision** — `scripts/tbrb-reread.ts` (`deno task tbrb-reread`) re-reads the copied rank of every classed bout's snapshotted sides from the lists stored now, through the same `rereadRanks` as each filing, in one transaction after migrating the database as the chamber does, and prints how many sides changed; `--dry-run` runs it rolled back (`rehearse`), prints how many would, and writes nothing at all: a database a migration behind is refused (`pendingMigrations` in `server/db/migrate.ts`) rather than migrated. Either way a path with no database at it is refused, not created. It does not list which bouts, and it takes no date range. Because each filing, link and merge already re-reads what it governs (D171, D175), on Erez's database it finds nothing: run on a copy, 0 changed, with 142 bouts holding a rank.
+**Rejected** — A dry run that migrates first, which the first draft did, writing to the database it promised to leave alone and making one at a mistyped path; filling only the ranks that are null, which would leave a rank a later filing made wrong; a range of dates or classes, which nothing needs while the whole database re-reads in a moment; listing every changed bout, which on a database that agrees is an empty list and on one that does not is better read on the scorecards.
+**Why** — The acceptance asks for historical bouts back-filled by a script. The filings do that as they go, which is why Erez saw ranks without one; the script is the way to be sure nothing was left behind, after an import or a run of filings.
+
+Source: [tasks/13-tbrb-history.md](../tasks/13-tbrb-history.md)
