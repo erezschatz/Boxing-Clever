@@ -81,6 +81,27 @@ Deno.test('the gate runs the compilers with Deno, without -A', () => {
   ok(!/(^|\s)(-A|--allow-all)(\s|$)/.test(config.run), config.run);
 });
 
+// The scripts start git (and the gate the runtime in `run`) by name, never through a
+// shell, so no invocation of them may allow one: allowing a shell allows any program.
+// Each `--allow-run` list names only the programs the script it runs actually starts.
+Deno.test('no invocation of the gate or the compilers allows a shell', async () => {
+  const allowRun = (line: string) => line.match(/--allow-run=(\S+)/)?.[1].split(',') ?? [];
+
+  deepStrictEqual(allowRun(config.run), ['git'], config.run);
+
+  const settings = JSON.parse(await read('.claude/settings.json'));
+  for (const event of ['Stop', 'PreToolUse']) {
+    const args: string[] = settings.hooks[event][0].hooks[0].args;
+    deepStrictEqual(allowRun(args.join(' ')), ['git', 'deno'], event);
+  }
+
+  deepStrictEqual(allowRun(await read('.githooks/pre-commit')), ['git', 'deno'], 'pre-commit');
+
+  const tasks: Record<string, string> = JSON.parse(await read('deno.json')).tasks;
+  deepStrictEqual(allowRun(tasks.changelog), ['git'], 'deno task changelog');
+  deepStrictEqual(allowRun(tasks.record), [], 'deno task record');
+});
+
 Deno.test('every planted script is the one the manifest names, unedited', async () => {
   const manifest: { files: Record<string, string> } = JSON.parse(
     await read('.claude/hooks/unities.manifest.json'),

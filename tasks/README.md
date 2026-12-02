@@ -26,9 +26,15 @@ A task file has:
   script), a check that actor can perform, and a moment before the task closes. A box
   about the user, adoption or production ("the user replaced the old app", "running in
   production") is an outcome, not a check; it belongs in the promise or in a
-  `Milestone:` line of a decision, and the gate refuses it;
-- `## What was done`: appended in the same commit as the change it describes, once,
-  never edited afterwards. A task may accumulate several such sections over several
+  `Milestone:` line of a decision, and the gate refuses it. So is a box that waits on
+  anything that is not this project (Atrium taking a new version, v1 removed); the gate
+  does not catch every wording of it. A box that runs what the project ships somewhere
+  else (mounted in Atrium, on the server) is a check. A box is ticked by whoever
+  performed its check, Claude included; a box only Erez can check by running the app
+  is handed to Erez, with what to do and what should be seen;
+- `## What was done`: appended in the same commit as the change it describes, once.
+  Once committed it may be corrected, a mistake fixed, but a correction is not a
+  record: new work gets a new section. A task may accumulate several such sections over several
   commits; each is a separate entry in the compiled changelog. It says where things are
   in the code and how it was verified ("verified 2026-11-02, standalone on the Mac").
   Its last line is `Reviewed by: <who>`: the reader that had not seen the work and read
@@ -73,7 +79,9 @@ A task file has:
 
 The plan's steps are the task files themselves: adding a step is adding a file here.
 
-Status is derived: no "what was done" → open; present → done; included in a compiled
-release → shipped. There is no status field to keep in sync.
+Status is derived: no "what was done" → open; present, with a box in the file still
+open → recorded, and the plan says how many boxes are open; present and every box
+ticked → done; included in a compiled release → shipped. There is no status field to
+keep in sync.
 
 Outside input enters here and nowhere else. If it is not a task file, it did not arrive.

@@ -4,6 +4,8 @@
 // The only writer docs/DECISIONS.md and docs/PLAN.md have. Both are compiled from the
 // task files: decisions from their `## Decisions` sections, the plan's steps from the
 // task files that exist, its milestones and not-in-scope lines from the decisions.
+// A step with a record reads "done" when no box in its task file is open, and
+// "recorded, N boxes open" while one is.
 // A repository that keeps no plan says "plan": false in the gate's configuration, and
 // docs/PLAN.md is then neither written nor checked.
 // A pure function of the files in the work tree: no git, no clock, so the gate can
@@ -28,6 +30,7 @@ const CONFIG = ".claude/hooks/unities.json";
 const unreadable = message => { console.error(`${CONFIG}: ${message}`); process.exit(3); };
 let config = {};
 if (existsSync(CONFIG)) try { config = JSON.parse(read(CONFIG)); } catch (e) { unreadable(`not valid JSON: ${e.message}`); }
+if (typeof config !== "object" || config === null || Array.isArray(config)) unreadable("must hold a JSON object");
 if (config.plan !== undefined && typeof config.plan !== "boolean") unreadable("plan must be true or false");
 const PLAN = config.plan === false ? null : "docs/PLAN.md";
 const natural = (a, b) => a.localeCompare(b, "en", { numeric: true });
@@ -38,8 +41,21 @@ const trimBlank = lines => {
   return lines.slice(a, b);
 };
 
+// A box is open while it reads "- [ ]" (or "* [ ]": the gate takes either for a box),
+// wherever in the task file it stands: an
+// acceptance box, or a review item's Done when. A fenced block is skipped, because a
+// task file may quote a box without having one.
+const openBoxes = text => {
+  let fenced = false, count = 0;
+  for (const line of text.split("\n")) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    else if (!fenced && /^\s*[-*] \[ \]/.test(line)) count++;
+  }
+  return count;
+};
+
 // ---- read the task files ----
-const tasks = [];       // { file, stem, title, done }
+const tasks = [];       // { file, stem, title, recorded, open }
 const decisions = [];   // { key, date, title, file, order, body[] }
 const names = existsSync(TASKS)
   ? readdirSync(TASKS).filter(f => /^[^_].*\.md$/.test(f) && f !== "README.md").sort(natural) : [];
@@ -47,14 +63,21 @@ for (const name of names) {
   const file = `${TASKS}/${name}`;
   const text = read(file);
   const title = (text.match(/^#\s+(.+)$/m)?.[1] ?? name).trim();
-  tasks.push({ file, stem: name.replace(/\.md$/, ""), title, done: /^## What was done/m.test(text) });
+  tasks.push({ file, stem: name.replace(/\.md$/, ""), title, recorded: /^## What was done/m.test(text), open: openBoxes(text) });
   let inDecisions = false, current = null;
   for (const line of text.split("\n")) {
     if (/^## /.test(line)) { inDecisions = /^## Decisions\s*$/.test(line); current = null; continue; }
     if (!inDecisions) continue;
-    const head = /^### (\d{4}-\d{2}-\d{2}) · (.+)$/.exec(line);
+    // A bullet, a hyphen, a dash, a colon or a bar where the dot belongs is read as the
+    // dot, and so is whitespace alone before a title that starts with an ASCII letter or
+    // digit; the key below is built with the dot whatever the heading used. Anything else
+    // between the date and the title is refused, not taken into the title, because a
+    // compiled title can never be corrected (a lookalike of the dot would stay in it).
+    // ASCII only, since Unicode counts some lookalikes (U+A78F, U+30FC) as letters.
+    const head = /^### (\d{4}-\d{2}-\d{2})(?:\s*[·•\-–—:|]\s+(\S.*)|\s+([A-Za-z0-9].*))$/.exec(line);
     if (head) {
-      current = { key: `${head[1]} · ${head[2].trim()}`, date: head[1], title: head[2].trim(), file, order: decisions.length, body: [] };
+      const title = (head[2] ?? head[3]).trim();
+      current = { key: `${head[1]} · ${title}`, date: head[1], title, file, order: decisions.length, body: [] };
       decisions.push(current);
     } else if (/^### /.test(line)) invalid(`${file}: a decision heading is "### YYYY-MM-DD · title", got "${line}"`);
     else if (current) current.body.push(line);
@@ -104,7 +127,10 @@ const planLines = label => decisions.filter(d => !superseded.has(d.n)).flatMap(d
 const [planHead] = split(PLAN,
   "# Plan\n\nThe steps are the task files, in file-name order unless a decision says otherwise. Milestones and\nwhat is not in scope are set by decisions. All of it is compiled from `tasks/` after each merge.\n");
 let planOut = `${planHead.trimEnd()}\n\n${MARKER}\n\n## Steps\n\n`;
-planOut += tasks.map(t => `- [${t.stem}](../${t.file}) — ${t.title}${t.done ? " · done" : ""}`).join("\n") || "(no task files yet)";
+// A task with a record is done only when no box in its file is open. Until then the
+// plan says how many are, so "done" is never read off a task somebody still owes a check.
+const status = t => !t.recorded ? "" : !t.open ? " · done" : ` · recorded, ${t.open} ${t.open === 1 ? "box" : "boxes"} open`;
+planOut += tasks.map(t => `- [${t.stem}](../${t.file}) — ${t.title}${status(t)}`).join("\n") || "(no task files yet)";
 planOut += "\n";
 for (const [heading, label] of [["Milestones", "Milestone"], ["Not in scope", "Not in scope"]]) {
   const found = planLines(label);

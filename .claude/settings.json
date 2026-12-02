@@ -8,7 +8,7 @@
             "command": "deno",
             "args": [
               "run",
-              "--allow-run=git,deno,/bin/sh",
+              "--allow-run=git,deno",
               "--allow-read",
               "--allow-env",
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-unit.mjs",
@@ -28,7 +28,7 @@
             "command": "deno",
             "args": [
               "run",
-              "--allow-run=git,deno,/bin/sh",
+              "--allow-run=git,deno",
               "--allow-read",
               "--allow-env",
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-unit.mjs",

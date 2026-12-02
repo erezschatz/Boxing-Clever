@@ -32,11 +32,13 @@ previous session failed the discipline below — fix the gap first.
 The work, its record and its location are the same thing at the same time. Every commit
 that changes source also carries its test, its doc line and a `## What was done` section
 appended to the task file in `tasks/`, read cold against the diff by a reader that did not
-write it: code, test, document, review are one unit. This is enforced, not requested: a Stop hook
-refuses to end a turn with a half-recorded change, and `git commit` refuses an incomplete
-scene (`.claude/hooks/check-unit.mjs`). `CHANGELOG.md` is compiled from task records at
-release (`deno task changelog -- <version>`) and is never edited by hand. If a change cannot
-be completed with its record in this sitting, revert it; do not leave it for later.
+write it: code, test, document, review are one unit. This is enforced, not requested:
+`git commit` refuses an incomplete scene, and a Stop hook says what a half-recorded change
+still lacks (`.claude/hooks/check-unit.mjs`). `CHANGELOG.md` is compiled from task records
+at release (`deno task changelog -- <version>`) and is never edited by hand. A scene ends at
+its commit, not at the end of a turn: if you are unsure, stop and ask, and leave the
+change uncommitted until it is finished. If it is abandoned, revert it; do not leave it
+for later.
 Any choice with a rejected alternative gets a dated entry under `## Decisions` in the task
 file of the work that made it; a listed decision is not reopened quietly but by a new
 entry that supersedes it. `docs/DECISIONS.md` and `docs/PLAN.md` are read, never written:
@@ -48,11 +50,16 @@ recorded as a decision before it is built. Before committing, give the staged di
 the task file to a reader that has not seen the work — a read-only subagent, never
 yourself — to carry out `docs/reviewer.md`; write what it finds into the task file and
 its name on the record's `Reviewed by:` line. The agent does not
-claim a build is green or a feature works where it runs; Erez does. The developer's side
-of all this is `docs/working-on-a-task.md`.
+claim a build is green or a feature works where it runs; Erez does. A box you checked by
+reading the code or by a command whose output you report, or a review box the reader
+found to hold, you tick; do not ask anyone to tick it for you. A box that can only be
+checked by running the program you leave open and hand to Erez, those boxes alone, each
+with what to do and what should be seen. The developer's side of all this is
+`docs/working-on-a-task.md`.
 
 Status lives in exactly one place: a task file with no `## What was done`
-section is open; with one, done; listed in a compiled release, shipped.
+section is open; with one and a box still open, recorded; with one and every box
+ticked, done; listed in a compiled release, shipped.
 The "done" marks in `PLAN.md` are compiled from that, never typed. The runbook that installed the
 gates is `docs/UNITIES.md`; it is a migration, not a standing rule.
 

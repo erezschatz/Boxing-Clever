@@ -11,8 +11,8 @@
     ]
   },
   "imports": {
-    "hono": "npm:hono@4",
-    "zod": "npm:zod@4",
+    "hono": "npm:hono@^4.13.23",
+    "zod": "npm:zod@^4.6.7",
     "lit-html": "npm:lit-html@3.3.3",
     "lit-html/": "npm:/lit-html@3.3.3/"
   },
@@ -30,7 +30,7 @@
     "tbrb-daily": "deno run --allow-net --allow-read --allow-write --allow-env scripts/tbrb-daily.ts",
     "tbrb-reread": "deno run --allow-read --allow-write --allow-env scripts/tbrb-reread.ts",
     "hooks": "git config core.hooksPath .githooks",
-    "changelog": "deno run --allow-run=git,/bin/sh --allow-read --allow-env --allow-write=CHANGELOG.md scripts/compile-changelog.mjs",
+    "changelog": "deno run --allow-run=git --allow-read --allow-env --allow-write=CHANGELOG.md scripts/compile-changelog.mjs",
     "record": "deno run --allow-read --allow-write=docs scripts/compile-record.mjs",
     "check-unit-test": "node --test .claude/hooks/check-unit.test.mjs"
   },

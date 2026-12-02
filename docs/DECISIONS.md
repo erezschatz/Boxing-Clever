@@ -2183,3 +2183,15 @@ This reverses one reason D188 gave: it rejected showing the stored days because 
 **Why** — Erez, 2026-12-02: "It says that november and december 2026 are not in … but november?", then "Yes, show them". The list's point is which months hold rankings; the lists stored are the answer to that, whoever stored them.
 
 Source: [tasks/filed-shows-stored-days.md](../tasks/filed-shows-stored-days.md)
+
+## D193 · 2026-12-02 · The gate and the compilers start git without a shell, so /bin/sh leaves the permissions
+
+Supersedes: D160
+
+**Decision** — Upgrading to the 0.7.2 runbook, `/bin/sh` is taken out of every Deno invocation of the planted scripts: `run` in `.claude/hooks/unities.json` is `deno run --allow-run=git --allow-read --allow-env`, the two hooks in `.claude/settings.json` and `.githooks/pre-commit` run the gate with `--allow-run=git,deno --allow-read --allow-env`, and `deno task changelog` with `--allow-run=git --allow-read --allow-env --allow-write=CHANGELOG.md`. The rest of D160 stands: one `run` serves both compilers, and the gate's calls carry no write permission. Full `--allow-env` stays, which the 0.7.2 runbook now asks for itself.
+
+**Rejected** — Keeping `/bin/sh`. It still works, but it lets the scripts start a shell, and a shell can start any program.
+
+**Why** — D160 needed `/bin/sh` because the 0.6.5 scripts called `execSync`, which goes through a shell. The 0.7.2 scripts use `spawnSync` with git named and its arguments listed, never through a shell, so Deno no longer needs to allow it. Erez chose to drop it on 2026-12-02, when he approved the upgrade.
+
+Source: [tasks/00-skeleton.md](../tasks/00-skeleton.md)

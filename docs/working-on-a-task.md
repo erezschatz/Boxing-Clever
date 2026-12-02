@@ -16,14 +16,16 @@ in a task file if it is a choice; nothing lives in chat.
 Work on `main` or a branch, it does not matter: **the commit is the scene.** A commit
 that touches `server/`, `front/`, `scripts/` or `mod.ts` must also carry a change under
 `tests/`, a doc line (`docs/`, `README.md` or `CLAUDE.md`), and a task file change. The
-gate is `.claude/hooks/check-unit.mjs`; `git commit` refuses an incomplete scene and
-Claude Code cannot end a turn on one. Turn the git hook on once per clone:
+gate is `.claude/hooks/check-unit.mjs`; `git commit` refuses an incomplete scene, and at
+the end of a Claude Code turn it says what the commit will still refuse but lets the turn
+end, since a turn may end to ask. The scene ends at its commit. Turn the git hook on once
+per clone:
 
     deno task hooks
 
-Run the gate yourself any time: `deno run --allow-run=git,deno,/bin/sh --allow-read
---allow-env .claude/hooks/check-unit.mjs --branch </dev/null` (it reads a hook's input
-from stdin, so from a shell give it none).
+Run the gate yourself any time: `deno run --allow-run=git,deno --allow-read
+--allow-env .claude/hooks/check-unit.mjs --branch` (it reads a hook's input from stdin,
+and run from a shell stops listening after a second of silence).
 
 The gate, its tests and the two compilers in `scripts/` (`compile-record.mjs`,
 `compile-changelog.mjs`) are the Unities plugin's files, copied and never edited here:
@@ -43,7 +45,11 @@ as the doc line. `docs/reference/` is binaries and does not count as docs either
 Code, test, document and review are one unit: a scene is complete only when its record
 has been read cold against the diff, as well as written.
 
-Tick the acceptance boxes that this commit satisfies. Where the work chose one thing over
+Tick the acceptance boxes that this commit satisfies. Whoever performed a box's check
+ticks it, Claude included: a box checked by reading the code or by a command whose output
+is reported, or a review box the reader found to hold. A box that can only be checked by
+running the app (browser, Atrium) stays open for Erez, handed over with what to do and
+what should be seen. Where the work chose one thing over
 another, add a `## Decisions` entry to the task file (`### YYYY-MM-DD · title`, then
 **Decision** / **Rejected** / **Why**, no number). Append `## What was done` — dated,
 where things are, how it was verified — last, because its presence is what marks the
@@ -52,8 +58,7 @@ not write it (a read-only subagent, never the agent that did the work) to carry 
 `docs/reviewer.md`; what it finds goes into the task file, and the section's last line
 names that reader (`Reviewed by: …`). The gate refuses a record without that line; it
 cannot tell whether the reading took place, so that part is yours. Then `deno task record`
-and commit. If the scene cannot be finished in this sitting, revert it; do not commit
-half of it.
+and commit. Do not commit half of a scene; if it is abandoned, revert it.
 
 ## A review round
 

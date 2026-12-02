@@ -6,7 +6,6 @@
 import {
   countsAsKo,
   type DecisionType,
-  type Side,
   type Winner,
   winnerFits,
   winnerKind,

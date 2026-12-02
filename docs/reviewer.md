@@ -31,7 +31,8 @@ one item per finding, in the form `tasks/README.md` gives for a review:
 
 A *Done when* line is a state of the running program, never an instruction. Name every
 case of the thing the finding touches. For question 2, also list which existing boxes
-you found to hold and which you did not.
+you found to hold and which you did not; whoever asked you ticks the ones that hold and
+leaves the others open. Do not tick them yourself: you change nothing.
 
 Whoever asked you writes your findings into the task file as a `## Review · <date>`
 section and names you on the record's `Reviewed by:` line. Your verdict is advisory; its

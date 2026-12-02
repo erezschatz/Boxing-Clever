@@ -10,9 +10,11 @@ in scope, the last two from `Milestone:` and `Not in scope:` lines in
 decisions. Nothing in this file is edited by hand.
 
 Status is derived: a task file without a `## What was done` section is open;
-with one, done; listed in a compiled `CHANGELOG.md` release, shipped. A step
-is done when every acceptance box is ticked, *What was done* is written, and
-Erez has run it where it runs (browser, Atrium) — not just `deno test`.
+with one and a box still open anywhere in the file, recorded, with the number
+of open boxes; with one and every box ticked, done; listed in a compiled
+`CHANGELOG.md` release, shipped. A box that can only be checked where the app
+runs (browser, Atrium) stays open until Erez has run it there — not just
+`deno test`.
 
 Each step is sized so it ends with something runnable the same day. No
 calendar estimates: this project moves in spare moments, and the form is
@@ -47,20 +49,20 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [09-design-pass](../tasks/09-design-pass.md) — 09 · Design pass · done
 - [10-import-v1](../tasks/10-import-v1.md) — 10 · Import: v1 databases · done
 - [11-import-sheet](../tasks/11-import-sheet.md) — 11 · Import: the Numbers sheet · done
-- [12-tbrb-current](../tasks/12-tbrb-current.md) — 12 · TBRB: current rankings · done
-- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool · done
+- [12-tbrb-current](../tasks/12-tbrb-current.md) — 12 · TBRB: current rankings · recorded, 9 boxes open
+- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool · recorded, 1 box open
 - [14-deploy](../tasks/14-deploy.md) — 14 · Deploy
 - [15-live-use](../tasks/15-live-use.md) — 15 · Live use and fixes
 - [answers-2026-11-03](../tasks/answers-2026-11-03.md) — Answers to the open questions, 2026-11-03 · done
 - [arrow-keys](../tasks/arrow-keys.md) — Up and Down step the number boxes · done
 - [brand-icons](../tasks/brand-icons.md) — The grid mark as the app's icon · done
 - [class-limits-in-dropdown](../tasks/class-limits-in-dropdown.md) — The class dropdown shows each limit · done
-- [contracted-weight-and-missed-weight](../tasks/contracted-weight-and-missed-weight.md) — Contracted weight and missed weight · done
+- [contracted-weight-and-missed-weight](../tasks/contracted-weight-and-missed-weight.md) — Contracted weight and missed weight · recorded, 1 box open
 - [delete-finalised-bout](../tasks/delete-finalised-bout.md) — Deleting a finalised bout · done
 - [fighter-card](../tasks/fighter-card.md) — The fighter card · done
-- [fighter-name-and-winner-up-front](../tasks/fighter-name-and-winner-up-front.md) — A chosen fighter's name stays editable; the winner is up front · done
-- [fighters-folded](../tasks/fighters-folded.md) — The fighters page starts folded · done
-- [filed-shows-stored-days](../tasks/filed-shows-stored-days.md) — "Filed" shows the days lists were stored, not only the pages filed · done
+- [fighter-name-and-winner-up-front](../tasks/fighter-name-and-winner-up-front.md) — A chosen fighter's name stays editable; the winner is up front · recorded, 1 box open
+- [fighters-folded](../tasks/fighters-folded.md) — The fighters page starts folded · recorded, 1 box open
+- [filed-shows-stored-days](../tasks/filed-shows-stored-days.md) — "Filed" shows the days lists were stored, not only the pages filed · recorded, 1 box open
 - [guarded-bout-delete](../tasks/guarded-bout-delete.md) — Guarded bout delete · done
 - [header-logo](../tasks/header-logo.md) — The logo in the header · done
 - [header-to-design](../tasks/header-to-design.md) — The header to the design, and the End bout dialog's labels · done
@@ -68,9 +70,9 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [kd-in-round-under-way](../tasks/kd-in-round-under-way.md) — A knockdown logged before its round is scored is kept · done
 - [kept-result-is-stored](../tasks/kept-result-is-stored.md) — A kept result is stored, so a recompute keeps it · done
 - [marquee-before-save](../tasks/marquee-before-save.md) — The scorecard's marquees before the first save, the titles at stake, and VS at the top · done
-- [marquee-stats-level](../tasks/marquee-stats-level.md) — The two sides' figures on one line · done
+- [marquee-stats-level](../tasks/marquee-stats-level.md) — The two sides' figures on one line · recorded, 1 box open
 - [merge-asks-before-records-move](../tasks/merge-asks-before-records-move.md) — Merge asks before records move · done
-- [merge-keeps-the-newer-record](../tasks/merge-keeps-the-newer-record.md) — A merge keeps the record of the one who fought last · done
+- [merge-keeps-the-newer-record](../tasks/merge-keeps-the-newer-record.md) — A merge keeps the record of the one who fought last · recorded, 3 boxes open
 - [questions-2026-11-03](../tasks/questions-2026-11-03.md) — Open questions, 2026-11-03 · done
 - [quiet-missed-weight](../tasks/quiet-missed-weight.md) — A missed weight is noted quietly · done
 - [restyle-dialogs](../tasks/restyle-dialogs.md) — The dialogs, restyled · done
@@ -78,14 +80,14 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [restyle-events](../tasks/restyle-events.md) — The events page, restyled · done
 - [restyle-fighters](../tasks/restyle-fighters.md) — The fighters page, restyled · done
 - [restyle-scorecard](../tasks/restyle-scorecard.md) — The scorecard, restyled · done
-- [retirement-is-a-tko](../tasks/retirement-is-a-tko.md) — A retirement is a TKO at 3:00, with its round scored · done
+- [retirement-is-a-tko](../tasks/retirement-is-a-tko.md) — A retirement is a TKO at 3:00, with its round scored · recorded, 1 box open
 - [search-and-more-information](../tasks/search-and-more-information.md) — Search and more information
-- [sheet-deduction-colours](../tasks/sheet-deduction-colours.md) — The sheet's colours: knockdown or foul · done
+- [sheet-deduction-colours](../tasks/sheet-deduction-colours.md) — The sheet's colours: knockdown or foul · recorded, 1 box open
 - [short-save-line](../tasks/short-save-line.md) — The scorecard's save line, short · done
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
 - [stoppage-round](../tasks/stoppage-round.md) — A stoppage is offered the round after the last one scored · done
 - [tbrb-rank-across-classes](../tasks/tbrb-rank-across-classes.md) — Which TBRB list counts for a bout
-- [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023 · done
+- [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023 · recorded, 1 box open
 - [title-kinds](../tasks/title-kinds.md) — A belt is regular or interim · done
 - [venue-name-first](../tasks/venue-name-first.md) — The venue's name first, the city under it · done
 - [venues](../tasks/venues.md) — Venues: an event's place as a record of its own · done

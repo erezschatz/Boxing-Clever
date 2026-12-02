@@ -179,6 +179,16 @@ Supersedes: D51
 
 **Why** — Erez asked on 2026-11-28 whether the plugin requires its files to pass a linter. It does not: neither the runbook nor the skill mentions one. The files are the plugin's, written for Node, and are held to their own tests and their hashes, not to this repo's lint rules. A lint run that always fails on them hides a real finding in the code that is this repo's own.
 
+### 2026-12-02 · The gate and the compilers start git without a shell, so /bin/sh leaves the permissions
+
+Supersedes: D160
+
+**Decision** — Upgrading to the 0.7.2 runbook, `/bin/sh` is taken out of every Deno invocation of the planted scripts: `run` in `.claude/hooks/unities.json` is `deno run --allow-run=git --allow-read --allow-env`, the two hooks in `.claude/settings.json` and `.githooks/pre-commit` run the gate with `--allow-run=git,deno --allow-read --allow-env`, and `deno task changelog` with `--allow-run=git --allow-read --allow-env --allow-write=CHANGELOG.md`. The rest of D160 stands: one `run` serves both compilers, and the gate's calls carry no write permission. Full `--allow-env` stays, which the 0.7.2 runbook now asks for itself.
+
+**Rejected** — Keeping `/bin/sh`. It still works, but it lets the scripts start a shell, and a shell can start any program.
+
+**Why** — D160 needed `/bin/sh` because the 0.6.5 scripts called `execSync`, which goes through a shell. The 0.7.2 scripts use `spawnSync` with git named and its arguments listed, never through a shell, so Deno no longer needs to allow it. Erez chose to drop it on 2026-12-02, when he approved the upgrade.
+
 ## What was done
 
 2026-11-14. The Unities runbook upgraded to the master copy dated 2026-11-11 (0.4.0) and carried out again; the staging stays strict. `docs/UNITIES.md` is replaced byte for byte; the old copy had no date line.
@@ -333,3 +343,55 @@ Both answered in this same change: `roleOf` is `rolesOf`, every assertion holds 
 Verified in Claude's workspace: `deno lint` reports no problems; `compile-record --check` exits 0 after recompiling for the decision.
 
 Reviewed by: a read-only Explore subagent, cold, against the staged diff and `docs/reviewer.md`. No findings. It ran `deno lint` (100 files, no problems) and `compile-record --check` (exit 0) itself, found the same five problems by linting `.claude/hooks/` without the config, confirmed the two compilers in `scripts/` are still linted and pass, and found no mention of a linter anywhere in the plugin's folder.
+
+## What was done
+
+2026-12-02. The Unities runbook upgraded to the master copy dated 2026-12-01 (0.7.2) and carried out again. The staging stays strict (D12) and Claude Code is still the only agent (D52); neither was asked again. Erez approved the plan on 2026-12-02 before anything was written, and chose to drop `/bin/sh` (decision above, superseding D160).
+
+- `docs/UNITIES.md` is replaced byte for byte (was 2026-11-22 · 0.6.5). The four planted scripts and `.claude/hooks/unities.manifest.json` are replaced by the plugin's `files/`, unedited. The old copies equalled their 0.6.5 hashes, so no local change was lost.
+- What 0.7.2 changes in how the gate behaves here: the `Stop` hook no longer refuses a turn in strict; it says what the commit will still refuse and lets the turn end, since a turn may end to ask. `git commit` still refuses. A task file that is only touched, with no `## What was done` added, is now refused as "no record". The scripts start git with `spawnSync`, never through a shell.
+- `/bin/sh` leaves every invocation: `run` in `.claude/hooks/unities.json`, both hooks in `.claude/settings.json`, `.githooks/pre-commit`, and `deno task changelog` in `deno.json`. `docs/SETUP.md` and `docs/working-on-a-task.md` give the new permission line. `tests/unities-config.test.ts` gains a test that every one of those `--allow-run` lists names only `git` (and `deno` for the gate's hooks), and that `deno task record` starts nothing. Putting `/bin/sh` back into `run` makes the test fail; it was tried and restored.
+- Rewritten for the new rules (Appendices D, E, G and 5.3's reading of the heads): the Unities paragraph of `CLAUDE.md` says the commit refuses, the Stop hook only tells, a scene ends at its commit and an unsure agent stops to ask, and that the agent ticks the boxes it checked and hands Erez only those it cannot check without running the app. `docs/working-on-a-task.md` says the same, in its own words. `docs/reviewer.md` says the reader reports which boxes hold and whoever asked ticks them. `tasks/README.md` adds the "recorded" status, the rule that a record may be corrected but not added to, and the rule on boxes that wait on something outside the project.
+- The status sentence in the head of `docs/PLAN.md` and in `CLAUDE.md` said a record makes a task done. Under 0.7.2 a record with a box still open is "recorded, N boxes open", so both are rewritten. The compiled plan changes accordingly: 11 tasks that read "done" now read "recorded" with their open boxes (12, 13, and nine unnumbered tasks). Their boxes are not touched here. The head of `docs/DECISIONS.md` says nothing 0.7.2 makes wrong and is left as it was.
+- Added at Erez's request on 2026-12-02, after the first reading: his change to `deno.json`'s import map, `hono` from `npm:hono@4` to `npm:hono@^4.13.23` and `zod` from `npm:zod@4` to `npm:zod@^4.6.7`. Both stay on major 4 and only raise the lowest version accepted; no dependency is added, so the Stack table in `docs/SPEC.md` is unchanged. And the one problem `deno lint` reported: the unused `type Side` import in `server/rules/records.ts` is removed. Nothing else in that file changes, so nothing in its behaviour does.
+
+Verified in Claude's workspace (Deno 2.9, Node for the gate's tests): `deno task test` 390 passed, 0 failed; `deno task check` clean; `deno lint` (Deno 2.9.8) reported 1 problem, `no-unused-vars` for `type Side` in `server/rules/records.ts:9`, there since d635ff9; with the import removed it reports none; `deno task check-unit-test` 113 tests, 112 pass, 1 skipped (the manifest test that runs only in the plugin's repository); `compile-record --check` exits 0; `deno task changelog --dry-run` compiles without `/bin/sh`. A source-only probe staged on its own is refused by `.githooks/pre-commit` (exit 2, "no test change; no doc change; no task change"). The `Stop` hook with this scene unfinished answered with `additionalContext` naming what was missing, and exit 0. Nothing in the app changed, so there is nothing for Erez to run in the browser.
+
+Reviewed by: a read-only Explore subagent, cold, against the staged diff, the plugin's 0.7.2 master files and `docs/reviewer.md`. It found two items, recorded below and fixed in this change. It confirmed by `cmp` that the runbook, the four scripts and the manifest equal the plugin's files; that the HEAD copies matched their 0.6.5 hashes; that only the `changelog` line of `deno.json` was staged at that reading, before Erez's import-map change and the `records.ts` fix were added; that `/bin/sh` is gone from every invocation and the new lists match Appendix H; that D160 says what the new decision says it does; and that the doc rewrites match Appendices D, E, G and 5.3. It ran `compile-record --check` (exit 0) and `tests/unities-config.test.ts` (9 passed) itself. It took on trust the full test run, `deno task check`, the gate's own test run, the changelog dry run, the hook probes and Erez's approval. A second read-only Explore subagent then read the added part cold (the `hono` and `zod` versions, the removed `type Side` import, and the record's lines on them) against `docs/reviewer.md`. It found this line out of date, fixed here as the last review item below. It ran `deno lint` (no problems), `deno check server/rules/records.ts` and `compile-record --check` (both exit 0) itself, and found no `Side` left in the file but `MergeSide`. It took on trust Erez's request and the full test run, and could not check that Atrium's import map accepts the new minimum versions.
+
+## Review · 2026-12-02
+
+### The record miscounts the plan lines that change from "done" to "recorded"
+
+**Found** — The record said 12 tasks moved from "done" to "recorded" (12, 13 and ten unnumbered). The staged `docs/PLAN.md` moves 11: 12, 13 and nine unnumbered tasks. The twelfth "recorded, " line is the head's status sentence.
+
+**Done when**
+
+- [x] The record's count of tasks moved to "recorded" → 11, split as 12, 13 and nine unnumbered tasks, equal to the `recorded, N box(es) open` lines in the compiled Steps list
+- [x] The tasks that still read "done" in the compiled plan → unchanged by this correction
+
+**Not asked** — No change to any task's boxes and no recompile beyond what the corrected sentence needs.
+
+### "deno lint clean" does not reproduce
+
+**Found** — The record said `deno lint` was clean. On Deno 2.9.8 it reports 1 problem, `no-unused-vars` for `type Side` in `server/rules/records.ts:9`, a file this change does not touch, which stands at HEAD since d635ff9. The earlier run's output was cut to its last line, which hid it.
+
+**Done when**
+
+- [x] `deno lint` on the tree this commit makes → the record's verification line says what it reported and on which Deno version
+- [x] The planted files under `.claude/` → still left out of lint (the 2026-11-28 decision unchanged)
+
+**Not asked** — Fixing `server/rules/records.ts` inside this scene.
+
+After this round Erez asked for the fix on 2026-12-02, with his `deno.json` change in the same commit; both are in the record above.
+
+### The first reading's line says only the `changelog` line of `deno.json` is staged
+
+**Found** — After the `deno.json` import-map change and the `records.ts` fix were added, the `Reviewed by:` line of the 2026-12-02 record still said the first reader confirmed only the `changelog` line of `deno.json` was staged.
+
+**Done when**
+
+- [x] The `Reviewed by:` line → says the first reading was of the diff before those two changes were added, and names the second reading
+- [x] The rest of that line (the `cmp` checks, the `/bin/sh` lists, D160, the doc rewrites, what it ran and took on trust) → unchanged
+
+**Not asked** — No other rewording of the first reading's account, and no change to any box.
