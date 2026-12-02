@@ -278,6 +278,7 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 | POST | `/api/tbrb/snapshots/preview` | the history tool's look before filing (task 13): `{date, html}` or `{date, url}` (http or https, fetched by the server), or `{date, text, month, edited?}`, a month of the board's text archive (its text and its title) read by `server/tbrb/archive.ts`, logged with the archive's address and the month's title as its fragment, and `edited`, the page's word that the text is Erez's correction (D190); with `html`, an optional `source` is checked as an address, as filing checks it, and otherwise not used, so the page can send the same body to both; the page read by the daily run's parser and filed as `POST /snapshots` would, then undone. Answers what filing would do, `{date, classes: [{weight_class_id, heading, stored, replaced, compared_with, dropped, rows: [{rank, name, fighter_id}]}], reread}`, plus the page read, `html`, to file it from (null for a month's text, which the page holds). `400` for a bad body, a date after today, a page the parser does not read (its reason as `error`) or one with no lists; `502` for an address that does not answer 200 |
 | POST | `/api/tbrb/snapshots` | the same body and refusals, and with `html` an optional `source`, the address the page was read from (http or https): the filing is logged with it, or with the address of `{date, url}` (D188); the page's lists filed under the date, all seventeen or none, and the bouts they now govern re-read (D171). Answers what it did, as the preview does without `html` |
 | GET | `/api/tbrb/filings` | every page filed, `[{id, snapshot_date, source, stored, removed, dropped, reread, edited, filed_at}]`, by the date filed under, then in the order filed (D188) |
+| GET | `/api/tbrb/dates` | every day a list was stored, however it was, `[{snapshot_date, classes}]`, oldest first, `classes` how many classes' lists that day holds (`tasks/filed-shows-stored-days.md`) |
 | GET | `/api/tbrb/archive` | the board's text archive (`tbrb.org/rankings-archive`), fetched and cut into its months, newest first: `[{title, date, text, error, source}]`, `date` null when the title gives no day, `error` why the month's text cannot be read as it stands, or null, `source` what a filing of the month is logged with (D190). `502` if tbrb.org does not answer |
 
 ## Front end
@@ -403,8 +404,12 @@ reference lists, every fighter, class and title (D34). Pages:
   focus; after a filing, or an error, the message does. Under the form,
   "Filed" lists every month from January 2023 to this one with the pages
   filed under a date in it, what each did and a link to its source, or
-  "nothing filed", so the months not yet walked show (D188); its heading
-  counts the months filed of those shown, from the first (a filing dated
+  "nothing filed", so the months not yet walked show (D188). A day lists
+  were stored with no page filed under it (the daily run's, or a page filed
+  before the log began) shows too, with how many lists, "not through this
+  page", and its month counts as holding lists
+  (`tasks/filed-shows-stored-days.md`). The heading counts the months
+  holding lists of those shown, from the first (a filing or a stored day
   before 2023 opens the list at its month). If the filings cannot be read,
   the list says so and the form still works. Choosing TBRB's archive reads
   it once and offers its months in a list, each marked filed (by the

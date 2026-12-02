@@ -2174,3 +2174,12 @@ Source: [tasks/tbrb-text-archive.md](../tasks/tbrb-text-archive.md)
 **Why** — Erez, 2026-12-01: "Accept as printed", to Claude's finding that the archive writes ties both ways and that eleven months were refused for that alone. The reviewer then found that eight of those eleven were the parser's own error, numbered lists read from 1 when the board started them later; with that fixed, three months write a tie that runs on (Bantamweight in May and April 2023, Heavyweight in June 2019), and the rule stands for them.
 
 Source: [tasks/tbrb-text-archive.md](../tasks/tbrb-text-archive.md)
+
+## D192 · 2026-12-02 · "Filed" shows every day a list was stored, beside the filings, from the lists themselves (supersedes D188 in part)
+
+**Decision** — `GET /api/tbrb/dates` answers every day a list was stored and how many classes it holds (`listStoredDays`, read from `tbrb_snapshot`). Under each month, "Filed" shows the pages filed and then the days lists were stored with no page filed under that day, each as "N lists stored, not through this page". A month with either counts as holding lists, and the heading counts those ("3 of 48 months since Jan 2023"). A day with a filing shows the filing alone, even where that filing stored fewer classes than the day holds, or none. A stored day before 2023, like a filing, opens the list at its month. Nothing says where a stored day came from: it is the daily run's, or a page filed before the log began on 2026-12-01, as Erez's three filings of that day were.
+This reverses one reason D188 gave: it rejected showing the stored days because the daily run's would mix in with the filings. They now show, apart from the filings and named as not through the page, since the list is read for which months hold rankings. The rest of D188, the log and what it records, stands.
+**Rejected** — Logging the daily run in `tbrb_filing`, which D188 kept out because the log is of what Erez filed, and which would still leave the days stored before; inferring "daily run" from the date (on or after 2026-11-28), which would name Erez's own filings of those days wrongly once he files there; leaving "Filed" as it was, which said November held nothing.
+**Why** — Erez, 2026-12-02: "It says that november and december 2026 are not in … but november?", then "Yes, show them". The list's point is which months hold rankings; the lists stored are the answer to that, whoever stored them.
+
+Source: [tasks/filed-shows-stored-days.md](../tasks/filed-shows-stored-days.md)

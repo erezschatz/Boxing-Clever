@@ -14,8 +14,10 @@ import {
   isUnlinkedTbrbName,
   latestTbrbLists,
   linkTbrbName,
+  listStoredDays,
   listTbrbRowsForFighter,
   listUnlinkedNames,
+  type StoredDay,
   type UnlinkedName,
 } from '../db/tbrb-snapshot.ts';
 import {
@@ -69,7 +71,7 @@ export type FilePreview = FileReport & { html: string | null };
 // be read as it stands, or null, and the source its filings are logged with
 // (D190).
 export type ArchiveMonthView = ArchiveMonth & { error: string | null; source: string };
-export type { TbrbFiling };
+export type { StoredDay, TbrbFiling };
 
 export type TbrbClassList = {
   weight_class_id: number;
@@ -201,6 +203,9 @@ export function tbrbRoutes(db: GetDb): Hono {
 
   // Every page filed, by the date filed under (D188).
   routes.get('/filings', (c) => c.json(listTbrbFilings(db())));
+
+  // Every day a list was stored, however it was (tasks/filed-shows-stored-days.md).
+  routes.get('/dates', (c) => c.json(listStoredDays(db())));
 
   return routes;
 }

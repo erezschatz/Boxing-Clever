@@ -15,6 +15,7 @@ import {
   type FilePreview,
   type FileReport,
   json,
+  type StoredDay,
   type TbrbFiling,
   type WeightClass,
 } from './api.ts';
@@ -43,7 +44,8 @@ type State = {
   month: number | null; // the archive month chosen, by its place
   text: string; // that month's text, as Erez has it
   filings: TbrbFiling[] | null; // every page filed (D188); null until read
-  filingsError: string | null; // why the filings could not be read
+  stored: StoredDay[] | null; // every day lists were stored; null until read
+  filingsError: string | null; // why the filings or the days could not be read
   said: string | null; // what the last read or filing did, or why it failed
   busy: 'reading' | 'filing' | null;
   fighters: Map<number, Fighter>;
@@ -71,6 +73,7 @@ export class TbrbHistoryPage extends Component<State> {
       month: null,
       text: '',
       filings: null,
+      stored: null,
       filingsError: null,
       said: null,
       busy: null,
@@ -82,8 +85,8 @@ export class TbrbHistoryPage extends Component<State> {
   override async load() {
     // The filings are read on their own: if they cannot be, the form and
     // its preview still work, and the list says why it is missing.
-    const filings = api<TbrbFiling[]>('/tbrb/filings').then(
-      (filings) => this.set({ filings, filingsError: null }),
+    const filings = this.readFiled().then(
+      (filed) => this.set({ ...filed, filingsError: null }),
       (err) => this.set({ filingsError: messageOf(err) }),
     );
     const [fighters, classes] = await Promise.all([
@@ -121,6 +124,15 @@ export class TbrbHistoryPage extends Component<State> {
       this.#preview.value?.focus();
       return null;
     });
+  }
+
+  // The pages filed and the days lists were stored, for "Filed".
+  async readFiled(): Promise<{ filings: TbrbFiling[]; stored: StoredDay[] }> {
+    const [filings, stored] = await Promise.all([
+      api<TbrbFiling[]>('/tbrb/filings'),
+      api<StoredDay[]>('/tbrb/dates'),
+    ]);
+    return { filings, stored };
   }
 
   // A filled-in day follows the source; a typed one stays (tbrb-dates.ts).
@@ -184,9 +196,9 @@ export class TbrbHistoryPage extends Component<State> {
         text: '',
       });
       try {
-        this.set({ filings: await api<TbrbFiling[]>('/tbrb/filings'), filingsError: null });
+        this.set({ ...(await this.readFiled()), filingsError: null });
       } catch (err) {
-        return `${filedText(done)} The list of filings could not be read again (${
+        return `${filedText(done)} The list of months filed and stored could not be read again (${
           messageOf(err)
         }); reload the page to see it.`;
       }
@@ -282,7 +294,7 @@ export class TbrbHistoryPage extends Component<State> {
           this.#said,
         )}>${said ?? nothing}</p>
         ${preview ? this.shown(preview) : nothing}
-        ${filedList(this.state.filings, this.state.filingsError)}
+        ${filedList(this.state.filings, this.state.stored, this.state.filingsError)}
       </div>
     `;
   }

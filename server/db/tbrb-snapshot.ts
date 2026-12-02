@@ -187,3 +187,15 @@ export function rankAsOf(
   ).get({ cls: weightClassId, fighter: fighterId, date });
   return (row?.rank as number | undefined) ?? null;
 }
+
+// Every day a list was stored, with how many classes' lists it holds, oldest
+// first: what the history tool's month list shows beside the pages filed,
+// since the daily run stores lists without a filing (tasks/filed-shows-stored-days.md).
+export type StoredDay = { snapshot_date: string; classes: number };
+
+export function listStoredDays(db: Database): StoredDay[] {
+  return db.prepare(
+    `SELECT snapshot_date, COUNT(DISTINCT weight_class_id) AS classes FROM tbrb_snapshot
+     GROUP BY snapshot_date ORDER BY snapshot_date`,
+  ).all() as StoredDay[];
+}

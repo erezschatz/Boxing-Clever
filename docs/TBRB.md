@@ -107,8 +107,10 @@ bouts of each class from that date on are re-read (D171). The page for it is
 `/tbrb/history`, linked from the TBRB names page. Every filing is logged
 (`tbrb_filing`, `GET /api/tbrb/filings`) with its date, its address and
 what it did, since a page that repeats the lists before it stores nothing;
-the page lists the filings month by month from January 2023, so the
-months not yet walked show (D188).
+the page lists the filings month by month from January 2023, beside
+the days lists were stored with no filing (the daily run's;
+`GET /api/tbrb/dates`), so the months not yet walked show (D188,
+`tasks/filed-shows-stored-days.md`).
 
 `deno task tbrb-reread` (`scripts/tbrb-reread.ts`) is the back-fill: it
 reads every classed bout's copied rank again from the lists stored now

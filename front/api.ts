@@ -15,6 +15,7 @@ import type {
   FilePreview,
   FileReport,
   LinkDone,
+  StoredDay,
   TbrbFiling,
   TbrbName,
 } from '../server/api/tbrb.ts';
@@ -31,6 +32,7 @@ export type {
   LinkDone,
   MergePreview,
   Standing,
+  StoredDay,
   TbrbFiling,
   TbrbName,
   Title,

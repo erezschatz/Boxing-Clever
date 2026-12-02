@@ -6,7 +6,14 @@
 import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
 import type { ArchiveMonthView, FileReport, TbrbFiling } from '../../front/api.ts';
 import { archiveFiled, archiveLabel, archiveSummary } from '../../front/tbrb-archive.ts';
-import { filedHeading, filingMonths, filingText, monthText } from '../../front/tbrb-filings.ts';
+import {
+  covered,
+  filedHeading,
+  filingMonths,
+  filingText,
+  monthText,
+  storedText,
+} from '../../front/tbrb-filings.ts';
 import { captureDate, dateFromAddress, dateOnSwitch } from '../../front/tbrb-dates.ts';
 import { changes, classText, filedText, previewText } from '../../front/tbrb-preview.ts';
 
@@ -149,15 +156,16 @@ const filing = (date: string, over: Partial<TbrbFiling> = {}): TbrbFiling => ({
 Deno.test('the filings are shown month by month from January 2023 to this month', () => {
   const months = filingMonths(
     [filing('2023-07-18'), filing('2023-07-30', { id: 2 }), filing('2024-04-11', { id: 3 })],
+    [],
     '2024-05-02',
   );
   assertEquals(months.length, 17);
-  deepStrictEqual(months[0], { month: '2023-01', filings: [] });
+  deepStrictEqual(months[0], { month: '2023-01', filings: [], stored: [] });
   deepStrictEqual(months[6].filings.map((f) => f.snapshot_date), ['2023-07-18', '2023-07-30']);
   assertEquals(months.at(-1)!.month, '2024-05');
   assertEquals(months.filter((m) => m.filings.length > 0).length, 2);
   // A filing before 2023 opens the list at its month.
-  assertEquals(filingMonths([filing('2022-11-02')], '2023-01-31')[0].month, '2022-11');
+  assertEquals(filingMonths([filing('2022-11-02')], [], '2023-01-31')[0].month, '2022-11');
   assertEquals(monthText('2023-07'), 'Jul 2023');
 });
 
@@ -178,16 +186,16 @@ Deno.test('a filing says what it did, or that it stored nothing', () => {
 });
 
 Deno.test('the heading counts the months filed of those the list shows', () => {
-  assertEquals(filedHeading(filingMonths([], '2026-12-01')), '0 of 48 months since Jan 2023');
+  assertEquals(filedHeading(filingMonths([], [], '2026-12-01')), '0 of 48 months since Jan 2023');
   assertEquals(
     filedHeading(
-      filingMonths([filing('2023-07-18'), filing('2024-04-11', { id: 2 })], '2026-12-01'),
+      filingMonths([filing('2023-07-18'), filing('2024-04-11', { id: 2 })], [], '2026-12-01'),
     ),
     '2 of 48 months since Jan 2023',
   );
   // A filing before 2023: the heading starts where the list does.
   assertEquals(
-    filedHeading(filingMonths([filing('2022-11-02')], '2023-01-31')),
+    filedHeading(filingMonths([filing('2022-11-02')], [], '2023-01-31')),
     '1 of 3 months since Nov 2022',
   );
 });
@@ -270,4 +278,27 @@ Deno.test('a filled-in day follows a change of source; a typed one stays', () =>
   ) {
     deepStrictEqual(dateOnSwitch(typed, to), {});
   }
+});
+
+Deno.test('a month whose lists were stored with no filing shows those days and counts', () => {
+  const stored = [
+    { snapshot_date: '2023-07-18', classes: 17 },
+    { snapshot_date: '2026-11-28', classes: 17 },
+    { snapshot_date: '2026-12-01', classes: 3 },
+  ];
+  const months = filingMonths([filing('2023-07-18')], stored, '2026-12-02');
+  const at = (month: string) => months.find((m) => m.month === month)!;
+  // A day a page was filed under shows the filing only.
+  deepStrictEqual(at('2023-07').stored, []);
+  deepStrictEqual(at('2026-11').stored, [{ snapshot_date: '2026-11-28', classes: 17 }]);
+  assertEquals(covered(at('2026-11')), true);
+  assertEquals(covered(at('2026-12')), true);
+  assertEquals(covered(at('2026-10')), false);
+  assertEquals(filedHeading(months), '3 of 48 months since Jan 2023');
+  assertEquals(storedText(stored[2]), '3 lists stored, not through this page');
+  // A day stored before 2023 opens the list at its month, as a filing does.
+  const early = filingMonths([], [{ snapshot_date: '2022-11-05', classes: 17 }], '2023-01-31');
+  assertEquals(early[0].month, '2022-11');
+  assertEquals(filedHeading(early), '1 of 3 months since Nov 2022');
+  assertEquals(filingMonths([], [], '2023-01-31')[0].month, '2023-01');
 });
