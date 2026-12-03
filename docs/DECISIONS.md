@@ -2227,3 +2227,12 @@ Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md
 **Why** — The four figures overran their half by a little at a laptop's width (Colours went to a second row). Losing some space between them and a little type size keeps one row, as the design has it, without changing what is shown.
 
 Source: [tasks/marquee-stats-one-row.md](../tasks/marquee-stats-one-row.md)
+
+## D198 · 2026-12-03 · The sheet's undated bouts are dated in the sheet and imported (supersedes D149)
+
+**Decision** — Erez finds the date and place of each event among the sheet's first 240 bouts and adds its `Date/Location` cell to the Numbers sheet, in the form the import already reads. The sheet is then exported and imported again as before; the import's rules are unchanged, so nothing about these bouts is guessed. Erez: "A guy can change their mind, I didn't think that will be of significance as I'd need to pick up those god knows how many events, but now that I see the app in action, it does feel like I should, so I'm changing my D."
+**Rejected** — Leaving the 240 out (D149). Importing them under an event with no date, or with a date worked out from the fighters' records, as D149 already rejected: a bout belongs to an event on a day.
+**Why** — With each fighter's record as witnessed one click away, 240 scored fights missing from it is a gap Erez now sees in use; the cost (searching out the events) is his to take on, and the import needs no change to take them once dated.
+Supersedes: D149
+
+Source: [tasks/sheet-undated-bouts.md](../tasks/sheet-undated-bouts.md)
