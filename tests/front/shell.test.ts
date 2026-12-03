@@ -458,4 +458,9 @@ Deno.test("the two sides' record, weight and colours stand on one line, whatever
   match(rule('.bp-marquees'), /align-items: stretch;/);
   match(rule('.bp-marquee'), /flex-direction: column;/);
   match(rule('.bp-stats'), /margin: auto 0 0;/);
+  // The gap and the figures shrink with the window, to the design's 2rem
+  // and 1.5rem from 1,200 px up, so four figures keep one row on a laptop
+  // (task marquee-stats-one-row).
+  match(rule('.bp-stats'), /gap: 0\.5rem clamp\(1rem, 2\.67vw, 2rem\);/);
+  match(rule('.bp-stats dd'), /font-size: clamp\(1\.15rem, 2vw, 1\.5rem\);/);
 });

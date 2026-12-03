@@ -323,7 +323,8 @@ reference lists, every fighter, class and title (D34). Pages:
   record, TBRB rank ("#9" or "Champion" under its "TBRB" label), weight
   and colours on the night (before the first
   save, the fighter's record, weight and colours as they stand, and no
-  rank), the two sides' figures on one line whatever stands above them;
+  rank), the two sides' figures on one line whatever stands above them,
+  and a side's four figures on one row at a laptop's width;
   under the class and rounds, the titles fought for, VS level with
   the names; the crumb, the save
   line (its first words, the rest in its tooltip) and the page's buttons

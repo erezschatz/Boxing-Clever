@@ -1070,11 +1070,14 @@ dialog.form {
 /* The two sides' figures stand on one line (Erez, task
    marquee-stats-level): the marquees are one height, and each side's
    figures sit at its foot, so a name on two lines or a nickname on one
-   side only does not lift the other's. */
+   side only does not lift the other's. The gap and the figures' size give
+   way on a narrower window, so a champion's four figures stay on one row
+   at a laptop's width (Erez, task marquee-stats-one-row); wrapping is left
+   for windows narrower still. */
 .bp-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 2rem;
+  gap: 0.5rem clamp(1rem, 2.67vw, 2rem);
   margin: auto 0 0;
   padding-top: 0.25rem;
 }
@@ -1095,7 +1098,7 @@ dialog.form {
   margin: 0.2rem 0 0;
   font-family: var(--ds-display);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
   font-variant-numeric: tabular-nums;
 }
 

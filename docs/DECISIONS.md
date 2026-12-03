@@ -2219,3 +2219,11 @@ Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md
 **Why** — Erez: "there's no reason to write TBRB #9 under the TBRB title, just #9 will do".
 
 Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md)
+
+## D197 · 2026-12-03 · The marquee's figures and the gap between them shrink with the window
+
+**Decision** — The gap between a marquee's figures is `clamp(1rem, 2.67vw, 2rem)` and the figures' size `clamp(1.15rem, 2vw, 1.5rem)`, both the design's values from a 1,200 px window up. The figures still wrap when even that does not fit.
+**Rejected** — Never wrapping (`nowrap`), which would push a long record or colours past the marquee's half on a narrow window. Shortening the labels or dropping a figure, which changes what the design shows. Levelling the first rows instead of the last, which would leave the same gap under the other side's figures, just lower down.
+**Why** — The four figures overran their half by a little at a laptop's width (Colours went to a second row). Losing some space between them and a little type size keeps one row, as the design has it, without changing what is shown.
+
+Source: [tasks/marquee-stats-one-row.md](../tasks/marquee-stats-one-row.md)
