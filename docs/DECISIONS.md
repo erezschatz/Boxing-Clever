@@ -2195,3 +2195,27 @@ Supersedes: D160
 **Why** — D160 needed `/bin/sh` because the 0.6.5 scripts called `execSync`, which goes through a shell. The 0.7.2 scripts use `spawnSync` with git named and its arguments listed, never through a shell, so Deno no longer needs to allow it. Erez chose to drop it on 2026-12-02, when he approved the upgrade.
 
 Source: [tasks/00-skeleton.md](../tasks/00-skeleton.md)
+
+## D194 · 2026-12-03 · A draft's weight and colours follow an edit of the fighter made from that bout's dialog (amends D32)
+
+**Decision** — `PATCH /api/fighters/:id?bout=<id>` also writes the fighter's weight, unit and colours into that bout's as-of snapshot when the bout is theirs, is a draft, is not marked `no_snapshot`, has their side taken, and no later bout of theirs (by event date, then card order) has been saved or finalised. The bout dialog's "Edit" beside a fighter sends `?bout=` only when that fighter is already the stored bout's fighter on that side; a bout being set up, a fighter being put in, and the fighters page send none, and mend nothing. The record and the TBRB rank in the snapshot stay as the first save took them. A `bout` that is not a positive whole number is `400`; one that does not qualify is ignored and the fighter is still saved.
+**Rejected** — D32's "later saves never change it" for every part of the snapshot, which left a weight typed wrong before the first save stored for good (Erez's Cattarall, 146.8 stone). Mending the fighter's latest bout found by the server, without the client naming it (this task's first draft): the reviewer showed it writes today's weight into an older unfinished draft when a new bout is being set up, and misses tonight's draft when a later card is already set up. Retaking the weight and colours at each draft save of the card, which would leave the marquee wrong until the next save. Fields for the weight and colours on the night in the Edit bout dialog, which work for finalised bouts too but add a form (Erez chose the draft-only fix). Mending every draft of the fighter, which would write today's row into a reopened bout from a night long past.
+**Why** — The record must be taken once and before the count (§6, §7), which is why D32 freezes the snapshot. The weight and colours count nothing. An edit made from a bout's own dialog says which night it is about, and while that bout is a draft and no later night of theirs is taken, the fighter's row is how they stood that night. The scorecard reads the bout again when the Edit bout dialog closes, so the mend shows there at once.
+
+Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md)
+
+## D195 · 2026-12-03 · Stone is typed in whole stones; a decimal is refused at the form
+
+**Decision** — `readWeight` in `front/entry.ts` refuses stone input whose stones part is not a whole number, saying a decimal is lbs or kg. Pounds and ounces may still be decimals. `parseStoneLbsOz` in `server/rules/weight.ts` is unchanged (D21 stands), so the Numbers sheet's import reads as before.
+**Rejected** — Changing `parseStoneLbsOz` itself, which D21 keeps as v1 read it and the sheet import uses. A plausibility range of pounds for every unit, which would also catch a heavyweight typed in kg but needs limits nobody has set.
+**Why** — "S L O" is how stone is typed and shown (D36); a decimal stone count is never what is meant, and the one that happened was a pound weight typed with stone still chosen, stored as 2,055 lbs. With it refused, the fighter form's unit switch keeps the text as typed, so choosing lbs then saves it.
+
+Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md)
+
+## D196 · 2026-12-03 · Under the marquee's "TBRB" label the rank is "#9" or "Champion"
+
+**Decision** — The scorecard's marquee shows `rankUnderLabel(rank)` (`front/format.ts`): "#N", or "Champion" for 0. `rankText` ("TBRB #N", "TBRB champion") stays where no label says TBRB, as on the fighter card.
+**Rejected** — Changing `rankText` everywhere, which would leave a bare "#9" where nothing says whose rank it is.
+**Why** — Erez: "there's no reason to write TBRB #9 under the TBRB title, just #9 will do".
+
+Source: [tasks/mend-weight-on-the-night.md](../tasks/mend-weight-on-the-night.md)

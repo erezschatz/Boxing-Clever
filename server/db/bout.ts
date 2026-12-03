@@ -196,6 +196,23 @@ export function setSideSnapshot(db: Database, id: number, side: 'a' | 'b', s: Si
   return db.prepare(sql).run({ ...s, id }).changes > 0;
 }
 
+// One side's weight, unit and colours on the night, written over the
+// snapshot's: a draft's, when the fighter's own are mended (D194). The record
+// and rank stay as first taken.
+export function setSideWeightAndColours(
+  db: Database,
+  id: number,
+  side: 'a' | 'b',
+  s: Pick<SideSnapshot, 'weight' | 'weight_unit' | 'colors'>,
+): boolean {
+  const sql = side === 'a'
+    ? `UPDATE bout SET a_weight = :weight, a_weight_unit = :weight_unit, a_colors = :colors
+       WHERE id = :id`
+    : `UPDATE bout SET b_weight = :weight, b_weight_unit = :weight_unit, b_colors = :colors
+       WHERE id = :id`;
+  return db.prepare(sql).run({ ...s, id }).changes > 0;
+}
+
 // The bouts whose copied TBRB rank a change could alter (D171): those with
 // a class (a contracted weight has no rank, D59) and at least one side
 // snapshotted, either every such bout of one fighter's, or every one of a

@@ -32,8 +32,13 @@ export function readWeight(
   const t = text.trim();
   if (t === '') return { pounds: null };
   if (unit === 'st') {
+    // Stone is typed "S L O", so the stones are whole (D195): "146.8" is pounds
+    // typed with stone chosen, which would store 146.8 stone (2,055 lbs).
+    const stones = Number(t.split(/\s+/)[0]);
     const pounds = parseStoneLbsOz(t);
-    if (pounds === null || pounds <= 0) return { error: 'stone is "S L O", e.g. "9 5 3"' };
+    if (pounds === null || pounds <= 0 || !Number.isInteger(stones)) {
+      return { error: 'stone is "S L O" in whole stones, e.g. "9 5 3"; a decimal is lbs or kg' };
+    }
     return { pounds };
   }
   const n = Number(t);

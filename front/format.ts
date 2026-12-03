@@ -196,6 +196,12 @@ export function rankText(rank: number): string {
   return rank === 0 ? 'TBRB champion' : `TBRB #${rank}`;
 }
 
+// The rank where a "TBRB" label already stands over it, as in the
+// scorecard's marquee: "#9", "Champion" (D196).
+export function rankUnderLabel(rank: number): string {
+  return rank === 0 ? 'Champion' : `#${rank}`;
+}
+
 // The side's record from the as-of snapshot (SPEC §7), or null before the
 // first save has taken it. The five columns are written together, so the
 // first one says whether they are there.

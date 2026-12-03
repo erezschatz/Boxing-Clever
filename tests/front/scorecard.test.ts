@@ -18,7 +18,7 @@ import {
   scoredRounds,
   typedCardStands,
 } from '../../front/scorecard.ts';
-import { rankText } from '../../front/format.ts';
+import { rankText, rankUnderLabel } from '../../front/format.ts';
 import type { BoutView } from '../../front/api.ts';
 import { type Api, HEAVYWEIGHT, testApi, usykFury } from '../helpers/api.ts';
 import { insertTbrbRow } from '../../server/db/tbrb-snapshot.ts';
@@ -273,6 +273,11 @@ Deno.test('the header: belts a side brought make it champion; TBRB rank once the
   assertEquals(rankOf(after, 'A'), null); // unranked
   assertEquals(rankText(0), 'TBRB champion');
   assertEquals(rankText(4), 'TBRB #4');
+});
+
+Deno.test('under the marquee\'s "TBRB" label the rank does not say TBRB again: "#9", "Champion"', () => {
+  assertEquals(rankUnderLabel(9), '#9');
+  assertEquals(rankUnderLabel(0), 'Champion');
 });
 
 Deno.test('a deduction box says why: KD for a knockdown, FOUL for any other reason, both when mixed (D63)', () => {

@@ -5,7 +5,7 @@ import type { BoutView, Fighter, Title } from './api.ts';
 import { html, nothing } from './component.ts';
 import {
   missedWeightNote,
-  rankText,
+  rankUnderLabel,
   resultLabel,
   resultText,
   standingOnTheNight,
@@ -18,7 +18,8 @@ import type { Side } from '../server/rules/decisions.ts';
 // brought in, the name and nickname, a missed weight noted quietly (D26,
 // D47), and the record, weight and colours on the night (standingOnTheNight:
 // the fighter as they stand until the first save takes the snapshot, §7),
-// with the TBRB rank once the snapshot has it.
+// with the TBRB rank once the snapshot has it, under a "TBRB" label that
+// already says whose rank it is (rankUnderLabel).
 export function sideHead(
   bout: BoutView,
   titles: Map<number, Title>,
@@ -61,7 +62,7 @@ export function sideHead(
       ${note ? html`<p class="missed">${note}</p>` : nothing}
       <dl class="bp-stats">
         ${record ? stat('Record', record) : nothing}
-        ${rank !== null ? stat('TBRB', rankText(rank)) : nothing}
+        ${rank !== null ? stat('TBRB', rankUnderLabel(rank)) : nothing}
         ${weight ? stat('Weight', weight) : nothing}
         ${colours ? stat('Colours', colours) : nothing}
       </dl>

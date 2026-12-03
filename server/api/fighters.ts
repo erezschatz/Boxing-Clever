@@ -14,10 +14,12 @@ import {
 } from '../db/fighter.ts';
 import { listAliases, repointAliases } from '../db/fighter-alias.ts';
 import {
+  type Bout,
   countBoutsBetween,
   lastFinalisedDate,
   listBoutsForFighter,
   repointBoutFighter,
+  setSideWeightAndColours,
 } from '../db/bout.ts';
 import {
   type CurrentRank,
@@ -83,7 +85,7 @@ const fighterPatchSchema = z.strictObject(fields).partial();
 
 type FighterBody = z.infer<typeof fighterSchema>;
 
-function save(db: GetDb, id: number | null, f: FighterBody): number {
+function save(db: GetDb, id: number | null, f: FighterBody, boutId: number | null = null): number {
   const identity = {
     first_name: f.first_name,
     last_name: f.last_name,
@@ -96,9 +98,40 @@ function save(db: GetDb, id: number | null, f: FighterBody): number {
   return transaction(db(), () => {
     let fighterId = id;
     if (fighterId === null) fighterId = insertFighter(db(), identity);
-    else updateFighter(db(), fighterId, identity);
+    else {
+      updateFighter(db(), fighterId, identity);
+      if (boutId !== null) mendTonight(db(), fighterId, boutId, identity);
+    }
     setFighterRecord(db(), fighterId, record);
     return fighterId;
+  });
+}
+
+// A weight or colours mended on the fighter from a bout's dialog (PATCH
+// with ?bout=) reach that bout's snapshot while it is a draft (D194, which
+// amends D32), so a weight typed wrong before the first save is not kept for
+// good. Only when the bout is theirs, not marked no_snapshot, their side was
+// taken, and no later bout of theirs has been saved or finalised: the
+// fighter's row is then how they stood that night. A later bout not yet
+// saved does not count, nor does a bout still being set up, which has no id
+// to send. The record and rank stay as first taken (§7).
+function mendTonight(
+  db: Database,
+  fighterId: number,
+  boutId: number,
+  f: { weight: number | null; weight_unit: Fighter['weight_unit']; colors: string | null },
+) {
+  const bouts = listBoutsForFighter(db, fighterId);
+  const at = bouts.findIndex((b) => b.id === boutId);
+  if (at < 0) return; // not theirs
+  const taken = (b: Bout) => (b.fighter_a_id === fighterId ? b.a_won : b.b_won) !== null;
+  const bout = bouts[at];
+  if (bout.is_draft === 0 || bout.no_snapshot === 1 || !taken(bout)) return;
+  if (bouts.slice(at + 1).some((b) => taken(b) || b.is_draft === 0)) return;
+  setSideWeightAndColours(db, bout.id, bout.fighter_a_id === fighterId ? 'a' : 'b', {
+    weight: f.weight,
+    weight_unit: f.weight_unit,
+    colors: f.colors,
   });
 }
 
@@ -235,7 +268,13 @@ export function fighterRoutes(db: GetDb): Hono {
       const issues = [{ code: 'custom', ...weightIssue }];
       return c.json({ error: 'invalid body', issues }, 400);
     }
-    save(db, id, merged);
+    // ?bout= names the bout whose dialog the edit came from (D194).
+    const boutParam = c.req.query('bout');
+    const boutId = boutParam === undefined ? null : Number(boutParam);
+    if (boutId !== null && !(Number.isInteger(boutId) && boutId > 0)) {
+      return c.json({ error: 'bout is a bout id' }, 400);
+    }
+    save(db, id, merged, boutId);
     return c.json(getFighter(db(), id));
   });
 

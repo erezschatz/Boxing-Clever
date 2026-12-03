@@ -1,7 +1,18 @@
 // Tier 2: /api/fighters over HTTP (SPEC API). Merge's all-or-nothing is
 // tier 3, in tests/api/merge.test.ts.
 import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict';
-import { finalise, fury, HEAVYWEIGHT, testApi, usyk, usykFury, venueId } from '../helpers/api.ts';
+import {
+  type Api,
+  finalise,
+  fury,
+  HEAVYWEIGHT,
+  recordOf,
+  testApi,
+  usyk,
+  usykFury,
+  venueId,
+} from '../helpers/api.ts';
+import { getBout } from '../../server/db/bout.ts';
 
 const london = { name: 'Wembley Stadium', city: 'London', region: null, country: 'UK' };
 import { insertTbrbRow } from '../../server/db/tbrb-snapshot.ts';
@@ -319,4 +330,98 @@ Deno.test("standing: the rank on each class's latest list that names them, with 
   deepStrictEqual((await api.call('GET', `/api/fighters/${furyId}/standing`)).json.tbrb, [
     { weight_class_id: HEAVYWEIGHT, rank: 0, snapshot_date: '2024-06-01' },
   ]);
+});
+
+// ---- A weight mended after the first save (D194) -----------------------------
+
+const draftSave = (api: Api, boutId: number) =>
+  api.call('PUT', `/api/bouts/${boutId}/card`, { rounds: [], result: null, is_draft: true });
+const mend = (api: Api, fighterId: number, boutId: number | null, body: object) =>
+  api.call('PATCH', `/api/fighters/${fighterId}${boutId === null ? '' : `?bout=${boutId}`}`, body);
+const looksOf = (api: Api, boutId: number) => {
+  const b = getBout(api.db, boutId)!;
+  return [b.b_weight, b.b_weight_unit, b.b_colors];
+};
+async function laterBout(api: Api, aId: number, bId: number) {
+  const event = (await api.call('POST', '/api/events', {
+    date: '2024-12-21',
+    venue_id: await venueId(api),
+  })).json;
+  return (await api.call('POST', '/api/bouts', {
+    event_id: event.id,
+    weight_class_id: HEAVYWEIGHT,
+    scheduled_rounds: 12,
+    fighter_a_id: aId,
+    fighter_b_id: bId,
+  })).json.id as number;
+}
+
+Deno.test("a weight or colours mended from a draft bout's dialog reach its snapshot; the record and rank stay", async () => {
+  const api = testApi();
+  const { boutId, bId } = await usykFury(api);
+  await draftSave(api, boutId); // the snapshot is taken: 262 lbs, "White"
+  const patched = await mend(api, bId, boutId, {
+    weight: 261.5,
+    weight_unit: 'st',
+    colors: 'Black/Gold',
+  });
+  assertEquals(patched.status, 200);
+  deepStrictEqual(looksOf(api, boutId), [261.5, 'st', 'Black/Gold']);
+  const bout = getBout(api.db, boutId)!;
+  deepStrictEqual(
+    [bout.b_won, bout.b_lost, bout.b_draws, bout.b_kos],
+    [34, 0, 1, 24],
+    'the record on the night is as first taken',
+  );
+  deepStrictEqual([bout.a_weight, bout.a_weight_unit, bout.a_colors], [
+    225.5,
+    'lbs',
+    'Blue/Yellow',
+  ]);
+});
+
+Deno.test("a mend reaches no bout without ?bout=, nor one not saved, finalised, or not the fighter's", async () => {
+  const api = testApi();
+  const { boutId, aId, bId } = await usykFury(api);
+  // Not yet saved: no snapshot to mend; the first save takes the row.
+  await mend(api, bId, boutId, { weight: 263 });
+  assertEquals(getBout(api.db, boutId)!.b_weight, null);
+  await draftSave(api, boutId);
+  // No bout named (the fighters page, or a bout being set up): nothing.
+  await mend(api, bId, null, { weight: 264 });
+  assertEquals(getBout(api.db, boutId)!.b_weight, 263);
+  // A bout the fighter is not in: nothing.
+  const other = (await api.call('POST', '/api/fighters', {
+    first_name: 'Anthony',
+    last_name: 'Joshua',
+  })).json;
+  await mend(api, other.id, boutId, { weight: 250, weight_unit: 'lbs' });
+  assertEquals(getBout(api.db, boutId)!.b_weight, 263);
+  // Finalised: the night is history.
+  await finalise(api, boutId, { decision_type: 'SD', winner: 'A' });
+  await mend(api, bId, boutId, { weight: 270 });
+  assertEquals(getBout(api.db, boutId)!.b_weight, 263);
+  // A bout id that is no id is refused.
+  const bad = await api.call('PATCH', `/api/fighters/${bId}?bout=x`, { weight: 271 });
+  assertEquals(bad.status, 400);
+  assertEquals(recordOf(api.db, aId).won, 22);
+});
+
+Deno.test("a later bout not yet saved does not stop tonight's mend; a later saved one does", async () => {
+  const api = testApi();
+  const { boutId, aId, bId } = await usykFury(api);
+  await draftSave(api, boutId);
+  const rematch = await laterBout(api, aId, bId); // set up in advance, not saved
+  await mend(api, bId, boutId, { weight: 261 });
+  assertEquals(getBout(api.db, boutId)!.b_weight, 261, 'tonight is mended');
+  assertEquals(
+    getBout(api.db, rematch)!.b_weight,
+    null,
+    'the later bout takes its own at its first save',
+  );
+  await draftSave(api, rematch); // the later night is now taken: 261
+  await mend(api, bId, boutId, { weight: 281 });
+  assertEquals(getBout(api.db, boutId)!.b_weight, 261, 'the older draft keeps its night');
+  await mend(api, bId, rematch, { weight: 281 });
+  assertEquals(getBout(api.db, rematch)!.b_weight, 281, 'the latest draft is mended');
 });

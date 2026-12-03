@@ -69,6 +69,11 @@ Deno.test('a weight is typed in its unit and kept in pounds, as v1 kept it (D36)
   ) {
     ok('error' in readWeight(text, unit), `${text} ${unit}`);
   }
+  // Stone is in whole stones: a decimal is pounds or kg typed with stone
+  // chosen ("146.8" would be 2,055 lbs); a decimal pound or ounce still reads.
+  for (const text of ['146.8', '10.5 3', '9.25']) ok('error' in readWeight(text, 'st'), text);
+  deepStrictEqual(readWeight('9 .5', 'st'), { pounds: 126.5 });
+  deepStrictEqual(readWeight('10 6 4.5', 'st'), { pounds: 146.28125 });
   assertEquals(weightText(131.1875, 'st'), '9 5 3');
   assertEquals(weightText(220.46, 'kg'), '100');
   assertEquals(weightText(225.5, 'lbs'), '225.5');

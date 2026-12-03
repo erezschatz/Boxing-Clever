@@ -216,7 +216,9 @@ origin; the three stoppage defects there are fixed by construction here.
    afterwards; the fighter row does. The exceptions: the TBRB rank, which
    is re-derived when TBRB history is back-filled (D25), and a draft whose
    fighter is replaced, whose side is cleared and taken again at the next
-   save (D32). A bout marked `no_snapshot`, which is how v1's oldest bouts
+   save (D32), and a draft's weight and colours, which follow an edit of
+   the fighter made from that bout's dialog while no later bout of theirs
+   has been saved, so a weight typed wrong can be mended (D194). A bout marked `no_snapshot`, which is how v1's oldest bouts
    arrive (D128), keeps none however often its card is saved, as a draft
    or as final: the record on a night long past is not worked back from
    today's (D138). The Numbers sheet's import gives such a bout the record
@@ -256,7 +258,7 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 |---|---|---|
 | GET | `/api/weight-classes` | |
 | GET/POST | `/api/fighters` | the body carries the record the fighter arrives with, 0 when left out (D28); weight and unit go together |
-| GET/PATCH | `/api/fighters/:id` | PATCH may correct the record (D28) |
+| GET/PATCH | `/api/fighters/:id` | PATCH may correct the record (D28); with `?bout=<id>`, a bout of the fighter's, a changed weight, unit or colours also reach that bout's snapshot while it is a draft with their side taken and no later bout of theirs has been saved or finalised (§7, D194); a `bout` that is not an id is `400` |
 | GET | `/api/fighters/:id/merge/:targetId` | the merge's preview: the target's record before and after, the duplicate's record, each one's last fight (`last_fought`, a finalised bout or a kept result), whose record the target ends with (`record_from`), and how many bouts (finalised among them), aliases, TBRB rows and kept results (`kept_results`) move (D31, D57, D178) |
 | POST | `/api/fighters/:id/merge/:targetId` | `:id` is the duplicate. Its bouts, aliases, TBRB rows and record adjustments move to the target and it is deleted, in one transaction. The target ends with the record of whichever of the two fought last, which already counts the other's fights; the other's is dropped and nothing is added (D178). Every merge needs `?records=add`, the approval of that, else `409` with the preview (D31). `409` if the two fought each other, in a bout or in a deleted one whose result was kept (D62); GET answers the same `409`. Answers the preview, carried out |
 | GET | `/api/fighters/:id/bouts` | history as witnessed, oldest first, each bout as `GET /api/bouts/:id` answers it (snapshot, `titles`, `card`; D34) |
@@ -318,7 +320,8 @@ reference lists, every fighter, class and title (D34). Pages:
   deduction box shows `−N` with KD (a knockdown) or FOUL (any other
   reason, D63); each side's marquee above its half gives the corner, a
   "Champion" chip with the belts brought in, name and nickname, and the
-  record, TBRB rank, weight and colours on the night (before the first
+  record, TBRB rank ("#9" or "Champion" under its "TBRB" label), weight
+  and colours on the night (before the first
   save, the fighter's record, weight and colours as they stand, and no
   rank), the two sides' figures on one line whatever stands above them;
   under the class and rounds, the titles fought for, VS level with

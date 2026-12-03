@@ -130,7 +130,7 @@ Deno.test('§4: the stoppage example is stored and read back exactly', async () 
   assertEquals(json.is_draft, 0);
 });
 
-Deno.test('§7: the first save takes the snapshot, and nothing after changes it', async () => {
+Deno.test("§7: the first save takes the snapshot; after it only a draft's weight and colours follow the fighter", async () => {
   const api = testApi();
   const { boutId, aId } = await usykFury(api);
   await api.call('PATCH', `/api/fighters/${aId}`, { weight: 223.25 });
@@ -158,13 +158,18 @@ Deno.test('§7: the first save takes the snapshot, and nothing after changes it'
     b_colors: 'White',
     b_tbrb_rank: null,
   });
-  // The fighter changes, the card is saved again, then finalised: the
-  // snapshot is still the fighter as they were at the first save.
-  await api.call('PATCH', `/api/fighters/${aId}`, { weight: 226, colors: 'Gold' });
+  // The fighter's weight and colours are mended from the bout's dialog while
+  // it is a draft: they reach the snapshot (D194); the record and rank do not. The card is saved again, then finalised.
+  await api.call('PATCH', `/api/fighters/${aId}?bout=${boutId}`, { weight: 226, colors: 'Gold' });
+  const mended = { ...first, a_weight: 226, a_colors: 'Gold' };
+  deepStrictEqual(snapshot(getBout(api.db, boutId)!), mended);
   await put(api, boutId, { rounds: [r(1, 10, 9), r(2, 10, 9)], result: null, is_draft: true });
   await put(api, boutId, { rounds: twelve, result: ud, is_draft: false });
-  deepStrictEqual(snapshot(getBout(api.db, boutId)!), first);
+  deepStrictEqual(snapshot(getBout(api.db, boutId)!), mended);
   assertEquals(recordOf(api.db, aId).won, 22); // the record moved; the snapshot did not
+  // Finalised, the night is fixed: a later change of the fighter stays off it.
+  await api.call('PATCH', `/api/fighters/${aId}?bout=${boutId}`, { weight: 230, colors: 'Black' });
+  deepStrictEqual(snapshot(getBout(api.db, boutId)!), mended);
 });
 
 Deno.test("§7, D25: the snapshot's TBRB rank is the class's last list on or before the fight", async () => {

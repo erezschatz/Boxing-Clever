@@ -440,7 +440,17 @@ export class BoutForm extends DialogForm<State, BoutView> {
   // tonight's weight and colours. What it saves is shown here at once.
   async editFighter(side: 'A' | 'B', chosen: Fighter) {
     const other = side === 'A' ? this.state.b : this.state.a;
-    const saved = await new FighterForm(chosen, '', this.lists.fighters, other?.id ?? null).open();
+    // The stored bout is named only when this fighter is already in it, so
+    // a fighter being put in (or a bout not yet saved) mends nothing (D194).
+    const b = this.existing;
+    const inIt = b !== null && (side === 'A' ? b.fighter_a_id : b.fighter_b_id) === chosen.id;
+    const saved = await new FighterForm(
+      chosen,
+      '',
+      this.lists.fighters,
+      other?.id ?? null,
+      inIt ? b.id : null,
+    ).open();
     if (!saved) return;
     const at = this.lists.fighters.findIndex((f) => f.id === saved.id);
     if (at >= 0) this.lists.fighters[at] = saved;

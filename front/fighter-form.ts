@@ -57,6 +57,10 @@ export class FighterForm extends DialogForm<State, Fighter> {
     typed = '',
     readonly list: Fighter[] = [],
     readonly otherId: number | null = null, // the bout's other side, never taken
+    // The saved bout this fighter is already in, when opened from its
+    // dialog: a mended weight or colours reach its snapshot while it is a
+    // draft (D194).
+    readonly boutId: number | null = null,
   ) {
     const [first = '', ...rest] = typed.trim().split(/\s+/);
     const f = existing;
@@ -353,9 +357,14 @@ export class FighterForm extends DialogForm<State, Fighter> {
     if ('error' in result) return this.set({ error: result.error });
     if (Object.keys(result.patch).length === 0) return this.done(found);
     const saved = await this.attempt(() =>
-      api<Fighter>(`/fighters/${found.id}`, json('PATCH', result.patch))
+      api<Fighter>(`/fighters/${found.id}${this.onBout()}`, json('PATCH', result.patch))
     );
     if (saved) this.done(saved);
+  }
+
+  // The query that names the bout to mend, if any (D194).
+  onBout(): string {
+    return this.boutId === null ? '' : `?bout=${this.boutId}`;
   }
 
   // An edit from /fighters: everything as typed, only what changed sent.
@@ -369,7 +378,10 @@ export class FighterForm extends DialogForm<State, Fighter> {
     if ('error' in record) return this.set({ error: record.error });
     const body = { first_name: f.first_name, last_name: f.last_name, ...details, ...record };
     const saved = await this.attempt(() =>
-      api<Fighter>(`/fighters/${existing.id}`, json('PATCH', changedFields(existing, body)))
+      api<Fighter>(
+        `/fighters/${existing.id}${this.onBout()}`,
+        json('PATCH', changedFields(existing, body)),
+      )
     );
     if (saved) this.done(saved);
   }
