@@ -20,7 +20,7 @@ chosen is refused instead of stored as stone; the marquee's TBRB figure is
 "#9", not "TBRB #9".
 
 **Acceptance.**
-- [ ] Erez: on Giyasov v Cattarall (a draft), Edit bout → Edit beside Cattarall, set the unit to lbs and the weight to 146.8, save both dialogs → Cattarall's marquee reads "146.8 lbs" at once, his record unchanged
+- [x] Erez: on Giyasov v Cattarall (a draft), Edit bout → Edit beside Cattarall, set the unit to lbs and the weight to 146.8, save both dialogs → Cattarall's marquee reads "146.8 lbs" at once, his record unchanged
 - [x] PATCH of a fighter's weight, unit or colours with `?bout=` writes them into that bout's snapshot when it is a draft with their side taken and no later bout of theirs saved; the record and rank stay as first taken; no `?bout=`, a bout not theirs, not yet saved, finalised, or followed by a later saved bout is untouched; a later bout not yet saved does not block (tests)
 - [x] The fighter form refuses a stone weight whose stones are not whole ("146.8", "9.25", "10.5 3") with a message saying a decimal is lbs or kg; "9 5 3", "9 .5" and "10 6 4.5" still read (tests)
 - [x] The marquee's TBRB stat is "#N", or "Champion" for rank 0; `rankText` elsewhere (the fighter card) is unchanged (test)
@@ -113,6 +113,7 @@ and colours follow while a draft, then stay once finalised, and the record
 does not follow. `tests/front/forms.test.ts` adds the refused and accepted
 stone entries; `tests/front/scorecard.test.ts` adds `rankUnderLabel`.
 `deno task test` (394 passed) and `deno task check` green, run by Claude
-2026-12-03. Cattarall's marquee in the running app is Erez's box.
+2026-12-03. Cattarall's marquee in the running app is Erez's box; Erez
+verified it 2026-12-03: "fixed it, shows 146.8 lbs now".
 
 Reviewed by: two Explore subagents (cold reads, docs/reviewer.md), 2026-12-03

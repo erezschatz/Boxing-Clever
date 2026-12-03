@@ -71,7 +71,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [kept-result-is-stored](../tasks/kept-result-is-stored.md) — A kept result is stored, so a recompute keeps it · done
 - [marquee-before-save](../tasks/marquee-before-save.md) — The scorecard's marquees before the first save, the titles at stake, and VS at the top · done
 - [marquee-stats-level](../tasks/marquee-stats-level.md) — The two sides' figures on one line · recorded, 1 box open
-- [mend-weight-on-the-night](../tasks/mend-weight-on-the-night.md) — A weight typed wrong on the night can be mended; the marquee's rank says "#9" · recorded, 1 box open
+- [mend-weight-on-the-night](../tasks/mend-weight-on-the-night.md) — A weight typed wrong on the night can be mended; the marquee's rank says "#9" · done
 - [merge-asks-before-records-move](../tasks/merge-asks-before-records-move.md) — Merge asks before records move · done
 - [merge-keeps-the-newer-record](../tasks/merge-keeps-the-newer-record.md) — A merge keeps the record of the one who fought last · recorded, 3 boxes open
 - [questions-2026-11-03](../tasks/questions-2026-11-03.md) — Open questions, 2026-11-03 · done
