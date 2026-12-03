@@ -84,6 +84,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [retirement-is-a-tko](../tasks/retirement-is-a-tko.md) — A retirement is a TKO at 3:00, with its round scored · recorded, 1 box open
 - [search-and-more-information](../tasks/search-and-more-information.md) — Search and more information
 - [sheet-deduction-colours](../tasks/sheet-deduction-colours.md) — The sheet's colours: knockdown or foul · recorded, 1 box open
+- [sheet-undated-bouts](../tasks/sheet-undated-bouts.md) — The sheet's first 240 bouts, dated
 - [short-save-line](../tasks/short-save-line.md) — The scorecard's save line, short · done
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
 - [stoppage-round](../tasks/stoppage-round.md) — A stoppage is offered the round after the last one scored · done
