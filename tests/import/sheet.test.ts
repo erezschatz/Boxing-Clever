@@ -118,9 +118,12 @@ Deno.test('a record is W(KO)-L-D as the sheet writes it, and a slip of the keybo
   deepStrictEqual(sheetRecord('14(11)-2-0'), { won: 14, kos: 11, lost: 2, draws: 0, nc: 0 });
   deepStrictEqual(sheetRecord('16(8)-1'), { won: 16, kos: 8, lost: 1, draws: 0, nc: 0 });
   deepStrictEqual(sheetRecord('30(20)-2-1-1'), { won: 30, kos: 20, lost: 2, draws: 1, nc: 1 });
+  // A fifth number is no decisions, counted with the no-contests (D199).
+  deepStrictEqual(sheetRecord('7(4)-4-0-0-1'), { won: 7, kos: 4, lost: 4, draws: 0, nc: 1 });
+  deepStrictEqual(sheetRecord('37(26)-3-1-1-1'), { won: 37, kos: 26, lost: 3, draws: 1, nc: 2 });
   // No bracket is no knockouts.
   deepStrictEqual(sheetRecord('1-0-0'), { won: 1, kos: 0, lost: 0, draws: 0, nc: 0 });
-  for (const bad of ['19(1)2-3', '', '7(4)-4-0-0-1', '3(4)-0-0']) {
+  for (const bad of ['19(1)2-3', '', '1-0-0-0-0-1', '3(4)-0-0']) {
     ok('problem' in sheetRecord(bad), bad);
   }
 });

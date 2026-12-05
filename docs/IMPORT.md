@@ -39,7 +39,7 @@ Layout, as measured on the export of 2026-11-23:
 | `Boxer Name` | per fighter row | 2,210 rows, 1,677 distinct names. `(c)` marks the champion coming in (284 rows). 251 rows carry more: `Canelo Alvarez (WBC/WBA/WBO) #1`, `Jack Cattarall #5`, `George Kambosos Jr. (8)` |
 | `Colors` | `White/Black/Gold` | free text, kept as is |
 | `Weight` | `125.4lbs`, `14st 4lbs`, `10st 12lbs 8oz`, `18st 6oz`, `16st`, `72kg`; typos `lba`, `lb`, `ox` | 7 are blank |
-| `Record` | `W(KO)-L-D`, `W(KO)-L`, `W(KO)-L-D-NC`; `W-L-D` with no bracket on 109 rows, 93 of them `0-…` | the **as-of record** (SPEC §7). 4 blank, 3 that are none of these |
+| `Record` | `W(KO)-L-D`, `W(KO)-L`, `W(KO)-L-D-NC`, `W(KO)-L-D-NC-ND` (no decisions, counted as no-contests: D199); `W-L-D` with no bracket on 109 rows, 93 of them `0-…` | the **as-of record** (SPEC §7). 4 blank, 1 that is none of these (`19(1)2-3`) |
 | `1` … `12` | points per round | blank after the scheduled distance; `x` for a scheduled round not fought (6,099 cells); a stoppage time (`2:44`, 504 cells) or `KO`/`TKO` (19) in the round it ended in; numbers otherwise. A value under 9 (424 cells) is a 9 less deductions the sheet never itemised; see D24 |
 | `Total` | sum | checked against the rounds; one row does not add up |
 | `Decision` | on one row of the bout in 1,039 bouts, on both in 42, on neither in 24 | `UD MD SD DEC TKO KO RSC RTD RET NC TD DQ D DRAW ND TUD MTD TSD KBO`, digits (`3`/`0`, `2`/`1`, the totals again), ``Z`che`` |

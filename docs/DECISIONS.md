@@ -2261,3 +2261,18 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 **Why** — Erez: "A won the round but B scored a knockdown". The app keeps that round as 10–9 with a knockdown deducted from the winner, which is what a blue 9 against a 9 says, once the sheet says which side.
 
 Source: [tasks/sheet-knockdown-in-a-won-round.md](../tasks/sheet-knockdown-in-a-won-round.md)
+
+## D202 · 2026-12-05 · A record's fifth number is no decisions, counted with the no-contests
+
+**Decision** — The sheet's record may carry a fifth number after the
+no-contests: the fighter's no decisions. It is added into the record's
+no-contests, as D199 counts a bout's `ND` as a no contest.
+**Rejected** — A no-decisions count of its own in the record: a new column
+and a fifth figure on every page that shows a record, for two rows. Asking
+Erez to fold the two numbers into one in the sheet: the sheet says what was
+written on the night, and the import already reads the sheet's other
+spellings.
+**Why** — The app has one kind of bout nobody won; a no decision is that
+kind (D199), so the record that counts them counts both.
+
+Source: [tasks/sheet-record-no-decisions.md](../tasks/sheet-record-no-decisions.md)

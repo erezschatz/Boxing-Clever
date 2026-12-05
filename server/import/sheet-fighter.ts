@@ -44,18 +44,20 @@ export function splitName(name: string): { first_name: string; last_name: string
     : { first_name: name.slice(0, at), last_name: name.slice(at + 1) };
 }
 
-// `14(11)-2-0`: won, of them by knockout, lost, drawn, and a fourth number
-// for no-contests. The draws may be left out (`16(8)-1`), and so may the
-// knockouts, which is how the sheet writes none (`0-0-0`, `1-0-0`).
+// `14(11)-2-0`: won, of them by knockout, lost, drawn, a fourth number for
+// no-contests and a fifth for no decisions, which the record counts as
+// no-contests (D199, task sheet-record-no-decisions). The draws may be left
+// out (`16(8)-1`), and so may the knockouts, which is how the sheet writes
+// none (`0-0-0`, `1-0-0`).
 export function sheetRecord(text: string): FightRecord | { problem: string } {
-  const m = text.trim().match(/^(\d+)(?:\((\d+)\))?-(\d+)(?:-(\d+))?(?:-(\d+))?$/);
+  const m = text.trim().match(/^(\d+)(?:\((\d+)\))?-(\d+)(?:-(\d+))?(?:-(\d+))?(?:-(\d+))?$/);
   if (!m) return { problem: `record "${text}" is not W(KO)-L-D` };
   const record = {
     won: Number(m[1]),
     kos: Number(m[2] ?? 0),
     lost: Number(m[3]),
     draws: Number(m[4] ?? 0),
-    nc: Number(m[5] ?? 0),
+    nc: Number(m[5] ?? 0) + Number(m[6] ?? 0),
   };
   if (record.kos > record.won) return { problem: `record "${text}" has more knockouts than wins` };
   return record;

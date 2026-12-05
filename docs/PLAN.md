@@ -87,6 +87,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [sheet-deduction-colours](../tasks/sheet-deduction-colours.md) — The sheet's colours: knockdown or foul · recorded, 1 box open
 - [sheet-knockdown-in-a-won-round](../tasks/sheet-knockdown-in-a-won-round.md) — A round won by the fighter who was knocked down, from the sheet · recorded, 1 box open
 - [sheet-md-draw-and-nd](../tasks/sheet-md-draw-and-nd.md) — The sheet's majority draws and no decisions · done
+- [sheet-record-no-decisions](../tasks/sheet-record-no-decisions.md) — A record with no decisions in the sheet · done
 - [sheet-undated-bouts](../tasks/sheet-undated-bouts.md) — The sheet's first 240 bouts, dated
 - [short-save-line](../tasks/short-save-line.md) — The scorecard's save line, short · done
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
