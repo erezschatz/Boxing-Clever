@@ -49,11 +49,20 @@ Deno.test('§6: draws — both draws+1', () => {
   }
 });
 
-Deno.test('§6: NC — both nc+1', () => {
+Deno.test('§6: NC is not counted — neither record moves', () => {
   deepStrictEqual(recordDelta({ decision_type: 'NC', winner: 'none' }), {
-    a: rec(0, 0, 0, 1),
-    b: rec(0, 0, 0, 1),
+    a: rec(0, 0, 0, 0),
+    b: rec(0, 0, 0, 0),
   });
+  // Changing a finalised NC to a win counts only the win, and back takes only it off.
+  deepStrictEqual(
+    recordChange({ decision_type: 'NC', winner: 'none' }, { decision_type: 'UD', winner: 'A' }),
+    { a: rec(1, 0, 0), b: rec(0, 1, 0) },
+  );
+  deepStrictEqual(
+    recordChange({ decision_type: 'UD', winner: 'A' }, { decision_type: 'NC', winner: 'none' }),
+    { a: rec(-1, 0, 0), b: rec(0, -1, 0) },
+  );
 });
 
 Deno.test('§6: a result that breaks §5 is refused, not guessed', () => {

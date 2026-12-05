@@ -2296,3 +2296,28 @@ that ended between rounds has no time to give; the `x` after the last
 scored round is all the sheet can say, and it says it.
 
 Source: [tasks/sheet-nc-between-rounds.md](../tasks/sheet-nc-between-rounds.md)
+
+## D204 · 2026-12-05 · A no contest moves neither record
+
+**Decision** — A finalised `NC` adds nothing to either fighter's record
+(SPEC Scoring §6, which said both `nc`+1). The `nc` figure stays in the
+record, for the records v1 and the sheet brought in as written, and is
+shown where it is not 0. Bouts already finalised as `NC` are not
+recounted: the one in the database today (bout 327, Ivan Alvarez v Quinton
+Randall) left Alvarez at 1 no contest, which Erez corrects on his page if he
+wants it gone. This supersedes D199 in part, as D55 did D20 and D22: it amends D199's "the record counts it as a no contest"
+for the sheet's `ND`: it is still read as `NC`, and so moves neither record;
+D199's other readings stand, and so does D202's fifth figure, added into
+`nc` as written. A finalised `NC` deleted with its result kept still stores
+one kept row per fighter, every count 0, with the opponent and the date: it
+was a fight, so the two still cannot be merged (D62) and its date is still
+their last fought for a merge (D178).
+**Rejected** — Counting only no contests that ended before the 4th round:
+the app does not record why a bout was a no contest, and Erez's answer was
+for every one. Dropping the `nc` figure from the record: the imports carry
+it as each record was written on the night (D202). A migration that takes
+the old `NC`'s one off: one fighter, which a correction on his page does.
+**Why** — Erez: "Don't count NCs".
+Supersedes: D199
+
+Source: [tasks/nc-not-counted.md](../tasks/nc-not-counted.md)

@@ -176,7 +176,7 @@ Deno.test('D57: keep stores what the result added to each record, with the fight
       [{ decision_type: 'UD', winner: 'A' }, { won: 1 }, { lost: 1 }],
       [{ decision_type: 'KO', winner: 'B' }, { lost: 1 }, { won: 1, kos: 1 }],
       [{ decision_type: 'D', winner: 'draw' }, { draws: 1 }, { draws: 1 }],
-      [{ decision_type: 'NC', winner: 'none' }, { nc: 1 }, { nc: 1 }],
+      [{ decision_type: 'NC', winner: 'none' }, {}, {}], // an NC is not counted
     ] as const
   ) {
     const api = testApi();

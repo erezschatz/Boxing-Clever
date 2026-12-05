@@ -3,13 +3,7 @@
 // transaction, and scripts/recompute-records.ts uses the same arithmetic.
 //
 // Pure: imports nothing outside server/rules/.
-import {
-  countsAsKo,
-  type DecisionType,
-  type Winner,
-  winnerFits,
-  winnerKind,
-} from './decisions.ts';
+import { countsAsKo, type DecisionType, type Winner, winnerFits, winnerKind } from './decisions.ts';
 
 export type FightRecord = { won: number; lost: number; draws: number; nc: number; kos: number };
 export type RecordDelta = { a: FightRecord; b: FightRecord };
@@ -29,8 +23,11 @@ export function recordDelta(outcome: Outcome): RecordDelta {
   switch (winnerKind(outcome.decision_type)) {
     case 'draw':
       return { a: { ...NONE, draws: 1 }, b: { ...NONE, draws: 1 } };
+    // A no contest is not counted: it moves neither record (task
+    // nc-not-counted). The `nc` figure stays, for the records the imports
+    // brought in as written.
     case 'none':
-      return { a: { ...NONE, nc: 1 }, b: { ...NONE, nc: 1 } };
+      return { a: NONE, b: NONE };
     case 'side': {
       const win = { ...NONE, won: 1, kos: countsAsKo(outcome.decision_type) ? 1 : 0 };
       const loss = { ...NONE, lost: 1 };

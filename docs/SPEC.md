@@ -207,7 +207,8 @@ origin; the three stoppage defects there are fixed by construction here.
    picks otherwise, never a check (D41).
 6. **Record update on finalise**, once and atomically: KO/TKO → winner
    won+1 kos+1, loser lost+1; other wins → won+1 / lost+1; draws → both
-   draws+1; NC → both nc+1. Re-saving a finalised bout does not double count;
+   draws+1; NC → nothing, a no contest is not counted (task nc-not-counted;
+   the `nc` figure stays for records imported as written). Re-saving a finalised bout does not double count;
    editing the result of a finalised bout reverses the old increment and
    applies the new in one transaction.
 7. **As-of snapshot.** The first save of the card, draft or final, stores
