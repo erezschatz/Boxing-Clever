@@ -2245,3 +2245,11 @@ Source: [tasks/sheet-undated-bouts.md](../tasks/sheet-undated-bouts.md)
 Supersedes: D143
 
 Source: [tasks/sheet-md-draw-and-nd.md](../tasks/sheet-md-draw-and-nd.md)
+
+## D200 · 2026-12-05 · Venues written two ways are made one in the app, after the imports, not in the sheet before them
+
+**Decision** — The sheet is imported with its venues as written. A venue written two ways, by the sheet or by v1, is made one afterwards on a venues page that merges two venues, as the fighters page's merge does for fighters. Erez: "do a normalization after we import everything rather than this".
+**Rejected** — Changing the sheet's cells to the spellings already in the database before the import: it fixes only the new venues, while v1's already disagree among themselves (UK and England, three MGM Grands). Matching venues loosely in the import (ignoring region or country, or treating UK and England as one): a guess, where D117 matches on all four parts.
+**Why** — The duplicates are mostly v1's and already here, so they need a merge in the app whatever the import does; with one, the sheet's spellings are fixed the same way, once, by Erez, who knows which name is right.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
