@@ -61,7 +61,10 @@ rejects its bout; nothing is guessed, with the one marked exception of D24.
   is the row's that carries the stoppage's cell. A draw or a no-contest may
   be on either row or both.
 - **The decision.** `UD MD SD DEC KO TKO DQ NC` are the app's codes. `RSC`
-  is a `TKO`. `D` and `DRAW` are `D`. `3` on one row and `0` on the other is
+  is a `TKO`. `D` and `DRAW` are `D`. `ND` (no decision) is `NC`. `MD` is
+  how Erez writes a majority draw too: where the three judges' totals are a
+  draw it is the draw they give (`MT`, or `D` for one card each way), and a
+  majority decision otherwise (D199). `3` on one row and `0` on the other is
   a `UD` for the 3. `TD`, `TUD`, `TSD`, `MTD` are rejected for Erez to enter
   by hand with the last round scored (D53). Anything else, and no decision at
   all, is rejected.

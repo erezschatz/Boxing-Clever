@@ -232,6 +232,87 @@ Deno.test("the judges' cards, where the sheet has all three, must agree with the
   ok(problemsOf(sheetCard(row('A', [10, 10], 'MD'), row('B', [9, 9], 'MD'), none)).length > 0);
 });
 
+Deno.test('D199: an MD whose three judges’ cards are a draw is that draw; ND is a no contest', () => {
+  // Two even and one won: a majority draw, typed on one row or on both.
+  const level: [string, string, string] = ['46', '48', '48'];
+  const won: [string, string, string] = ['50', '48', '48'];
+  for (const [da, db] of [['', 'MD'], ['MD', 'MD']]) {
+    deepStrictEqual(
+      cardOf(sheetCard(row('A', [10, 9], da, won), row('B', [9, 10], db, level), none)).result,
+      { decision_type: 'MT', winner: 'draw', round: null, time: null },
+    );
+  }
+  // One each and one even is a draw the cards give as D.
+  const split = sheetCard(
+    row('A', [10, 9], 'MD', ['20', '18', '19']),
+    row('B', [9, 10], 'MD', ['18', '20', '19']),
+    none,
+  );
+  deepStrictEqual(cardOf(split).result, {
+    decision_type: 'D',
+    winner: 'draw',
+    round: null,
+    time: null,
+  });
+  // Short of the distance it is a technical draw, for Erez to enter (D53).
+  const short = problemsOf(
+    sheetCard(
+      row('A', [10, 'x', 'x'], 'MD', ['10', '9', '9']),
+      row('B', [9, 'x', 'x'], '', ['9', '9', '9']),
+      none,
+    ),
+  );
+  ok(
+    short[0].includes('MD') && short[0].includes('MT') && short[0].includes('1 of 3') &&
+      short[0].includes('D53'),
+  );
+  const shortSplit = problemsOf(
+    sheetCard(
+      row('A', [10, 'x'], 'MD', ['10', '9', '9']),
+      row('B', [9, 'x'], '', ['9', '10', '9']),
+      none,
+    ),
+  );
+  ok(shortSplit[0].includes('cards a D') && shortSplit[0].includes('D53'));
+  const stopped = problemsOf(
+    sheetCard(
+      row('A', [10, '1:10'], 'MD', ['10', '9', '9']),
+      row('B', [9, 'x'], '', ['9', '9', '9']),
+      none,
+    ),
+  );
+  ok(stopped[0].includes('MD') && stopped[0].includes('stoppage in round 2'));
+  // A D short of the distance, and an MD the cards give a side, read as before.
+  ok(
+    problemsOf(sheetCard(row('A', [10, 'x'], 'D'), row('B', [9, 'x'], 'D'), none))[0].includes(
+      'a D goes the distance',
+    ),
+  );
+  ok(
+    problemsOf(sheetCard(row('A', [10, 'x'], 'MD'), row('B', [9, 'x']), none))[0].includes(
+      'a MD goes the distance',
+    ),
+  );
+  // Cards that give the other side the fight still refuse an MD.
+  ok(
+    problemsOf(
+      sheetCard(
+        row('A', [10, 9], 'MD', ['18', '18', '19']),
+        row('B', [9, 10], '', ['20', '20', '19']),
+        none,
+      ),
+    )[0].includes("judges' cards"),
+  );
+  // ND, no decision: nobody won, on one row or both.
+  const xs = Array(4).fill('x');
+  for (const [da, db] of [['ND', 'ND'], ['', 'ND']]) {
+    deepStrictEqual(
+      cardOf(sheetCard(row('A', xs, da), row('B', xs, db), none)).result,
+      { decision_type: 'NC', winner: 'none', round: null, time: null },
+    );
+  }
+});
+
 Deno.test('a stoppage is in the round whose cell holds the time or the marker, on the winner’s row, and that round is 0–0', () => {
   const ko = cardOf(
     sheetCard(row('A', [9, 'x', 'x', 'x']), row('B', [10, '2:44', 'x', 'x'], 'KO'), none),

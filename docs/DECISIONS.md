@@ -2236,3 +2236,12 @@ Source: [tasks/marquee-stats-one-row.md](../tasks/marquee-stats-one-row.md)
 Supersedes: D149
 
 Source: [tasks/sheet-undated-bouts.md](../tasks/sheet-undated-bouts.md)
+
+## D199 · 2026-12-05 · The sheet's MD is a majority draw where the judges' cards are a draw; ND is a no contest (supersedes D143)
+
+**Decision** — D143 stands but for two readings. `MD` in the `Decision` column is how Erez writes a majority draw as well as a majority decision: where the bout's three judges' totals are a draw, it is the draw they give (`MT` for two even and one won, `D` for one each way and one even), and a majority decision otherwise. `ND`, no decision, is `NC`: nobody won, and the record counts it as a no contest. The rest of D143 is unchanged: `3` and `0` are a unanimous decision for the 3; other digits, a bout with no decision, and other spellings (`KBO`, ``Z`che``) are rejected; `D` and `DRAW` are `D`. Erez: "ND is a No Decision, it's a known (No) Decision. … MD is a Majority Draw".
+**Rejected** — A decision type `ND` of its own in the app: its record counts it as a no contest's would, and a new code reaches the rules, the scorecard and every page that names a result, for one bout. Reading `MD` with no judges' cards as a draw: those cards are what tell the two apart, and without them a winner's row says it was won. Turning a `D` or `DRAW` whose cards are a majority draw into `MT`: not asked, and the bouts already in stay as they are.
+**Why** — Both are spellings Erez uses for results the app already has. The judges' cards, which the import already checks against the Decision cell, are what say which `MD` was meant, so nothing is guessed.
+Supersedes: D143
+
+Source: [tasks/sheet-md-draw-and-nd.md](../tasks/sheet-md-draw-and-nd.md)

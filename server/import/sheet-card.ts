@@ -30,7 +30,9 @@ export type SheetCard = { card: Card; judges: Judges };
 
 // The `Decision` column's spellings as this app's codes. A retirement is a
 // TKO at 3:00 of the last round fought (D55). A technical decision or draw
-// is refused, for Erez to enter with its last round scored (D53).
+// is refused, for Erez to enter with its last round scored (D53). `ND`, no
+// decision, is the app's no contest: nobody won and the record counts it so
+// (D199).
 const CODES: Record<string, DecisionType | 'retired' | 'technical'> = {
   UD: 'UD',
   MD: 'MD',
@@ -43,6 +45,7 @@ const CODES: Record<string, DecisionType | 'retired' | 'technical'> = {
   RET: 'retired',
   DQ: 'DQ',
   NC: 'NC',
+  ND: 'NC',
   D: 'D',
   DRAW: 'D',
   TD: 'technical',
@@ -124,9 +127,7 @@ export function sheetCard(
 
   const decided = readDecision(a.decision, b.decision);
   if ('problem' in decided) return refuse(decided.problem);
-  const { code, retired } = decided;
-  const kind = winnerKind(code);
-  const how = ending(code);
+  const { retired } = decided;
 
   // The judges' totals, where both rows have one for a judge. The sheet's
   // own card is Erez's and may go the other way, but the three judges'
@@ -135,12 +136,31 @@ export function sheetCard(
     const [ja, jb] = [wholeNumber(a.refs[i]), wholeNumber(b.refs[i])];
     return ja !== null && jb !== null ? { a: ja, b: jb } : { a: null, b: null };
   }) as Judges;
-  const official = how === 'distance' ? decisionFromCards(judges) : null;
+  const official = ending(decided.code) === 'distance' ? decisionFromCards(judges) : null;
+  // Erez writes a majority draw `MD`, as he does a majority decision. Where
+  // the three judges' cards are a draw, the bout is the draw they give (D199).
+  const code = decided.code === 'MD' && official?.winner === 'draw'
+    ? official.decision_type
+    : decided.code;
+  const kind = winnerKind(code);
+  const how = ending(code);
 
   // The stoppage's cell, which is on the winner's row.
   const stopRow: Side | null = ca.stop !== null ? 'A' : cb.stop !== null ? 'B' : null;
   const stop = ca.stop ?? cb.stop;
   if (ca.stop !== null && cb.stop !== null) return refuse('both rows carry a stoppage');
+  // An MD the cards make a draw, short of the distance, is a technical draw,
+  // which D53 leaves to be entered by hand; say so in the terms of the cell.
+  if (code !== decided.code) {
+    const cell = `the Decision cell says MD and the judges' cards a ${code}`;
+    if (stop !== null) return refuse(`${cell}, with a stoppage in round ${ca.scores.length + 1}`);
+    if (ca.scores.length < ca.scheduled) {
+      return refuse(
+        `${cell}, with ${ca.scores.length} of ${ca.scheduled} rounds scored: a technical draw, ` +
+          'to enter by hand with its last round scored (D53)',
+      );
+    }
+  }
 
   let winner: Winner;
   if (kind !== 'side') winner = kind;
