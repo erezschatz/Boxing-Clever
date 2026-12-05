@@ -316,6 +316,39 @@ Deno.test('D199: an MD whose three judges’ cards are a draw is that draw; ND i
   }
 });
 
+Deno.test('a no contest scored part of the way, then x, ended between rounds: the next round, 0–0, no time', () => {
+  const xs = (n: number) => Array(n).fill('x');
+  for (const [da, db] of [['NC', 'NC'], ['NC', ''], ['', 'ND']]) {
+    const nc = cardOf(
+      sheetCard(row('A', [9, 9, ...xs(8)], da), row('B', [10, 10, ...xs(8)], db), none),
+    );
+    deepStrictEqual(nc.rounds, [
+      { round_no: 1, a: 9, b: 10 },
+      { round_no: 2, a: 9, b: 10 },
+      { round_no: 3, a: 0, b: 0 },
+    ]);
+    deepStrictEqual(nc.result, { decision_type: 'NC', winner: 'none', round: 3, time: null });
+  }
+  // A time in the round it ended in is kept, as for any stoppage.
+  deepStrictEqual(
+    cardOf(sheetCard(row('A', [9, '1:12', 'x'], 'NC'), row('B', [10, 'x', 'x'], 'NC'), none))
+      .result,
+    { decision_type: 'NC', winner: 'none', round: 2, time: '1:12' },
+  );
+  // Every round scored: it went the distance. No round scored: no round.
+  deepStrictEqual(
+    cardOf(sheetCard(row('A', [9, 9], 'NC'), row('B', [10, 10], 'NC'), none)).result,
+    { decision_type: 'NC', winner: 'none', round: null, time: null },
+  );
+  deepStrictEqual(
+    cardOf(sheetCard(row('A', xs(4), 'NC'), row('B', xs(4), 'NC'), none)).result,
+    { decision_type: 'NC', winner: 'none', round: null, time: null },
+  );
+  // A decision with rounds missing is still refused: only a no contest ends unmarked.
+  ok(problemsOf(sheetCard(row('A', [9, 9, 'x'], 'UD'), row('B', [10, 10, 'x']), none)).length > 0);
+  ok(problemsOf(sheetCard(row('A', [9, 9, 'x'], 'TKO'), row('B', [10, 10, 'x']), none)).length > 0);
+});
+
 Deno.test('a stoppage is in the round whose cell holds the time or the marker, on the winner’s row, and that round is 0–0', () => {
   const ko = cardOf(
     sheetCard(row('A', [9, 'x', 'x', 'x']), row('B', [10, '2:44', 'x', 'x'], 'KO'), none),

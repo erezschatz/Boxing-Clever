@@ -246,6 +246,14 @@ export function sheetCard(
     rounds.push({ round_no: round, a: 0, b: 0 }); // the stoppage round is 0–0 (§4)
   } else if (how === 'stoppage') {
     return refuse(`a ${code} with no time or marker in the round it ended in`);
+  } else if (code === 'NC' && rounds.length > 0 && rounds.length < ca.scheduled) {
+    // A no contest with rounds scored and then `x`, and no cell: it ended
+    // between rounds, a boxer unable to go on after the round scored last,
+    // so there is no time to give. It ended in the next round, before a
+    // punch, which is 0–0 with no time (SPEC Scoring §4; task
+    // sheet-nc-between-rounds).
+    round = rounds.length + 1;
+    rounds.push({ round_no: round, a: 0, b: 0 });
   }
 
   const card: Card = {

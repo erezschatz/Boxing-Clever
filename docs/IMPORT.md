@@ -73,6 +73,10 @@ rejects its bout; nothing is guessed, with the one marked exception of D24.
   there. That round is stored 0–0 (SPEC Scoring §4) with the time, or with
   none. A `KO`, `TKO` or `DQ` with no such cell is rejected, since the sheet
   does not say in which round. A time on the loser's row is rejected.
+- **A no contest between rounds**: an `NC` with rounds scored, then `x`, and
+  no cell ended between rounds, a boxer unable to go on. It ends in the next
+  round, stored 0–0 with no time. With a time or marker it is a stoppage as
+  above; with every round scored it went the distance.
 - **A corner retirement** (`RTD`, `RET`): there is no RTD code. It is a `TKO`
   at 3:00 of the last round scored (D55), which is where both rows turn to
   `x`.

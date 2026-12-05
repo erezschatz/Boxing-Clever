@@ -2276,3 +2276,23 @@ spellings.
 kind (D199), so the record that counts them counts both.
 
 Source: [tasks/sheet-record-no-decisions.md](../tasks/sheet-record-no-decisions.md)
+
+## D203 · 2026-12-05 · A sheet NC scored part of the way with no cell ended between rounds: in the next round, 0–0, no time
+
+**Decision** — In the sheet's import, an `NC` whose rows have rounds scored,
+then `x`, and no time or marker, ended between rounds: its result round is
+the one after the last scored, stored 0–0 with no time, as SPEC Scoring §4
+stores any stoppage round. Only a no contest is read so; a `KO`, `TKO` or
+`DQ` without a cell is still refused.
+**Rejected** — Asking Erez to type `TKO` in the round cell: there was no
+TKO, and the cell would say what did not happen. A marker of its own (`NC`
+in the cell): a spelling to learn for two bouts, when the `x` already says
+the bout stopped there. The result in round 2 at 3:00, as D55 enters a
+retirement: SPEC §4 makes a no contest's round before the last scheduled
+the 0–0 stoppage round, so round 2 would lose its scores, and changing that
+rule reaches the scorecard for two imported bouts.
+**Why** — A no contest has no winner whose row could carry a cell, and one
+that ended between rounds has no time to give; the `x` after the last
+scored round is all the sheet can say, and it says it.
+
+Source: [tasks/sheet-nc-between-rounds.md](../tasks/sheet-nc-between-rounds.md)
