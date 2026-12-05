@@ -90,7 +90,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [sheet-md-draw-and-nd](../tasks/sheet-md-draw-and-nd.md) — The sheet's majority draws and no decisions · done
 - [sheet-nc-between-rounds](../tasks/sheet-nc-between-rounds.md) — A no contest that ended between rounds, in the sheet · done
 - [sheet-record-no-decisions](../tasks/sheet-record-no-decisions.md) — A record with no decisions in the sheet · done
-- [sheet-undated-bouts](../tasks/sheet-undated-bouts.md) — The sheet's first 240 bouts, dated
+- [sheet-undated-bouts](../tasks/sheet-undated-bouts.md) — The sheet's first 240 bouts, dated · recorded, 1 box open
 - [short-save-line](../tasks/short-save-line.md) — The scorecard's save line, short · done
 - [sticky-header](../tasks/sticky-header.md) — The header stays at the top · done
 - [stoppage-round](../tasks/stoppage-round.md) — A stoppage is offered the round after the last one scored · done
