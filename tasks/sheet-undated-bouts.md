@@ -21,7 +21,7 @@ and at its venue, and counts in the fighters' records as I witnessed them.
 **Acceptance.**
 - [x] Erez: each group of the first 240 bouts has a `Date/Location` cell in the Numbers sheet, in the form the import reads (`DD/MM/YYYY, venue, city, region, country`), found by searching for the fights
 - [x] Claude: the sheet exported again (`scripts/sheet-export.jxa.js`) and imported into a copy of the database; the run reports how many of the 240 were written and lists any still rejected, by reason; a second run writes none
-- [ ] Erez: the import run into the real database, and a few of the newly dated fighters' cards checked against the sheet
+- [x] Erez: the import run into the real database, and a few of the newly dated fighters' cards checked against the sheet
 
 ## Decisions
 
