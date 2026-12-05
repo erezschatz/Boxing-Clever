@@ -382,6 +382,51 @@ Deno.test('D65: a round with no 10 is the red side’s, docked from 10; with nei
   ok(problemsOf(sheetCard(a, b, new Map([['2:1', 'red'], ['3:1', 'red']])))[0].includes('D65'));
 });
 
+Deno.test('D201: a round with no 10 and one side in blue is that side’s, less the knockdown it suffered', () => {
+  // 9–9: A won the round and was knocked down; 9–8 the same with B docked too.
+  for (const [sa, sb, bDocked] of [[9, 9, 0], [9, 8, 1]]) {
+    const a = row('A', [sa, 10], 'UD', ['', '', ''], 2);
+    const b = row('B', [sb, 9], '', ['', '', ''], 3);
+    const card = cardOf(sheetCard(a, b, new Map([['2:1', 'blue']])));
+    deepStrictEqual(card.rounds[0], { round_no: 1, a: 10, b: 9 });
+    deepStrictEqual(
+      card.deductions.map((d) => [d.side, d.reason, d.note]),
+      [
+        ['A', 'knockdown', null],
+        ...Array(bDocked).fill(['B', 'knockdown', 'reason assumed (import)']),
+      ],
+    );
+  }
+  // Red decides where there is red, as D65 reads it: a red 9 against a blue
+  // 9 or 8 is the red side's, less a foul, and the blue side's knockdowns.
+  const a = row('A', [9, 10], 'UD', ['', '', ''], 2);
+  for (const [sb, kds] of [[9, 0], [8, 1]]) {
+    const b = row('B', [sb, 9], '', ['', '', ''], 3);
+    const read = cardOf(sheetCard(a, b, new Map([['2:1', 'red'], ['3:1', 'blue']])));
+    deepStrictEqual(read.rounds[0], { round_no: 1, a: 10, b: 9 });
+    deepStrictEqual(read.deductions.map((d) => [d.side, d.reason, d.note]), [
+      ['A', 'other', 'foul (red in the sheet)'],
+      ...Array(kds).fill(['B', 'knockdown', null]),
+    ]);
+  }
+  // Both blue, like both red, does not say who won the round.
+  const b = row('B', [9, 9], '', ['', '', ''], 3);
+  ok(problemsOf(sheetCard(a, b, new Map([['2:1', 'blue'], ['3:1', 'blue']])))[0].includes('D201'));
+  // In a round with a 10, blue on a 9 is still a knockdown on that side only.
+  const ten = cardOf(
+    sheetCard(
+      row('A', [10], 'UD', ['', '', ''], 2),
+      row('B', [8], '', ['', '', ''], 3),
+      new Map([['3:1', 'blue']]),
+    ),
+  );
+  deepStrictEqual(ten.deductions.map((d) => [d.side, d.reason, d.note]), [[
+    'B',
+    'knockdown',
+    null,
+  ]]);
+});
+
 Deno.test('a card is refused when its cells are out of order, its total is wrong, or it has no decision', () => {
   ok(problemsOf(sheetCard(row('A', [10, 'x', 10]), row('B', [9, 'x', 9], 'UD'), none)).length > 0);
   ok(problemsOf(sheetCard(row('A', [10, 9]), row('B', [9, 10]), none))[0].includes('no decision'));

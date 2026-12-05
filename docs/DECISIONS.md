@@ -2253,3 +2253,11 @@ Source: [tasks/sheet-md-draw-and-nd.md](../tasks/sheet-md-draw-and-nd.md)
 **Why** — The duplicates are mostly v1's and already here, so they need a merge in the app whatever the import does; with one, the sheet's spellings are fixed the same way, once, by Erez, who knows which name is right.
 
 Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D201 · 2026-12-05 · A round with no 10 and one side in blue is that side's, less a knockdown
+
+**Decision** — In a sheet round with no 10, exactly one side's cell in blue text means that side won the round and was knocked down in it: points 10, less one knockdown deduction per point below 10. The other side is read as before (9, less its own deductions). Erez colours the knocked-down fighter's cell blue where he means this. Red decides where a side is red, as D65 has it, a blue other side included; a round with neither side coloured, both red or both blue is still refused.
+**Rejected** — Erez colouring those cells red: D65 would read them as fouls, the wrong reason on the scorecard. Reading every uncoloured 9–9 as a knockdown on someone: the sheet does not say on whom, and so not who won the round. A colour of its own for this case: blue already means a knockdown to the import (D63), and this is one.
+**Why** — Erez: "A won the round but B scored a knockdown". The app keeps that round as 10–9 with a knockdown deducted from the winner, which is what a blue 9 against a 9 says, once the sheet says which side.
+
+Source: [tasks/sheet-knockdown-in-a-won-round.md](../tasks/sheet-knockdown-in-a-won-round.md)

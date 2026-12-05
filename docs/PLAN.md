@@ -85,6 +85,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [retirement-is-a-tko](../tasks/retirement-is-a-tko.md) — A retirement is a TKO at 3:00, with its round scored · recorded, 1 box open
 - [search-and-more-information](../tasks/search-and-more-information.md) — Search and more information
 - [sheet-deduction-colours](../tasks/sheet-deduction-colours.md) — The sheet's colours: knockdown or foul · recorded, 1 box open
+- [sheet-knockdown-in-a-won-round](../tasks/sheet-knockdown-in-a-won-round.md) — A round won by the fighter who was knocked down, from the sheet · recorded, 1 box open
 - [sheet-md-draw-and-nd](../tasks/sheet-md-draw-and-nd.md) — The sheet's majority draws and no decisions · done
 - [sheet-undated-bouts](../tasks/sheet-undated-bouts.md) — The sheet's first 240 bouts, dated
 - [short-save-line](../tasks/short-save-line.md) — The scorecard's save line, short · done

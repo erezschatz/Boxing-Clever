@@ -202,23 +202,23 @@ export function sheetCard(
       return refuse(`round ${round_no}: ${sides[0].score}–${sides[1].score} is not a score`);
     }
     // With a 10 in the round a side's base is 9. With none, the side in red
-    // was docked from 10 and so won it; who that is must be said (D65).
-    const docked = sides.every((s) => s.score < 10) ? sides.filter((s) => s.colour === 'red') : [];
+    // won it and was docked from 10 for a foul (D65); with no side red, the
+    // side in blue won it and was docked for a knockdown it suffered (D201).
+    // Who that is must be said.
+    const red = sides.filter((s) => s.colour === 'red');
+    const blue = sides.filter((s) => s.colour === 'blue');
+    const docked = sides.every((s) => s.score < 10) ? (red.length > 0 ? red : blue) : [];
     if (sides.every((s) => s.score < 10) && docked.length !== 1) {
       return refuse(
         `round ${round_no}: ${sides[0].score}–${sides[1].score} has no 10, and the sheet's ` +
-          'colours do not say who was docked (D65)',
+          'colours do not say who was docked (D65, D201)',
       );
     }
     const points = { A: 0, B: 0 };
     for (const s of sides) {
       const base = s === docked[0] ? 10 : Math.max(9, s.score);
       points[s.side] = base;
-      const why = s === docked[0] || s.colour === 'red'
-        ? FOUL
-        : s.colour === 'blue'
-        ? KNOCKDOWN
-        : ASSUMED;
+      const why = s.colour === 'red' ? FOUL : s.colour === 'blue' ? KNOCKDOWN : ASSUMED;
       for (let n = s.score; n < base; n++) {
         deductions.push({ round_no, side: s.side, points: 1, ...why });
       }

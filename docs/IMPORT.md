@@ -95,8 +95,10 @@ rejects its bout; nothing is guessed, with the one marked exception of D24.
   A round with no 10 on either side (`9`/`9`, or `9`/`8`: the winner was
   docked) is read from the colour too (D65). If exactly one side is red,
   that side won it: points 10 less one foul deduction per point below 10,
-  and the other side 9 as above. With neither side or both red, it does not
-  say who won → reject; Erez fixes the sheet or enters the round by hand.
+  and the other side 9 as above. If no side is red and exactly one is blue,
+  that side won the round and was knocked down: points 10 less one knockdown per point
+  below 10 (D201). With neither side coloured, or both red or both blue, it
+  does not say who won → reject; Erez fixes the sheet or enters the round by hand.
 
   The colours come from `data/import/sheet-colours.csv`: one line per
   coloured round cell, `row,round,colour,boxer`. `row` is the Numbers table
