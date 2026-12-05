@@ -679,7 +679,7 @@ dialog.form {
   border-color: #b9b5ac;
 }
 
-.fc-sq.nc {
+.fc-sq.nd {
   border-style: dashed;
   border-color: var(--ds-muted);
 }
@@ -810,7 +810,7 @@ dialog.form {
 }
 
 .fc-mark.d,
-.fc-mark.nc {
+.fc-mark.nd {
   border-color: var(--ds-muted);
   color: var(--ds-muted);
   width: auto;

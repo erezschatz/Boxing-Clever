@@ -260,7 +260,7 @@ const schmoe = {
   kos: 6,
 } as Fighter;
 
-Deno.test("the record boxes read Won, KOs, Lost, Drawn, NC, as v1's form laid them out", () => {
+Deno.test("the record boxes read Won, KOs, Lost, Drawn, ND, as v1's form laid them out", () => {
   deepStrictEqual([...RECORD_KEYS], ['won', 'kos', 'lost', 'draws', 'nc']);
 });
 
@@ -320,7 +320,7 @@ Deno.test("saving a found fighter sends tonight's details, and the name and reco
   deepStrictEqual(patchForFound(schmoe, { ...blank, won: 'x' }, false), {
     error: 'Won is a whole number',
   });
-  deepStrictEqual(readRecord({ ...blank, nc: '' }), { error: 'NC is a whole number' });
+  deepStrictEqual(readRecord({ ...blank, nc: '' }), { error: 'ND is a whole number' });
 
   // Through the API: the patch applies, and the stored record moves only
   // when it was corrected.

@@ -189,6 +189,8 @@ origin; the three stoppage defects there are fixed by construction here.
    X (D55; migration 005 converted the stored ones).
    Winner is a side for the first group and for KO/TKO/TD/DQ; `draw` for
    MT/T/D; `none` for NC. The wire carries the code, never a display label.
+   The pages show `NC` as `ND`, No Decision, in results, records and forms;
+   the code stays `NC` (task nc-shown-as-nd).
    Which card shape each code implies (D20, D22, D55): `KO` `TKO` `DQ` end
    in a stoppage round (§4) and need the result round, except a `TKO` at
    3:00, a retirement, whose round was fought in full and is scored like any

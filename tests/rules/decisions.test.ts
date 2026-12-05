@@ -5,6 +5,7 @@ import {
   DECISION_TYPES,
   decisionFromCards,
   decisionLabel,
+  decisionShown,
   ending,
   isDecisionType,
   winnerFits,
@@ -53,7 +54,10 @@ Deno.test('§5: the label comes from the code', () => {
   assertEquals(decisionLabel('UD'), 'Unanimous Decision');
   assertEquals(decisionLabel('TKO'), 'Technical Knockout');
   assertEquals(decisionLabel('MT'), 'Majority Draw');
-  assertEquals(decisionLabel('NC'), 'No Contest');
+  assertEquals(decisionLabel('NC'), 'No Decision');
+  // Shown as ND, the code staying NC (task nc-shown-as-nd).
+  assertEquals(decisionShown('NC'), 'ND');
+  assertEquals(decisionShown('KO'), 'KO');
   const labels = DECISION_TYPES.map(decisionLabel);
   assertEquals(new Set(labels).size, labels.length, 'every code has its own label');
 });

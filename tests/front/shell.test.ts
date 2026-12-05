@@ -94,7 +94,7 @@ Deno.test('the pages say names, records, dates and titles as v1 did', () => {
     'Oleksandr Usyk',
   );
   assertEquals(recordText({ won: 34, lost: 0, draws: 1, nc: 0, kos: 24 }), '34-0-1 (24 KOs)');
-  assertEquals(recordText({ won: 1, lost: 2, draws: 0, nc: 1, kos: 1 }), '1-2-0 (1 KO), 1 NC');
+  assertEquals(recordText({ won: 1, lost: 2, draws: 0, nc: 1, kos: 1 }), '1-2-0 (1 KO), 1 ND');
   assertEquals(initialOf('Fury'), 'F');
   assertEquals(initialOf('de la Hoya'), 'D');
   assertEquals(initialOf('Álvarez'), 'A');
@@ -123,7 +123,7 @@ Deno.test('the result on the card says who, how, and when it was stopped, never 
   const draw = { decision_type: 'D', winner: 'draw', round: null, time: null } as const;
   assertEquals(resultText(bout(draw), 'Fury', 'Wilder'), 'D');
   const nc = { decision_type: 'NC', winner: 'none', round: 3, time: null } as const;
-  assertEquals(resultText(bout(nc), 'A', 'B'), 'NC 3');
+  assertEquals(resultText(bout(nc), 'A', 'B'), 'ND 3');
 });
 
 Deno.test('a bout says its class or its contracted weight; the class dropdown shows each limit as v1 did', () => {
@@ -158,7 +158,7 @@ Deno.test('a side that missed weight gets a quiet note after its name, the other
   assertEquals(missedWeightNote(marks, 'B'), '');
 });
 
-Deno.test("the fighter card reads each bout from that fighter's side: W, L, D or NC, and my card with theirs first", () => {
+Deno.test("the fighter card reads each bout from that fighter's side: W, L, D or ND, and my card with theirs first", () => {
   const bout = (
     result: BoutView['card']['result'],
     totals = { a: 0, b: 0 },
@@ -178,7 +178,7 @@ Deno.test("the fighter card reads each bout from that fighter's side: W, L, D or
   assertEquals(outcomeFor(bout(draw), 'A'), 'D');
   assertEquals(outcomeFor(bout(draw), 'B'), 'D');
   const nc = { decision_type: 'NC', winner: 'none', round: 3, time: null } as const;
-  assertEquals(outcomeFor(bout(nc), 'B'), 'NC');
+  assertEquals(outcomeFor(bout(nc), 'B'), 'ND');
   assertEquals(outcomeFor(bout(null), 'A'), ''); // not scored yet
   // My card, that fighter's total first; nothing when no round was scored.
   assertEquals(myCardFor(bout(ud, { a: 115, b: 111 }), 'A'), '115–111');

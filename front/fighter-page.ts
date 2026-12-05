@@ -79,7 +79,7 @@ export class FighterPage extends Component<State> {
         <div class="fc-record">
           <span class="fc-label">Record</span>
           <span class="fc-wld">${f.won}-${f.lost}-${f.draws}</span>
-          <span class="fc-kos">${kos}${f.nc > 0 ? `, ${f.nc} NC` : ''}</span>
+          <span class="fc-kos">${kos}${f.nc > 0 ? `, ${f.nc} ND` : ''}</span>
         </div>
       </header>
     `;
@@ -128,7 +128,7 @@ export class FighterPage extends Component<State> {
   }
 
   // One square per finalised fight, oldest first: filled a win, open a
-  // loss, grey a draw, dashed a no contest. Fights not final yet are left out.
+  // loss, grey a draw, dashed a no decision. Fights not final yet are left out.
   witnessed({ bouts, fighter, events }: Loaded) {
     const final = bouts.filter((b) => b.card.result && !b.card.is_draft);
     const marks = final.map((b) => outcomeFor(b, sideOf(b, fighter.id)));
@@ -137,12 +137,12 @@ export class FighterPage extends Component<State> {
       `${count('W')} won`,
       `${count('L')} lost`,
       count('D') ? `${count('D')} drawn` : '',
-      count('NC') ? `${count('NC')} no contest` : '',
+      count('ND') ? `${count('ND')} no decision` : '',
     ].filter(Boolean);
     const watched = bouts.length === 1 ? 'fight watched' : 'fights watched';
     const summary = final.length ? `${watched} · ${parts.join(', ')}` : watched;
     const first = bouts[0] ? events.get(bouts[0].event_id) : undefined;
-    const words: Record<string, string> = { W: 'win', L: 'loss', D: 'draw', NC: 'no contest' };
+    const words: Record<string, string> = { W: 'win', L: 'loss', D: 'draw', ND: 'no decision' };
     return html`
       <section class="fc-panel">
         <h2 class="fc-label">As witnessed</h2>

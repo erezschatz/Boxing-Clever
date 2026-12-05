@@ -76,6 +76,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [merge-asks-before-records-move](../tasks/merge-asks-before-records-move.md) — Merge asks before records move · done
 - [merge-keeps-the-newer-record](../tasks/merge-keeps-the-newer-record.md) — A merge keeps the record of the one who fought last · recorded, 3 boxes open
 - [nc-not-counted](../tasks/nc-not-counted.md) — A no contest is not counted on the record · recorded, 1 box open
+- [nc-shown-as-nd](../tasks/nc-shown-as-nd.md) — A no contest is shown as ND, No Decision · recorded, 1 box open
 - [questions-2026-11-03](../tasks/questions-2026-11-03.md) — Open questions, 2026-11-03 · done
 - [quiet-missed-weight](../tasks/quiet-missed-weight.md) — A missed weight is noted quietly · done
 - [restyle-dialogs](../tasks/restyle-dialogs.md) — The dialogs, restyled · done

@@ -223,7 +223,7 @@ export type RecordCounts = { won: number; lost: number; draws: number; nc: numbe
 // In the order the boxes are laid out: KOs beside the wins they are part
 // of, as v1's form had them (Erez, 2026-11-07).
 export const RECORD_KEYS = ['won', 'kos', 'lost', 'draws', 'nc'] as const;
-const RECORD_WORDS = { won: 'Won', lost: 'Lost', draws: 'Drawn', nc: 'NC', kos: 'KOs' };
+const RECORD_WORDS = { won: 'Won', lost: 'Lost', draws: 'Drawn', nc: 'ND', kos: 'KOs' };
 
 // The record as typed: five whole numbers, or which box is not one.
 export function readRecord(entry: FighterEntry): RecordCounts | { error: string } {

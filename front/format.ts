@@ -1,7 +1,7 @@
 // How the pages say things: a fighter's name and record, a date, a title, a
 // result. Pure functions, so the tests can state them. Where v1 had a way of
 // saying it (BOXING-CLEVER-V1.md), that way is kept.
-import { decisionLabel } from '../server/rules/decisions.ts';
+import { decisionLabel, decisionShown } from '../server/rules/decisions.ts';
 import { isUnderWay } from '../server/rules/scoring.ts';
 import { applyDelta, type FightRecord, recordChange } from '../server/rules/records.ts';
 import {
@@ -23,7 +23,7 @@ export function fighterName(f: Named): string {
 // W-L-D (N KOs), with the no-contests after when there are any (SPEC Front end).
 export function recordText(r: FightRecord): string {
   const kos = r.kos === 1 ? '1 KO' : `${r.kos} KOs`;
-  const nc = r.nc > 0 ? `, ${r.nc} NC` : '';
+  const nc = r.nc > 0 ? `, ${r.nc} ND` : '';
   return `${r.won}-${r.lost}-${r.draws} (${kos})${nc}`;
 }
 
@@ -144,7 +144,7 @@ export function howItEnded(bout: BoutView): string {
   const { result } = bout.card;
   if (!result) return '';
   const when = result.round ? ` ${result.round}${result.time ? ` (${result.time})` : ''}` : '';
-  return `${result.decision_type}${when}`;
+  return `${decisionShown(result.decision_type)}${when}`;
 }
 
 // A weight as the marquee says it, in the unit it was typed in (D36):
@@ -164,12 +164,12 @@ export function sideOf(bout: BoutView, fighterId: number): 'A' | 'B' {
   return bout.fighter_a_id === fighterId ? 'A' : 'B';
 }
 
-// W, L, D or NC for that side; '' while the bout has no result.
-export function outcomeFor(bout: BoutView, side: 'A' | 'B'): 'W' | 'L' | 'D' | 'NC' | '' {
+// W, L, D or ND (no decision) for that side; '' while the bout has no result.
+export function outcomeFor(bout: BoutView, side: 'A' | 'B'): 'W' | 'L' | 'D' | 'ND' | '' {
   const result = bout.card.result;
   if (!result) return '';
   if (result.winner === 'draw') return 'D';
-  if (result.winner === 'none') return 'NC';
+  if (result.winner === 'none') return 'ND';
   return result.winner === side ? 'W' : 'L';
 }
 

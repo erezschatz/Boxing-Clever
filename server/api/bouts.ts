@@ -26,6 +26,7 @@ import {
   reverseDelta,
 } from '../rules/records.ts';
 import { MAX_ROUNDS, validateCard } from '../rules/scoring.ts';
+import { decisionShown } from '../rules/decisions.ts';
 import { conflict, type GetDb, notFound, pathId, readBody } from './http.ts';
 
 const rowId = z.int().positive();
@@ -268,7 +269,7 @@ export function boutRoutes(db: GetDb): Hono {
         // Keep: the result stays counted with no bout behind it, so it is
         // stored as each fighter's adjustment, what it added to their record,
         // for the recompute to add back (D57).
-        const bout_description = `${a.name} vs ${b.name}, ${bout.decision_type}`;
+        const bout_description = `${a.name} vs ${b.name}, ${decisionShown(bout.decision_type!)}`;
         const bout_date = getEvent(db(), bout.event_id)!.date; // a bout's event is never missing
         insertAdjustment(db(), {
           fighter_id: a.id,

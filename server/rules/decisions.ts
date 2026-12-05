@@ -43,7 +43,9 @@ const DECISIONS: Record<DecisionType, Decision> = {
   TKO: { label: 'Technical Knockout', winner: 'side', ending: 'stoppage', ko: true },
   TD: { label: 'Technical Decision', winner: 'side', ending: 'cards', ko: false },
   DQ: { label: 'Disqualification', winner: 'side', ending: 'stoppage', ko: false },
-  NC: { label: 'No Contest', winner: 'none', ending: 'either', ko: false },
+  // Shown as ND, No Decision: Erez's word for it (task nc-shown-as-nd). The
+  // code stays NC on the wire and in the database.
+  NC: { label: 'No Decision', winner: 'none', ending: 'either', ko: false },
   MT: { label: 'Majority Draw', winner: 'draw', ending: 'distance', ko: false },
   T: { label: 'Technical Draw', winner: 'draw', ending: 'cards', ko: false },
   D: { label: 'Draw', winner: 'draw', ending: 'distance', ko: false },
@@ -57,6 +59,12 @@ export function isDecisionType(code: string): code is DecisionType {
 
 export function decisionLabel(code: DecisionType): string {
   return DECISIONS[code].label;
+}
+
+// The code as the pages show it: the code itself, but ND for NC (task
+// nc-shown-as-nd).
+export function decisionShown(code: DecisionType): string {
+  return code === 'NC' ? 'ND' : code;
 }
 
 export function winnerKind(code: DecisionType): WinnerKind {

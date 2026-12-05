@@ -186,7 +186,9 @@ Deno.test('D57: keep stores what the result added to each record, with the fight
     assertEquals(res.status, 200, outcome.decision_type);
     const none = { won: 0, lost: 0, draws: 0, nc: 0, kos: 0 };
     const fight = {
-      bout_description: `Oleksandr Usyk vs Tyson Fury, ${outcome.decision_type}`,
+      bout_description: `Oleksandr Usyk vs Tyson Fury, ${
+        outcome.decision_type === 'NC' ? 'ND' : outcome.decision_type
+      }`,
       bout_date: '2024-05-18',
     };
     deepStrictEqual(

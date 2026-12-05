@@ -34,7 +34,7 @@ import { fighterName, recordText } from './format.ts';
 import type { WeightUnit } from '../server/rules/weight.ts';
 
 const UNITS: WeightUnit[] = ['lbs', 'kg', 'st'];
-const RECORD_LABELS = { won: 'Won', lost: 'Lost', draws: 'Drawn', nc: 'NC', kos: 'KOs' };
+const RECORD_LABELS = { won: 'Won', lost: 'Lost', draws: 'Drawn', nc: 'ND', kos: 'KOs' };
 
 type State = DialogState & {
   fields: FighterEntry;

@@ -7,6 +7,7 @@
 //
 // Pure: imports nothing outside server/rules/.
 import {
+  decisionShown,
   type DecisionType,
   ending,
   isDecisionType,
@@ -124,7 +125,10 @@ export function validateCard(card: Card): CardProblem[] {
   const kind = code && ending(code);
   if (!end && (kind === 'distance' || kind === 'either') && scored) {
     if (last !== card.scheduled_rounds) {
-      problem('distance', `a ${code} goes the distance: score all ${card.scheduled_rounds} rounds`);
+      problem(
+        'distance',
+        `a ${decisionShown(code!)} goes the distance: score all ${card.scheduled_rounds} rounds`,
+      );
     }
   }
 
@@ -203,7 +207,7 @@ function checkResult(
   }
   const code = result.decision_type;
   if (!winnerFits(code, result.winner)) {
-    problem('winner', `a ${code} cannot have winner "${result.winner}"`);
+    problem('winner', `a ${decisionShown(code)} cannot have winner "${result.winner}"`);
   }
   const kind = ending(code);
   if (result.round === null) {

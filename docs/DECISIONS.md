@@ -2321,3 +2321,24 @@ the old `NC`'s one off: one fighter, which a correction on his page does.
 Supersedes: D199
 
 Source: [tasks/nc-not-counted.md](../tasks/nc-not-counted.md)
+
+## D205 · 2026-12-05 · NC is shown as ND, No Decision; the code stays NC
+
+**Decision** — The result with no winner is shown as `ND`, "No Decision",
+everywhere the pages, the forms and the card's messages name it: the
+decision list, the result, the record's figure and boxes, the fighter
+card's marks and summary, and a kept result's description. One function
+(`decisionShown` in `server/rules/decisions.ts`) turns the code into what
+is shown. The code stays `NC` on the wire, in the database and in the
+imports; this does not reopen D199, which kept one code for the result
+nobody won.
+**Rejected** — Renaming the code to `ND`: a migration of the bouts' CHECK
+and rows, the API's enum and both imports' tables, for what is a word on the
+page. Keeping both NC and ND as results of their own: rejected by D199.
+Changing kept results already stored ("…, NC"): their text was written when
+the bout was deleted, and is left as it was.
+**Why** — Erez: "it should be ND, No Decision". What the user sees is a
+label; the code is the contract (SPEC Scoring §5: "the wire carries the
+code, never a display label").
+
+Source: [tasks/nc-shown-as-nd.md](../tasks/nc-shown-as-nd.md)

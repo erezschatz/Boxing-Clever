@@ -15,6 +15,7 @@ import {
 import {
   DECISION_TYPES,
   decisionLabel,
+  decisionShown,
   type DecisionType,
   ending,
   type Winner,
@@ -132,7 +133,9 @@ export class DecisionForm extends DialogForm<State, BoutView> {
             });
           }}>
             ${DECISION_TYPES.map((c) =>
-              html`<option value=${c} ?selected=${c === s.code}>${c} · ${decisionLabel(c)}</option>`
+              html`<option value=${c} ?selected=${c === s.code}>${decisionShown(c)} · ${
+                decisionLabel(c)
+              }</option>`
             )}
           </select>
         </label>
