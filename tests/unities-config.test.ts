@@ -15,6 +15,7 @@ type Config = {
   required: string[];
   releaseFiles: string;
   run: string;
+  designReader?: boolean;
 };
 const config: Config = JSON.parse(await read('.claude/hooks/unities.json'));
 
@@ -27,6 +28,18 @@ function rolesOf(path: string): string[] {
 
 Deno.test('the staging is strict: the commit is the scene (D12)', () => {
   assertEquals(config.scene, 'commit');
+});
+
+// No script reads `designReader`; it is the runbook's memory of Erez's answer (D206),
+// and what that answer changes is the instruction every session reads. This pins both
+// to yes: a later no is a new decision, and this test is rewritten with it.
+Deno.test('a design reader reads each source commit, and CLAUDE.md says so', async () => {
+  assertEquals(config.designReader, true);
+  const claude = (await read('CLAUDE.md')).replace(/\s+/g, ' ');
+  ok(
+    claude.includes("to a design reader where your agent has one"),
+    'CLAUDE.md gives the staged diff and the task\'s ## Context to a design reader',
+  );
 });
 
 Deno.test('the chamber, the browser code and the tools are source', () => {

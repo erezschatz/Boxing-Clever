@@ -2110,3 +2110,163 @@ test("a role held to a task change is held to a record; a role held to less is n
   r.commit("notes");
   assert.equal(run(r.dir, ["--pr", "main"]).status, 0);
 });
+
+// ---- started in a subfolder of the repository ----
+
+// The folder SOURCE is in. Git names a scene's files from the root, so the gate and the
+// compilers must read and write there wherever they are started.
+const SUB = dirname(SOURCE);
+const answer = result => [result.status, result.stdout, result.stderr];
+// Runs the gate at the root and in the subfolder, and returns the answer both gave.
+const fromBoth = (dir, args, options) => {
+  const atRoot = run(dir, args, options);
+  assert.deepEqual(answer(run(join(dir, SUB), args, options)), answer(atRoot), `${args.join(" ")} from ${SUB}/`);
+  return atRoot;
+};
+
+test("the gate answers from a subfolder as from the root, in every mode: incomplete, complete, and with no configuration", () => {
+  let r = repo();
+  r.git("checkout -q -b feature");
+  r.write(SOURCE, "changed\n");
+  r.commit("wip");
+  const refused = fromBoth(r.dir, ["--pr", "main"]);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /no \w+ change/);
+  complete(r.write);
+  r.commit("record");
+  assert.equal(fromBoth(r.dir, ["--pr", "main"]).status, 0);
+
+  r = repo();
+  r.write(SOURCE, "wip\n");
+  r.git("add -A");
+  for (const mode of ["--staged", "--branch"]) {
+    const result = fromBoth(r.dir, [mode], { scene: "commit" });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /no \w+ change/);
+  }
+  complete(r.write);
+  r.compile();
+  r.git("add -A");
+  for (const mode of ["--staged", "--branch"]) assert.equal(fromBoth(r.dir, [mode], { scene: "commit" }).status, 0);
+
+  r.git(`rm -q -f ${CONFIG}`);
+  for (const args of [["--staged"], ["--branch"], ["--pr", "main"]]) {
+    const result = fromBoth(r.dir, args, { scene: "commit" });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /unities\.json is missing/);
+  }
+});
+
+test("a hook whose cwd is a subfolder is answered as one whose cwd is the root", () => {
+  const { dir, write, git, compile } = repo();
+  write(SOURCE, "wip\n");
+  git("add -A");
+  const pre = (cwd) => JSON.stringify({ hook_event_name: "PreToolUse", cwd, tool_input: { command: "git commit -m x" } });
+  const stop = (cwd, active) => JSON.stringify({ hook_event_name: "Stop", cwd, stop_hook_active: active });
+  const sub = join(dir, SUB);
+  const commit = run(dir, ["--staged"], { scene: "commit", stdin: pre(sub) });
+  assert.equal(commit.status, 2);
+  assert.match(commit.stderr, /no \w+ change/);
+  assert.deepEqual(answer(commit), answer(run(dir, ["--staged"], { scene: "commit", stdin: pre(dir) })));
+  for (const active of [false, true]) {
+    const end = run(dir, ["--branch"], { scene: "commit", stdin: stop(sub, active) });
+    assert.match(end.stdout, /no \w+ change/);
+    assert.deepEqual(answer(end), answer(run(dir, ["--branch"], { scene: "commit", stdin: stop(dir, active) })));
+  }
+  complete(write);
+  compile();
+  git("add -A");
+  assert.equal(run(dir, ["--staged"], { scene: "commit", stdin: pre(sub) }).status, 0);
+  assert.equal(run(dir, ["--branch"], { scene: "commit", stdin: stop(sub, false) }).stdout, "");
+});
+
+test("started in a subfolder, the gate reads a scene's files from the root: an outcome box in a task file is caught", () => {
+  const { dir, write, compile } = repo();
+  write(TASK, "# t\n\n## Context\n\n**Acceptance**\n\n- [ ] the user is happy with it\n");
+  compile();
+  const result = fromBoth(dir, ["--branch"], { scene: "commit" });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /acceptance box in tasks\/1-t\.md names an outcome, not a check/);
+});
+
+test("started in a subfolder, the gate still runs the compiled-record check", () => {
+  const { dir, git, write, compile } = repo();
+  write(SOURCE, "changed\n");
+  complete(write);
+  write(TASK, taskWith(decision("2026-11-11", "One file per unit")));
+  git("add -A");
+  const stale = fromBoth(dir, ["--staged"], { scene: "commit" });
+  assert.equal(stale.status, 2);
+  assert.match(stale.stderr, /compiled record is out of date/);
+  compile();
+  git("add -A");
+  assert.equal(fromBoth(dir, ["--staged"], { scene: "commit" }).status, 0);
+});
+
+test("the compilers, started in a subfolder, read and write the root's tasks/, docs/ and CHANGELOG.md", () => {
+  const { dir, write, commit, read } = repo();
+  const sub = join(dir, SUB);
+  write(SOURCE, "changed\n");
+  write(TASK, taskWith(decision("2026-11-11", "One file per unit")));
+  execSync("node ../scripts/compile-record.mjs", { cwd: sub, stdio: "ignore" });
+  assert.match(read(DECISIONS), /## D1 · 2026-11-11 · One file per unit/);
+  assert.match(read(PLAN), /\[1-t\]\(\.\.\/tasks\/1-t\.md\)/);
+  assert.equal(spawnSync("node", ["../scripts/compile-record.mjs", "--check"], { cwd: sub }).status, 0);
+  commit("feature");
+  execSync("node ../scripts/compile-changelog.mjs 1.0.0 --since v0", { cwd: sub, stdio: "ignore" });
+  assert.match(read(SHARED), /## 1\.0\.0 — [\s\S]*### t\n\ndone\n/);
+  for (const stray of ["docs", "tasks", SHARED]) assert.equal(existsSync(join(sub, stray)), false, `${SUB}/${stray}`);
+});
+
+test("outside any git repository the gate says so, and does not call the configuration missing", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-unit-no-repo-"));
+  for (const args of [["--staged"], ["--branch"], ["--pr", "main"]]) {
+    const result = run(dir, args, { scene: "commit" });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /is not inside a git repository's work tree/);
+    assert.doesNotMatch(result.stderr, /is missing/);
+  }
+  const stop = JSON.stringify({ hook_event_name: "Stop", cwd: dir, stop_hook_active: true });
+  const second = run(dir, ["--branch"], { scene: "commit", stdin: stop });
+  assert.equal(second.status, 0);
+  assert.match(JSON.parse(second.stdout).systemMessage, /is not inside a git repository's work tree/);
+});
+test("the record compiler stays in a root that has no .git of its own, though a folder above has one", () => {
+  // A work tree whose git directory is elsewhere (GIT_DIR) holds no `.git`. Here it sits
+  // inside another repository, whose `.git` the compiler must not climb to.
+  const outer = repo();
+  const proj = join(outer.dir, "proj");
+  const inProj = (file, text) => outer.write(join("proj", file), text);
+  inProj(CONFIG, JSON.stringify(FIXTURE, null, 2) + "\n");
+  inProj("scripts/compile-record.mjs", readFileSync(recordCompiler, "utf8"));
+  inProj(SOURCE, "base\n");
+  inProj(TASK, taskWith(decision("2026-11-11", "One file per unit")));
+  const compileIn = folder => spawnSync("node", [join(proj, "scripts/compile-record.mjs")], { cwd: folder, encoding: "utf8" });
+  assert.equal(compileIn(proj).status, 0);
+  assert.match(readFileSync(join(proj, DECISIONS), "utf8"), /One file per unit/);
+  assert.doesNotMatch(outer.read(DECISIONS), /One file per unit/);
+  // From a subfolder of it, the configuration marks the root.
+  inProj(TASK, taskWith(decision("2026-11-11", "One file per unit"), decision("2026-11-12", "A second one")));
+  assert.equal(compileIn(join(proj, SUB)).status, 0);
+  assert.match(readFileSync(join(proj, DECISIONS), "utf8"), /A second one/);
+  assert.equal(existsSync(join(proj, SUB, "docs")), false);
+
+  // The gate, in that work tree, checks its record and not the outer repository's.
+  const env = { ...process.env, UNITIES_SCENE: "commit", GIT_DIR: join(outer.dir, "proj.git"), GIT_WORK_TREE: proj };
+  const git = args => spawnSync("git", args, { cwd: proj, env, encoding: "utf8" });
+  assert.equal(git(["init", "-q"]).status, 0);
+  assert.equal(git(["rev-parse", "--show-toplevel"]).stdout.trim().endsWith("proj"), true);
+  inProj(TASK, taskWith(decision("2026-11-11", "One file per unit"), decision("2026-11-12", "A second one"), decision("2026-11-13", "A third, not compiled")));
+  git(["add", "-A"]);
+  const stale = spawnSync("node", [hook, "--staged"], { cwd: proj, env, input: "", encoding: "utf8" });
+  assert.equal(stale.status, 2);
+  assert.match(stale.stderr, /compiled record is out of date/);
+});
+
+test("the record compiler, where no folder above holds .git or the configuration, works in the folder it was started in", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-unit-no-root-"));
+  mkdirSync(join(dir, "tasks"));
+  writeFileSync(join(dir, TASK), taskWith(decision("2026-11-11", "One file per unit")));
+  assert.equal(spawnSync("node", [recordCompiler], { cwd: dir }).status, 0);
+  assert.match(readFileSync(join(dir, DECISIONS), "utf8"), /One file per unit/);
+});

@@ -57,8 +57,13 @@ task done. Before committing, give the staged diff and the task file to a reader
 not write it (a read-only subagent, never the agent that did the work) to carry out
 `docs/reviewer.md`; what it finds goes into the task file, and the section's last line
 names that reader (`Reviewed by: …`). The gate refuses a record without that line; it
-cannot tell whether the reading took place, so that part is yours. Then `deno task record`
-and commit. Do not commit half of a scene; if it is abandoned, revert it.
+cannot tell whether the reading took place, so that part is yours. Where the commit
+changes source, also give the staged diff and the task's `## Context` alone (not the
+record, the decisions or the review) to a design reader, `unities:design-reader` in Claude
+Code, beside the first reader. Each finding it marks as this change's is answered before
+the commit: fixed and written in as a review item, or left with a decision that says why,
+new or already in the task file. A finding already there in `HEAD` is shown to Erez and
+goes no further. Then `deno task record` and commit. Do not commit half of a scene; if it is abandoned, revert it.
 
 ## A review round
 
@@ -85,6 +90,7 @@ same commit. Then deploy per `docs/SETUP.md`.
 - [ ] test under `tests/` · doc line · task file, all in this commit
 - [ ] a rejected alternative → `## Decisions` entry in the task file
 - [ ] `## What was done` ends with `Reviewed by: …`
+- [ ] source changed → the design reader read it too, each of its findings answered
 - [ ] `deno task record` run; `docs/DECISIONS.md` and `docs/PLAN.md` in the commit
 - [ ] SPEC edited if behaviour or architecture changed
 - [ ] `deno task test` and `deno task check` run, not assumed

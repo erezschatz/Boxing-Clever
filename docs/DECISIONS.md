@@ -2342,3 +2342,13 @@ label; the code is the contract (SPEC Scoring §5: "the wire carries the
 code, never a display label").
 
 Source: [tasks/nc-shown-as-nd.md](../tasks/nc-shown-as-nd.md)
+
+## D206 · 2026-12-07 · A design reader reads each commit that changes source, beside the cold reader
+
+**Decision** — Under the strict staging (D12), every commit that changes source is also read by a design reader (runbook 4.6, Appendix G): `unities:design-reader` in Claude Code, given the staged diff and the task's `## Context` and nothing else of the task file. Each finding it marks as this change's is answered before the commit, by the change (written in as a review item) or by a decision, new or already in the task file, that says why it is left. A finding already in `HEAD` is shown to Erez and goes no further. `.claude/hooks/unities.json` holds `"designReader": true`; `CLAUDE.md` and `docs/working-on-a-task.md` carry the step. A test in `tests/unities-config.test.ts` pins both the configuration and `CLAUDE.md` to yes; a later no is a new decision that rewrites the test. It checks the text of `CLAUDE.md`, because that text is the instruction itself here; no program reads the value.
+
+**Rejected** — No design reader, which was the runbook's default for no view: the cold reader alone, who reads the developer's account and so tends to agree with it. Running the design reader only at release or by hand: in strict, a commit is the scene and the reading belongs to it.
+
+**Why** — Erez chose it on 2026-12-07, when he approved the 0.8.0 upgrade, after he was told the cost: a second reading before each source commit, and findings that a decision already settled, answered by pointing to it. The gate asks for no trace of this reader, so the discipline rests on the instruction and on the `Reviewed by:` line, which may name both readers.
+
+Source: [tasks/00-skeleton.md](../tasks/00-skeleton.md)

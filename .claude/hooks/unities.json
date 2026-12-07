@@ -11,5 +11,6 @@
   "required": ["test", "doc", "task"],
   "base": "origin/main",
   "releaseFiles": "^(CHANGELOG\\.md|deno\\.json)$",
-  "run": "deno run --allow-run=git --allow-read --allow-env"
+  "run": "deno run --allow-run=git --allow-read --allow-env",
+  "designReader": true
 }
