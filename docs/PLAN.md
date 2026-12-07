@@ -58,6 +58,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [brand-icons](../tasks/brand-icons.md) — The grid mark as the app's icon · done
 - [class-limits-in-dropdown](../tasks/class-limits-in-dropdown.md) — The class dropdown shows each limit · done
 - [contracted-weight-and-missed-weight](../tasks/contracted-weight-and-missed-weight.md) — Contracted weight and missed weight · recorded, 1 box open
+- [db-busy-timeout](../tasks/db-busy-timeout.md) — Two writers on one database file wait for each other · done
 - [delete-finalised-bout](../tasks/delete-finalised-bout.md) — Deleting a finalised bout · done
 - [fighter-card](../tasks/fighter-card.md) — The fighter card · done
 - [fighter-name-and-winner-up-front](../tasks/fighter-name-and-winner-up-front.md) — A chosen fighter's name stays editable; the winner is up front · recorded, 1 box open

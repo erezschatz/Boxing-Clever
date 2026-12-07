@@ -102,9 +102,12 @@ browser (lit-html, fetch)  ──►  /api/*  Hono routes (server/api/)
   each exporting plain functions that take a `Database` and parameters;
   `connection.ts` opens the file with foreign keys on. Updates take the
   whole row (the API merges a PATCH first), so no SQL is assembled. Transactions are explicit:
-  `transaction(db, work)` in `connection.ts` wraps BEGIN/COMMIT/ROLLBACK, and the API
+  `transaction(db, work)` in `connection.ts` wraps BEGIN IMMEDIATE/COMMIT/ROLLBACK, and the API
   handler that needs several tables to move together (merge, the guarded delete, a bout
-  with its titles) calls it around the db functions.
+  with its titles) calls it around the db functions. More than one process writes the
+  file (the chamber, the daily TBRB run, the scripts), so `openDatabase` sets a busy
+  timeout of five seconds: a write that finds another mid-write waits for it, and fails
+  with "database is locked" only after that ([db-busy-timeout](../tasks/db-busy-timeout.md)).
 - `server/api/` is one file per resource (`fighters.ts`, `events.ts`, `bouts.ts`,
   `titles.ts`, `weight-classes.ts`), each with its zod schema and its routes;
   `http.ts` holds what they share and `app.ts` mounts them. `mod.ts` opens the

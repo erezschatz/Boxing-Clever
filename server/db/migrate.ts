@@ -27,7 +27,9 @@ export function migrate(db: Database, migrations: Migration[] = readMigrations()
     const rebuild = sql.startsWith(REBUILDS);
     if (rebuild) db.exec('PRAGMA foreign_keys = OFF');
     try {
-      db.exec('BEGIN');
+      // IMMEDIATE, as in connection.ts's `transaction`: another process may be
+      // writing the file, and this waits for it under the busy timeout.
+      db.exec('BEGIN IMMEDIATE');
       try {
         db.exec(sql);
         if (rebuild) {

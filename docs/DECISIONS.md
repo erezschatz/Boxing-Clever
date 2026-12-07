@@ -2416,3 +2416,11 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — Linked, the unit in use is the repo's; the drop-in is the server's own and no pull touches it; the reload is the one thing that makes systemd read a changed unit, and the deploy already speaks to the user manager.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D215 · 2026-12-07 · A five-second busy timeout, and transactions that take the write lock at BEGIN
+
+**Decision** — `openDatabase` sets `PRAGMA busy_timeout = 5000` (`BUSY_TIMEOUT_MS`), and `transaction`, `rehearse` and each migration begin with `BEGIN IMMEDIATE`.
+**Rejected** — The timeout alone: a plain `BEGIN` takes the write lock at the first write, and SQLite answers a transaction that has read and then finds another process writing with "database is locked" at once, without waiting, since waiting there could deadlock. WAL mode, which lets readers and a writer run together but keeps a `-wal` file beside the database, so copying `boxing.db` alone (SETUP, "The database on the server") would no longer be the whole of it. Retrying in the callers.
+**Why** — Every write here is short, a save or a day's lists, so five seconds is far longer than one waits for the other, and short enough that a stuck writer shows as an error rather than a hung request. Taking the lock at BEGIN makes the wait cover every transaction, whatever it reads first.
+
+Source: [tasks/db-busy-timeout.md](../tasks/db-busy-timeout.md)
