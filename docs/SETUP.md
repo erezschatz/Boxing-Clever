@@ -98,8 +98,37 @@ and delete the copy in `~/Library/LaunchAgents`. By hand at any time:
 list stored; `-- --url <page>`).
 
 At deploy (task 14) the job moves to a systemd user timer on the Atrium
-machine running `deno task tbrb-daily` once a day; `loginctl enable-linger`
-is already set for Atrium. Logs to the journal.
+machine: `scripts/tbrb-daily.timer` starts `scripts/tbrb-daily.service` at
+12:00 server time. Being `Persistent`, a run missed while the server was down
+starts as the user manager comes up at boot, which may be before the network
+is; a run that fails is tried again 5 minutes later, three times at most, and
+then waits for the next day's 12:00 (a page the parser refuses fails the same
+way, so it too is tried four times). The service runs `deno task tbrb-daily` in
+`~/dev/Boxing-Clever-gh`, so the run's permissions are the task's in `deno.json`.
+`loginctl enable-linger` is already set for Atrium, so the timer runs with
+nobody logged in.
+
+The units are linked from the checkout, not copied, so a pull changes the units
+in use and `scripts/deploy.sh`'s `daemon-reload` picks the change up. Their
+`ExecStart` names `/usr/bin/deno`; if `which deno` on the server says otherwise,
+override it in a drop-in, which a pull does not touch, never in the repo's file:
+`systemctl --user edit tbrb-daily.service`, and in it
+
+    [Service]
+    ExecStart=
+    ExecStart=/path/to/deno task tbrb-daily
+
+Install it on the server once the database has been copied up ("The database
+on the server"), and in the same sitting take the laptop's job down (above), so
+only one machine stores lists:
+
+    systemctl --user link ~/dev/Boxing-Clever-gh/scripts/tbrb-daily.service ~/dev/Boxing-Clever-gh/scripts/tbrb-daily.timer
+    systemctl --user enable --now tbrb-daily.timer
+
+`systemctl --user list-timers tbrb-daily.timer` shows the next run;
+`systemctl --user start tbrb-daily.service` runs it now (after four failed
+starts within the hour, `systemctl --user reset-failed tbrb-daily.service`
+first); its output is in `journalctl --user -u tbrb-daily`.
 
 ## Deployment
 
@@ -109,8 +138,9 @@ On the Atrium server, in this repo's checkout there:
 
 It runs, in order: `git pull --ff-only`, `deno task migrate`, `deno task build`
 (writes `front/dist/app.js`; Atrium's process serves it without `BOXING_DEV`),
-and `systemctl --user restart atrium` (Atrium's user service, see its
-`CLAUDE.md`). Five seconds after the restart it asks systemd whether Atrium is
+`systemctl --user daemon-reload` (the TBRB timer's units are linked from the
+checkout, "TBRB daily scrape"), and `systemctl --user restart atrium` (Atrium's
+user service, see its `CLAUDE.md`). Five seconds after the restart it asks systemd whether Atrium is
 still running, since Atrium imports the chamber as it starts and an import it
 cannot resolve ends it; if not, the deploy fails and says to read
 `journalctl --user -u atrium`. It ends with `== deployed` only when every step

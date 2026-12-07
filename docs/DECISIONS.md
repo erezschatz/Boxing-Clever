@@ -2384,3 +2384,35 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — `restart` returns once Atrium has started, and Atrium imports the chamber as it starts, so a pulled import it cannot resolve ends it a moment later; asking systemd after a pause catches that with nothing to configure.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D211 · 2026-12-07 · The server's daily run is a user service and timer that run `deno task tbrb-daily`
+
+**Decision** — `scripts/tbrb-daily.service` (oneshot, in `%h/dev/Boxing-Clever-gh`, `ExecStart=/usr/bin/deno task tbrb-daily`) and `scripts/tbrb-daily.timer` (`OnCalendar=*-*-* 12:00:00`, `Persistent=true`), user units as Atrium's own service is. No ordering against a network target; a failed run is tried again instead (the next decision).
+**Rejected** — A system unit under `/etc/systemd/system` with `User=`, which needs root to change and is not how Atrium runs; `ExecStart` as `deno run` with the flags written out, which would state the run's permissions a second time beside `deno.json`; `/usr/bin/env deno`, which depends on the user manager's PATH; `After=network-online.target`, which a user manager cannot order against.
+**Why** — It mirrors the laptop's job: 12:00, and a missed run made up when the machine is back.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D212 · 2026-12-07 · The units are tested by reading them
+
+**Decision** — `tests/tbrb/timer.test.ts` reads the two unit files as INI and states what they must mean: when the timer fires, that it catches up, that it is enabled into `timers.target`, and that the service runs, once, the `tbrb-daily` task `deno.json` defines, with an absolute `deno`.
+**Rejected** — `systemd-analyze verify`, which is on neither the Mac nor the cloud workspace; no test, as for the launchd plist.
+**Why** — The units are what the server runs; what can go wrong in them here is a changed time, a lost `Persistent`, or a service pointing at a task that is gone.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D213 · 2026-12-07 · A failed daily run on the server is tried again, three times at most
+
+**Decision** — The service has `Restart=on-failure`, `RestartSec=5min`, `StartLimitBurst=4` within `StartLimitIntervalSec=1h`: a run that fails is started again 5 minutes later, up to three more times, then waits for the next 12:00. A page the parser refuses is retried the same way.
+**Rejected** — No retry (the first version, found by both readers): the catch-up a `Persistent` timer starts at boot comes as the user manager does, often before the network, and fails at once, so the missed day was lost after all, as was any 12:00 run caught by a short outage; a retry loop inside `tbrb-daily.ts`; retrying without a limit; telling a network failure from a page the parser refuses, which would mean new exit codes for the script.
+**Why** — The board shows only its current list, so a day not stored may be a list lost (the 2026-11-28 decision on launchd). Four tries over a quarter of an hour cover a boot or a short outage; a page the parser refuses fails four times quickly and harmlessly, and the limit's hour has passed by the next day's run.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D214 · 2026-12-07 · The units are linked from the checkout, and the deploy reloads them
+
+**Decision** — SETUP installs the units with `systemctl --user link` from `~/dev/Boxing-Clever-gh/scripts/`, a different `deno` path goes in a drop-in (`systemctl --user edit`), and `scripts/deploy.sh` (task 14) runs `systemctl --user daemon-reload` before it restarts Atrium; `tests/deploy.test.ts` expects the reload.
+**Rejected** — Copying the units into `~/.config/systemd/user/` and editing the copy (the first version, found by the design reader): copying again after a pull undid the edit, and a pull that changed a unit left the installed one behind; a separate install step in the deploy for the units.
+**Why** — Linked, the unit in use is the repo's; the drop-in is the server's own and no pull touches it; the reload is the one thing that makes systemd read a changed unit, and the deploy already speaks to the user manager.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)

@@ -1,5 +1,6 @@
 // The deploy script (scripts/deploy.sh, task 14): on the Atrium server it
-// pulls, migrates, builds and restarts Atrium, in that order, stops at the
+// pulls, migrates, builds, reloads systemd's units (the TBRB timer's are
+// linked from the checkout) and restarts Atrium, in that order, stops at the
 // first step that fails, so Atrium is never restarted after a failure, and
 // says it deployed only if Atrium is still running after the restart.
 // The test may not write, so tests/helpers/deploy-sandbox.sh makes a
@@ -33,6 +34,7 @@ async function deploy(
 
 const migrate = 'deno task migrate (in SERVER)';
 const build = 'deno task build (in SERVER)';
+const reload = 'systemctl --user daemon-reload';
 const restart = 'systemctl --user restart atrium';
 const running = 'systemctl --user is-active --quiet atrium';
 
@@ -40,7 +42,7 @@ Deno.test('a deploy pulls origin, then migrates, builds and restarts Atrium, in 
   const run = await deploy('none');
   assertEquals(run.ok, true);
   assertEquals(run.atOrigin, true);
-  deepStrictEqual(run.calls, [migrate, build, restart, running]);
+  deepStrictEqual(run.calls, [migrate, build, reload, restart, running]);
   deepStrictEqual(run.said, ['deployed']);
 });
 
@@ -66,13 +68,13 @@ Deno.test('a build that fails stops the deploy before the restart', async () => 
 Deno.test('a restart that fails makes the deploy fail', async () => {
   const run = await deploy('restart');
   assertEquals(run.ok, false);
-  deepStrictEqual(run.calls, [migrate, build, restart]);
+  deepStrictEqual(run.calls, [migrate, build, reload, restart]);
   deepStrictEqual(run.said, []);
 });
 
 Deno.test('Atrium not running after the restart fails the deploy, and it says so', async () => {
   const run = await deploy('down');
   assertEquals(run.ok, false);
-  deepStrictEqual(run.calls, [migrate, build, restart, running]);
+  deepStrictEqual(run.calls, [migrate, build, reload, restart, running]);
   deepStrictEqual(run.said, ['not running']);
 });

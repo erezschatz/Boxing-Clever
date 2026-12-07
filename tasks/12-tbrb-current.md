@@ -107,6 +107,30 @@ mine to link once.
 **Rejected** — Scoring a fight dated on or after 2026-11-28 now, out of order, to see a rank from the one stored list.
 **Why** — The only stored list is dated 2026-11-28, and a bout's rank is the last list on or before its date (D25, D58), so no bout yet has one: the database holds no bout with a rank and none dated on or after that day. Erez scores in order and is at May 2026; the first ranks he will see on a scorecard come from step 13's lists.
 
+### 2026-12-07 · The server's daily run is a user service and timer that run `deno task tbrb-daily`
+
+**Decision** — `scripts/tbrb-daily.service` (oneshot, in `%h/dev/Boxing-Clever-gh`, `ExecStart=/usr/bin/deno task tbrb-daily`) and `scripts/tbrb-daily.timer` (`OnCalendar=*-*-* 12:00:00`, `Persistent=true`), user units as Atrium's own service is. No ordering against a network target; a failed run is tried again instead (the next decision).
+**Rejected** — A system unit under `/etc/systemd/system` with `User=`, which needs root to change and is not how Atrium runs; `ExecStart` as `deno run` with the flags written out, which would state the run's permissions a second time beside `deno.json`; `/usr/bin/env deno`, which depends on the user manager's PATH; `After=network-online.target`, which a user manager cannot order against.
+**Why** — It mirrors the laptop's job: 12:00, and a missed run made up when the machine is back.
+
+### 2026-12-07 · A failed daily run on the server is tried again, three times at most
+
+**Decision** — The service has `Restart=on-failure`, `RestartSec=5min`, `StartLimitBurst=4` within `StartLimitIntervalSec=1h`: a run that fails is started again 5 minutes later, up to three more times, then waits for the next 12:00. A page the parser refuses is retried the same way.
+**Rejected** — No retry (the first version, found by both readers): the catch-up a `Persistent` timer starts at boot comes as the user manager does, often before the network, and fails at once, so the missed day was lost after all, as was any 12:00 run caught by a short outage; a retry loop inside `tbrb-daily.ts`; retrying without a limit; telling a network failure from a page the parser refuses, which would mean new exit codes for the script.
+**Why** — The board shows only its current list, so a day not stored may be a list lost (the 2026-11-28 decision on launchd). Four tries over a quarter of an hour cover a boot or a short outage; a page the parser refuses fails four times quickly and harmlessly, and the limit's hour has passed by the next day's run.
+
+### 2026-12-07 · The units are linked from the checkout, and the deploy reloads them
+
+**Decision** — SETUP installs the units with `systemctl --user link` from `~/dev/Boxing-Clever-gh/scripts/`, a different `deno` path goes in a drop-in (`systemctl --user edit`), and `scripts/deploy.sh` (task 14) runs `systemctl --user daemon-reload` before it restarts Atrium; `tests/deploy.test.ts` expects the reload.
+**Rejected** — Copying the units into `~/.config/systemd/user/` and editing the copy (the first version, found by the design reader): copying again after a pull undid the edit, and a pull that changed a unit left the installed one behind; a separate install step in the deploy for the units.
+**Why** — Linked, the unit in use is the repo's; the drop-in is the server's own and no pull touches it; the reload is the one thing that makes systemd read a changed unit, and the deploy already speaks to the user manager.
+
+### 2026-12-07 · The units are tested by reading them
+
+**Decision** — `tests/tbrb/timer.test.ts` reads the two unit files as INI and states what they must mean: when the timer fires, that it catches up, that it is enabled into `timers.target`, and that the service runs, once, the `tbrb-daily` task `deno.json` defines, with an absolute `deno`.
+**Rejected** — `systemd-analyze verify`, which is on neither the Mac nor the cloud workspace; no test, as for the launchd plist.
+**Why** — The units are what the server runs; what can go wrong in them here is a changed time, a lost `Persistent`, or a service pointing at a task that is gone.
+
 ## Review · 2026-11-28
 
 Read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. Its findings, as it gave them; a box is ticked where the fix holds (`tests/tbrb/parse.test.ts`).
@@ -369,3 +393,40 @@ Built: the region is always in the page, shown only when it has words, and empti
 The review's items were fixed in this commit before it was made; the fixes were checked by the tests named and on their code paths, not read again by a second reader.
 
 Reviewed by: read-only Explore subagent, a cold read per `docs/reviewer.md` of the staged diff, 2026-11-28; its findings are the review above
+
+## Review · 2026-12-07
+
+By the design reader and the cold reader, on the staged diff of the timer before its first commit. A third finding of the design reader's, that `openDatabase` sets no busy timeout so the daily run and the chamber can meet "database is locked", is already in HEAD (it was the same on the laptop) and is shown to Erez, not answered here.
+
+### The installed units are hand-edited copies that the next copy overwrites
+
+**Found** — SETUP had the units copied into `~/.config/systemd/user/` and the copy's `ExecStart` edited where `deno` is elsewhere; copying again after a pull, as it also said, put `/usr/bin/deno` back, and nothing reloaded a changed unit.
+
+**Done when**
+
+- [x] The server's `deno` is not at `/usr/bin/deno`, and a pull changes the service → the unit in use still runs the server's `deno` with the repo's current lines, with no edit by hand again (the unit is linked from the checkout; the path is a drop-in)
+- [x] A pull changes the timer → after the deploy, the timer in use is the repo's (linked, and `deploy.sh` reloads before restarting Atrium)
+- [x] The server's `deno` is at `/usr/bin/deno` → install and run work as before
+
+**Not asked** — No templating or generation step for the units, no change to Atrium's own service.
+
+### The catch-up run at boot can come before the network, and nothing retries
+
+**Found** — `Persistent=true` starts a missed run as the user manager comes up, which may be before the network; the service had no `Restart=`, so it failed and the day was lost, against what SETUP, the timer's comment and the record said. A 12:00 run caught by a short outage was lost the same way.
+
+**Done when**
+
+- [x] The server boots after a missed 12:00 and the network comes up within minutes → a retry 5 minutes later fetches and stores that day's lists, the same boot
+- [x] A 12:00 run whose fetch fails on a short outage → it runs again within the quarter hour
+- [x] tbrb.org answers non-200, or the parser refuses the page → the run fails with nothing stored, four times at most, and the next day's timer starts it again
+- [x] A normal 12:00 run with the network up → one run, one journal line, as before
+- [x] The server was up through 12:00 → no extra run, as before
+- [x] SETUP, the timer's comment, the decisions and the record → say what happens at boot as it happens
+
+**Not asked** — A system unit or root, ordering against system targets, changes to `tbrb-daily.ts` or its exit codes, a second schedule.
+
+## What was done
+
+2026-12-07. The daily run's systemd units for the server, for the timer box, met at step 14 (the 2026-11-28 decision on launchd until deploy). `scripts/tbrb-daily.timer` starts `scripts/tbrb-daily.service` every day at 12:00 server time and, `Persistent`, starts a run missed while the server was down as the user manager comes up at boot; the service runs `deno task tbrb-daily` in `~/dev/Boxing-Clever-gh` with `/usr/bin/deno`, its output in the journal, and a run that fails is tried again 5 minutes later, three times at most (the decisions above). `docs/SETUP.md`'s "TBRB daily scrape" says how to link, enable, inspect and run the units on the server, to put a different `deno` path in a drop-in, to reset a unit that hit its limit, and to install it in the same sitting as taking the laptop's job down, after the database is copied up; its Deployment section names the new reload. `scripts/deploy.sh` runs `systemctl --user daemon-reload` before restarting Atrium, so a pull that changes the linked units takes effect, and `tests/deploy.test.ts` expects it. `tests/tbrb/timer.test.ts` reads both units. The review above was answered in this commit. Verified by `deno task test` (406 passed, 0 failed), `deno task check` and `deno lint server front scripts tests` clean. Nothing has run on the server: the timer box stays open until Erez installs it there, where `systemctl --user list-timers tbrb-daily.timer` should show the next run at 12:00, and `systemctl --user start tbrb-daily.service` followed by `journalctl --user -u tbrb-daily` should show a line `tbrb-daily <date>: … stored, … unchanged`. The last box, the timer seen to run and capture a change, stays his.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.

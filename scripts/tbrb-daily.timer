@@ -1,0 +1,15 @@
+# Starts tbrb-daily.service once a day at 12:00, server time, as the laptop's
+# launchd job did (task 12). Persistent: a run missed while the server was down
+# starts as its user manager comes up at boot, as launchd ran a missed job at the
+# next wake. That may be before the network is; the service then tries again
+# every 5 minutes, three times at most.
+
+[Unit]
+Description=Boxing Clever: the daily TBRB run at 12:00
+
+[Timer]
+OnCalendar=*-*-* 12:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

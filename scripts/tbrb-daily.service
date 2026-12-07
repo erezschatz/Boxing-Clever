@@ -1,0 +1,28 @@
+# The daily TBRB run on the Atrium server (task 12; docs/SETUP.md, "TBRB daily
+# scrape"), started by tbrb-daily.timer. It replaces the laptop's launchd job
+# (tbrb-daily.plist) once the server's database is the one in use (task 14).
+#
+# A user unit, as Atrium is, linked from this checkout (`systemctl --user link`),
+# so a pull changes the unit in use and the deploy's daemon-reload picks it up.
+# `deno task` takes the run's permissions from deno.json, so they are said once.
+# systemd needs the absolute path to deno: where `which deno` on the server is not
+# /usr/bin/deno (Arch's package), override ExecStart in a drop-in
+# (`systemctl --user edit tbrb-daily.service`), never in this file.
+# Output goes to the journal: journalctl --user -u tbrb-daily.
+#
+# No network target: a user manager cannot order against the system's. A run
+# that fails, as the catch-up after a boot may before the network is up, is
+# tried again 5 minutes later, three times at most; after that it waits for the
+# next day's run, which catches the change.
+
+[Unit]
+Description=Boxing Clever: store the day's TBRB rankings
+StartLimitIntervalSec=1h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/Boxing-Clever-gh
+ExecStart=/usr/bin/deno task tbrb-daily
+Restart=on-failure
+RestartSec=5min
