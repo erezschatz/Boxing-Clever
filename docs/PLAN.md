@@ -50,7 +50,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [10-import-v1](../tasks/10-import-v1.md) — 10 · Import: v1 databases · done
 - [11-import-sheet](../tasks/11-import-sheet.md) — 11 · Import: the Numbers sheet · done
 - [12-tbrb-current](../tasks/12-tbrb-current.md) — 12 · TBRB: current rankings · recorded, 9 boxes open
-- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool · recorded, 1 box open
+- [13-tbrb-history](../tasks/13-tbrb-history.md) — 13 · TBRB: history tool · done
 - [14-deploy](../tasks/14-deploy.md) — 14 · Deploy
 - [15-live-use](../tasks/15-live-use.md) — 15 · Live use and fixes
 - [answers-2026-11-03](../tasks/answers-2026-11-03.md) — Answers to the open questions, 2026-11-03 · done

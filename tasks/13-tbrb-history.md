@@ -136,7 +136,7 @@ The history tool's page, read cold by a read-only subagent against the staged di
 
 **Done when**
 
-- [ ] A read succeeds → the focus is on a stated element (the preview's heading, its sentence or "File these lists"), and the code's comment and the record say which
+- [x] A read succeeds → the focus is on a stated element (the preview's heading, its sentence or "File these lists"), and the code's comment and the record say which
 - [x] A read or a filing fails → the message takes the focus, as now
 - [x] A filing succeeds → the message takes the focus, as now
 
@@ -167,7 +167,7 @@ The history tool's page, read cold by a read-only subagent against the staged di
 
 **Not asked** — No new controls.
 
-The fixes: the inputs sit in a fieldset disabled while a read or a filing runs; `previewText` and `filedText` share one account of what was stored, taken away, dropped and left, and both say "bout ranks … change(d)"; after a read the preview's heading (`tabindex="-1"`) takes the focus; the date rule is `dateFromAddress`, pure and tested, and D187 and SPEC state it. The first focus line is left open: it is built and said, and only the browser shows it. The fixes were checked by the tests named and on their code paths, not read again by a second reader.
+The fixes: the inputs sit in a fieldset disabled while a read or a filing runs; `previewText` and `filedText` share one account of what was stored, taken away, dropped and left, and both say "bout ranks … change(d)"; after a read the preview's heading (`tabindex="-1"`) takes the focus; the date rule is `dateFromAddress`, pure and tested, and D187 and SPEC state it. The first focus line was left open, as only the browser shows it; Erez checked it on 2026-12-07: after a read the focus is on the preview's heading, and Tab moves on from it. The fixes were checked by the tests named and on their code paths, not read again by a second reader.
 
 ## What was done
 
