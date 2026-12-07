@@ -16,3 +16,64 @@ stopped its processes are removed.
 - [ ] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted
 - [ ] `CHANGELOG.md` compiled; version 2.0.0
 - [ ] Verified by Erez: a fight scored on the deployed chamber
+
+## Decisions
+
+### 2026-12-07 · The deploy restarts Atrium's user service
+
+**Decision** — `scripts/deploy.sh` ends with `systemctl --user restart atrium`, the user service Atrium's own `CLAUDE.md` says it runs as.
+**Rejected** — Leaving the restart to be done by hand; `sudo systemctl restart atrium`, the system-service form in Atrium's README, which is not how this server runs it.
+**Why** — SETUP.md's four steps include the restart, and the chamber runs inside Atrium's process, so only restarting Atrium loads the new code.
+
+### 2026-12-07 · The deploy only fast-forwards, and stops at the first failure
+
+**Decision** — `git pull --ff-only`, under `set -eu`: a pull, migration, build or restart that fails ends the deploy there, with a non-zero exit, and nothing after it runs.
+**Rejected** — `git fetch` with `git reset --hard origin/main`, which would throw away anything done in the server's checkout by hand; carrying on past a failed step.
+**Why** — A restart after a failed build or migration would bring Atrium up on a broken chamber; a server checkout that has drifted is something to look at, not overwrite.
+
+### 2026-12-07 · The deploy script is tested with stand-ins for deno and systemctl
+
+**Decision** — `tests/deploy.test.ts` runs the real script through `tests/helpers/deploy-sandbox.sh`, which makes a throwaway origin and server clone with real git and puts logging stand-ins for `deno` and `systemctl` first on PATH. The test task's `--allow-run` gains `sh`.
+**Rejected** — An environment variable that replaces the restart command, a setting only the test would use; leaving a shell script untested.
+**Why** — The test may not write, so the sandbox is made by a shell script it runs, as the TBRB script tests do with `deno eval`; stand-ins on PATH leave the script exactly as it runs on the server.
+
+### 2026-12-07 · The deploy checks Atrium is still running after the restart
+
+**Decision** — Five seconds after `systemctl --user restart atrium`, the deploy runs `systemctl --user is-active --quiet atrium` and fails, saying so, if Atrium is not running. The test's stand-in for `sleep` returns at once.
+**Rejected** — Taking `restart`'s success as the deploy's (the first version, found by the design reader); an HTTP request to the chamber, which sits behind Atrium's login at an address the script would have to be told; a retry loop or a rollback, which the review did not ask for.
+**Why** — `restart` returns once Atrium has started, and Atrium imports the chamber as it starts, so a pulled import it cannot resolve ends it a moment later; asking systemd after a pause catches that with nothing to configure.
+
+## Review · 2026-12-07
+
+By the design reader, on the staged diff before its first commit.
+
+### A successful `systemctl restart` is taken to mean Atrium is up
+
+**Found** — `scripts/deploy.sh` printed `== deployed` and exited 0 once `systemctl --user restart atrium` returned, which is when the unit has started, not when Atrium is serving; a pulled import Atrium cannot resolve ends the whole process a moment later, after the deploy has said it succeeded.
+
+**Done when**
+
+- [x] The pull adds an import missing from Atrium's import map, so Atrium exits during startup after the restart → the deploy exits non-zero, says Atrium is not running, and does not print `== deployed`
+- [x] Atrium starts and stays up → the deploy exits 0, as now
+- [x] `systemctl` itself fails → the deploy exits non-zero, as now
+
+**Not asked** — No rollback to the previous commit, no retry loop, no change to Atrium.
+
+### On a failed step the running chamber is not left serving "the last good build"
+
+**Found** — The script's comment and SETUP said a failed deploy leaves the chamber serving the last good build, but `server/static.ts` reads `front/` and `front/dist/app.js` from disk on every request, and the steps before the failed one are not taken back.
+
+**Done when**
+
+- [x] Migrate fails after a pull that changed `front/` → the comment and SETUP say the old code serves the pulled pages
+- [x] Build fails after a migration that changed the schema → the comment and SETUP say the old code runs against the migrated database
+- [x] Restart fails after a successful build → the comment and SETUP say the new bundle talks to the old API
+- [x] Every step succeeds → pull, migrate, build, restart, exit 0, as now
+
+**Not asked** — No staging directory or blue/green deploy, no change to how `server/static.ts` serves files.
+
+## What was done
+
+2026-12-07. The deploy script, the acceptance's second box. `scripts/deploy.sh` goes to its own checkout and runs `git pull --ff-only`, `deno task migrate`, `deno task build` and `systemctl --user restart atrium`, printing a line before each, and stops at the first that fails; five seconds after the restart it asks systemd whether Atrium is still running and fails, naming the journal, if not; it prints `== deployed` only when all of that held (the decisions above). Its comment, and `docs/SETUP.md`'s Deployment section, say what a failed step leaves behind, since the chamber reads its front end from disk on every request. SETUP's task list says why the tests may run `sh`. `tests/deploy.test.ts`, through `tests/helpers/deploy-sandbox.sh`: a deploy that succeeds pulls origin's new commit, calls migrate, build, restart and the running check in that order, in the server checkout, run from another directory, and says it deployed; a server that cannot fast-forward is left where it was with nothing called; a failed migration stops before the build, a failed build before the restart; a failed restart fails the deploy; Atrium not running after the restart fails the deploy and says so. `deno.json`'s `test` task allows `sh`. Verified by `deno task test` (404 passed, 0 failed), `deno task check` and `deno lint server front scripts tests` clean; `deno fmt --check` reports only `tests/unities-config.test.ts`, unformatted before this change. The box stays open: running the script on the Atrium server is Erez's, and should end with `== deployed` and the chamber serving the new build behind the login. The other boxes are untouched.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (no findings), and a read-only Plan subagent carrying out the Unities design reader's brief, whose two findings are the review above, answered in this commit.

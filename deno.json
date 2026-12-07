@@ -21,7 +21,7 @@
   ],
   "tasks": {
     "dev": "BOXING_DEV=1 deno serve --watch --port 8890 --allow-net --allow-read --allow-write --allow-env mod.ts",
-    "test": "deno test --allow-read --allow-env --allow-run=deno tests/",
+    "test": "deno test --allow-read --allow-env --allow-run=deno,sh tests/",
     "check": "deno check mod.ts front/app.ts scripts/build.ts scripts/import-v1.ts scripts/import-sheet.ts scripts/tbrb-daily.ts scripts/tbrb-reread.ts tests/",
     "migrate": "deno run --allow-read --allow-write --allow-env server/db/migrate.ts",
     "build": "deno run --allow-read --allow-env --allow-write=front/dist scripts/build.ts",

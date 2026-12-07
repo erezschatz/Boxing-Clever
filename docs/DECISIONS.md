@@ -2352,3 +2352,35 @@ Source: [tasks/nc-shown-as-nd.md](../tasks/nc-shown-as-nd.md)
 **Why** — Erez chose it on 2026-12-07, when he approved the 0.8.0 upgrade, after he was told the cost: a second reading before each source commit, and findings that a decision already settled, answered by pointing to it. The gate asks for no trace of this reader, so the discipline rests on the instruction and on the `Reviewed by:` line, which may name both readers.
 
 Source: [tasks/00-skeleton.md](../tasks/00-skeleton.md)
+
+## D207 · 2026-12-07 · The deploy restarts Atrium's user service
+
+**Decision** — `scripts/deploy.sh` ends with `systemctl --user restart atrium`, the user service Atrium's own `CLAUDE.md` says it runs as.
+**Rejected** — Leaving the restart to be done by hand; `sudo systemctl restart atrium`, the system-service form in Atrium's README, which is not how this server runs it.
+**Why** — SETUP.md's four steps include the restart, and the chamber runs inside Atrium's process, so only restarting Atrium loads the new code.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D208 · 2026-12-07 · The deploy only fast-forwards, and stops at the first failure
+
+**Decision** — `git pull --ff-only`, under `set -eu`: a pull, migration, build or restart that fails ends the deploy there, with a non-zero exit, and nothing after it runs.
+**Rejected** — `git fetch` with `git reset --hard origin/main`, which would throw away anything done in the server's checkout by hand; carrying on past a failed step.
+**Why** — A restart after a failed build or migration would bring Atrium up on a broken chamber; a server checkout that has drifted is something to look at, not overwrite.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D209 · 2026-12-07 · The deploy script is tested with stand-ins for deno and systemctl
+
+**Decision** — `tests/deploy.test.ts` runs the real script through `tests/helpers/deploy-sandbox.sh`, which makes a throwaway origin and server clone with real git and puts logging stand-ins for `deno` and `systemctl` first on PATH. The test task's `--allow-run` gains `sh`.
+**Rejected** — An environment variable that replaces the restart command, a setting only the test would use; leaving a shell script untested.
+**Why** — The test may not write, so the sandbox is made by a shell script it runs, as the TBRB script tests do with `deno eval`; stand-ins on PATH leave the script exactly as it runs on the server.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D210 · 2026-12-07 · The deploy checks Atrium is still running after the restart
+
+**Decision** — Five seconds after `systemctl --user restart atrium`, the deploy runs `systemctl --user is-active --quiet atrium` and fails, saying so, if Atrium is not running. The test's stand-in for `sleep` returns at once.
+**Rejected** — Taking `restart`'s success as the deploy's (the first version, found by the design reader); an HTTP request to the chamber, which sits behind Atrium's login at an address the script would have to be told; a retry loop or a rollback, which the review did not ask for.
+**Why** — `restart` returns once Atrium has started, and Atrium imports the chamber as it starts, so a pulled import it cannot resolve ends it a moment later; asking systemd after a pause catches that with nothing to configure.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

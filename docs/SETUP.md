@@ -29,7 +29,7 @@ import map there is the one resolution that matters.
 
 ```
 deno task dev      # deno serve --watch on http://localhost:8890, data/boxing.db; BOXING_DEV=1 bundles /app.js per request
-deno task test     # all tiers, in-memory SQLite; --allow-run=deno only for tests/record.test.ts, which runs the record compiler
+deno task test     # all tiers, in-memory SQLite; --allow-run=deno for the tests that run a script (the record compiler, the TBRB scripts), sh for tests/deploy.test.ts
 deno task check    # type-check mod.ts, front/app.ts, scripts/build.ts and tests/
 deno task build    # emit front/dist/app.js, the browser bundle served when BOXING_DEV is unset (D7, D33)
 deno task migrate  # apply pending migrations to data/boxing.db (the server also does, on first use: D29)
@@ -86,7 +86,24 @@ is already set for Atrium. Logs to the journal.
 
 ## Deployment
 
-Pull on the server, `deno task migrate`, `deno task build` (writes
-`front/dist/app.js`; Atrium's process serves it without `BOXING_DEV`), restart Atrium.
-A `scripts/deploy.sh` doing exactly those four lines is task 14's
-deliverable.
+On the Atrium server, in this repo's checkout there:
+
+    scripts/deploy.sh
+
+It runs, in order: `git pull --ff-only`, `deno task migrate`, `deno task build`
+(writes `front/dist/app.js`; Atrium's process serves it without `BOXING_DEV`),
+and `systemctl --user restart atrium` (Atrium's user service, see its
+`CLAUDE.md`). Five seconds after the restart it asks systemd whether Atrium is
+still running, since Atrium imports the chamber as it starts and an import it
+cannot resolve ends it; if not, the deploy fails and says to read
+`journalctl --user -u atrium`. It ends with `== deployed` only when every step
+held. It can be run from any directory.
+
+It stops at the first step that fails, with that step's error, and then Atrium is
+not restarted. That does not take back the steps before it, because the chamber
+reads `front/` and `front/dist/app.js` from disk on every request: after a
+failed migration the old code serves the pulled pages, after a failed build the
+old code runs against the migrated database, and after a failed restart the new
+bundle talks to the old API. Fix the step and run the deploy again. A pull that
+cannot fast-forward (the server's checkout has a commit of its own) changes
+nothing; sort the checkout out by hand and run it again.
