@@ -2424,3 +2424,35 @@ Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
 **Why** — Every write here is short, a save or a day's lists, so five seconds is far longer than one waits for the other, and short enough that a stuck writer shows as an error rather than a hung request. Taking the lock at BEGIN makes the wait cover every transaction, whatever it reads first.
 
 Source: [tasks/db-busy-timeout.md](../tasks/db-busy-timeout.md)
+
+## D216 · 2026-12-07 · A merge makes the same night at both venues one event
+
+**Decision** — When the duplicate has an event on a day the venue kept already has one, it is one night written two ways: the duplicate's bouts join the kept event's card after its own bouts, in their order, and the duplicate's event is deleted. The merge's preview lists those days. Erez chose it, asked with the real case in front of him: 18 Dec 2021, "Manchester Arena, Manchester, England" (5 bouts) and "…, UK" (7).
+**Rejected** — Refusing the merge with a 409 naming the days, to be sorted by hand first: there is no way to move bouts between events. Keeping both events, two at one place on one day, which is the split the merge exists to mend.
+**Why** — The sheet's import found an event by its day and venue (IMPORT.md), so a venue spelled another way gave the same night a second event; the bouts themselves were never doubled, as the import finds a bout by its day and fighters.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D217 · 2026-12-07 · Only a day the venue kept already had is combined
+
+**Decision** — Which of the duplicate's events join one of the kept venue's is decided against the kept venue as it stood before the merge, and an event joins the kept venue's event of that day (the first, by id, if it has two). Two of the duplicate's own events on one day both move, and stay two.
+**Rejected** — Deciding as the events move, which would join the duplicate's own two events of one day to each other, a change the preview did not name and the merge was not asked for.
+**Why** — The merge mends what the two spellings split; what was already two at one spelling is not its business, and the preview says exactly what POST does.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D218 · 2026-12-07 · A venue merge needs no approval parameter
+
+**Decision** — `POST /api/venues/:id/merge/:targetId` does the merge; GET is its preview. No `?records=` or other approval in the request.
+**Rejected** — An approval in the query, as the fighter merge's `?records=add` (D31).
+**Why** — D31's approval is of what a merge does to records, and a venue merge moves no record; the page shows the preview before it posts, as the fighter merge's dialog does.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D219 · 2026-12-07 · The venue list carries each venue's nights; a venue's events come with their cards
+
+**Decision** — `GET /api/venues` answers each venue with `nights`, its number of events; `GET /api/venues/:id` is unchanged. `GET /api/venues/:id/events` answers the events newest first, each as `GET /api/events/:id` does with its card as `GET /api/events/:id/bouts` does, in one call.
+**Rejected** — A separate endpoint for the counts; a venue page that reads the events and then each event's card, one call per night.
+**Why** — The venues page needs the counts for every venue at once, and the event form, the list's other reader, ignores a field it does not use; a venue's page shows every bout seen there, which Erez asked for.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)

@@ -111,6 +111,17 @@ export function updateBout(db: Database, id: number, fields: BoutFields): boolea
   return changes > 0;
 }
 
+// Every bout of one event onto another's card, after its last bout and in
+// their own order: two events that were one night written at two venues
+// becoming one (a venue merge, task venues-page).
+export function moveCard(db: Database, fromEventId: number, toEventId: number): number {
+  const after = nextCardOrder(db, toEventId) - 1;
+  const { changes } = db.prepare(
+    'UPDATE bout SET event_id = :to, card_order = card_order + :after WHERE event_id = :from',
+  ).run({ from: fromEventId, to: toEventId, after });
+  return Number(changes);
+}
+
 // Where a bout added without a card_order goes: after the last one on the card.
 export function nextCardOrder(db: Database, eventId: number): number {
   const row = db.prepare('SELECT MAX(card_order) AS last FROM bout WHERE event_id = ?')

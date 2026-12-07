@@ -100,7 +100,7 @@ Out-of-order work that a decision placed in the sequence, as it stood on
 - [tbrb-text-archive](../tasks/tbrb-text-archive.md) — TBRB: the board's own text archive, 2012 to October 2023 · recorded, 1 box open
 - [title-kinds](../tasks/title-kinds.md) — A belt is regular or interim · done
 - [venue-name-first](../tasks/venue-name-first.md) — The venue's name first, the city under it · done
-- [venues-page](../tasks/venues-page.md) — A venues page: every night I scored at each place, and one name for each
+- [venues-page](../tasks/venues-page.md) — A venues page: every night I scored at each place, and one name for each · recorded, 5 boxes open
 - [venues](../tasks/venues.md) — Venues: an event's place as a record of its own · done
 
 ## Milestones

@@ -27,6 +27,12 @@ export function eventView(db: Database, event: Event) {
   return { ...event, venue: getVenue(db, event.venue_id)! };
 }
 
+// An event's card, in card order, each bout as GET /bouts/:id answers it (D34):
+// GET /events/:id/bouts, and each event of GET /venues/:id/events.
+export function eventCard(db: Database, eventId: number) {
+  return listBoutsForEvent(db, eventId).map((b) => boutView(db, b.id));
+}
+
 export function eventRoutes(db: GetDb): Hono {
   const routes = new Hono();
 
@@ -74,7 +80,7 @@ export function eventRoutes(db: GetDb): Hono {
   routes.get('/:id/bouts', (c) => {
     const id = pathId(c);
     if (!id || !getEvent(db(), id)) return notFound(c, 'event');
-    return c.json(listBoutsForEvent(db(), id).map((b) => boutView(db(), b.id)));
+    return c.json(eventCard(db(), id));
   });
 
   return routes;

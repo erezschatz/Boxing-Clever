@@ -18,9 +18,13 @@ export function getEvent(db: Database, id: number): Event | undefined {
   return db.prepare('SELECT * FROM event WHERE id = ?').get(id) as Event | undefined;
 }
 
-// Newest first, as the events page lists them.
-export function listEvents(db: Database): Event[] {
-  return db.prepare('SELECT * FROM event ORDER BY date DESC, id DESC').all() as Event[];
+// Newest first, as the events page lists them; with a venue, only the events
+// held there, in the same order (a venue's page, task venues-page).
+export function listEvents(db: Database, venueId: number | null = null): Event[] {
+  return db.prepare(
+    `SELECT * FROM event WHERE :venue IS NULL OR venue_id = :venue
+     ORDER BY date DESC, id DESC`,
+  ).all({ venue: venueId }) as Event[];
 }
 
 export function updateEvent(db: Database, id: number, fields: EventFields): boolean {

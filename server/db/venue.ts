@@ -5,6 +5,9 @@ import type { Database } from './connection.ts';
 
 export type VenueFields = { name: string; city: string; region: string | null; country: string };
 export type Venue = VenueFields & { id: number };
+// A venue with the number of events held there, for the venues page (task
+// venues-page): each event is a night scored there.
+export type VenueWithNights = Venue & { nights: number };
 
 export function insertVenue(db: Database, fields: VenueFields): number {
   const { lastInsertRowid } = db.prepare(
@@ -18,9 +21,20 @@ export function getVenue(db: Database, id: number): Venue | undefined {
   return db.prepare('SELECT * FROM venue WHERE id = ?').get(id) as Venue | undefined;
 }
 
-// By country, then city, then name, as a list of places reads.
-export function listVenues(db: Database): Venue[] {
-  return db.prepare('SELECT * FROM venue ORDER BY country, city, name, id').all() as Venue[];
+// Every venue with its nights, by country, then city, then name, as a list
+// of places reads.
+export function listVenuesWithNights(db: Database): VenueWithNights[] {
+  return db.prepare(
+    `SELECT venue.*, count(event.id) AS nights FROM venue
+     LEFT JOIN event ON event.venue_id = venue.id
+     GROUP BY venue.id ORDER BY venue.country, venue.city, venue.name, venue.id`,
+  ).all() as VenueWithNights[];
+}
+
+// Only a merge deletes a venue, once its events have moved to the one kept
+// (task venues-page); the events' foreign key refuses it before then.
+export function deleteVenue(db: Database, id: number): boolean {
+  return db.prepare('DELETE FROM venue WHERE id = ?').run(id).changes > 0;
 }
 
 export function updateVenue(db: Database, id: number, fields: VenueFields): boolean {
