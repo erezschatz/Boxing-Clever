@@ -13,7 +13,7 @@ stopped its processes are removed.
 **Acceptance.**
 - [ ] Mounted in Atrium: symlinked into `chambers/boxing`, registered in `chambers.json`, `hono` and `zod` in Atrium's import map, reachable behind the login, Atrium's session script injecting cleanly (moved from tasks 01 and 06, D16)
 - [ ] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server
-- [ ] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted
+- [x] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted *(2026-12-07: the 22 Nov dumps are the latest, since v1's MongoDB holds the same 172 documents, none edited since, as Claude checked, and its MySQL the same 173 bouts (highest id 175), 37 events and 323 fighters, as Erez checked; batch 1 in `data/boxing.db` is their import, and Erez accepted its 19 rejects on 2026-11-23, task 10)*
 - [ ] `CHANGELOG.md` compiled; version 2.0.0
 - [ ] Verified by Erez: a fight scored on the deployed chamber
 
