@@ -53,6 +53,23 @@ The bundler is `Deno.bundle`, behind `"unstable": ["bundle"]` in
 If an upgrade breaks it, pin esbuild instead (D7's fallback) and record it
 here and in DECISIONS.
 
+## The database on the server
+
+`data/` is gitignored, so a clone has no database, and neither the pull nor
+`scripts/deploy.sh` brings one. Before the chamber is first mounted on the
+server, copy the database it should start from up to the server's checkout:
+the Mac's `data/boxing.db` (the v1 and sheet imports and everything scored since).
+Stop the local chamber first (`deno task dev`, the TBRB launchd job), so the copy is
+whole; the file is a single file (journal mode `delete`, no `-wal` beside it):
+
+    scp data/boxing.db <server>:dev/Boxing-Clever-gh/data/boxing.db
+
+Copy only onto a server with no `data/boxing.db` yet: once the chamber runs there,
+that file is the one in use and in the server's backup set, and a copy from the Mac
+would overwrite what was scored there. The next deploy's `deno task migrate`
+brings the copy up to the schema of the code it runs. From then on the Mac's file
+is a development copy; score on the server.
+
 ## Mounting in Atrium
 
 ```
