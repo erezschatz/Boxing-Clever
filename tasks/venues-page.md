@@ -23,11 +23,11 @@ Before the sheet's run the database holds 178 venues in 24 countries,
 when one place is written two ways I can make it one.
 
 **Acceptance.**
-- [ ] Claude: a venues page lists every venue with its city, region, country and the number of nights scored there, found by any part of it, as the fighters page finds a fighter (test)
-- [ ] Claude: a venue's page lists its events, newest first, each opening its event, and the venue can be fixed there with the venue form (test)
+- [x] Claude: a venues page lists every venue with its city, region, country and the number of nights scored there, found by any part of it, as the fighters page finds a fighter (test)
+- [x] Claude: a venue's page lists its events, newest first, each opening its event, and the venue can be fixed there with the venue form (test)
 - [x] Claude: two venues are merged into one: the duplicate's events move to the one kept, the duplicate is gone, and an event of each on the same day is refused or settled as a decision of this task says (tests of what the requests leave in the database)
 - [ ] Claude: every page that names a venue links to its venue's page (test)
-- [ ] `deno task test` and `deno task check` run green by Claude
+- [x] `deno task test` and `deno task check` run green by Claude
 - [ ] Erez: after the sheet's import, the venues that are one place written two ways (UK and England, TX and Texas, the MGM Grand's names) merged from the page, and their nights all under the one kept
 
 ## Decisions
@@ -61,6 +61,24 @@ when one place is written two ways I can make it one.
 **Decision** — `GET /api/venues` answers each venue with `nights`, its number of events; `GET /api/venues/:id` is unchanged. `GET /api/venues/:id/events` answers the events newest first, each as `GET /api/events/:id` does with its card as `GET /api/events/:id/bouts` does, in one call.
 **Rejected** — A separate endpoint for the counts; a venue page that reads the events and then each event's card, one call per night.
 **Why** — The venues page needs the counts for every venue at once, and the event form, the list's other reader, ignores a field it does not use; a venue's page shows every bout seen there, which Erez asked for.
+
+### 2026-12-07 · The venue's own link is on the event card; the events list and the scorecard's crumb keep theirs to the event
+
+**Decision** — The venue's name heading the event card opens the venue's page. The events page's rows and the scorecard's crumb, which name an event by its venue, still open the event, and carry no second link to the venue.
+**Rejected** — A venue link inside each events-page row, which is one link to its event already (a link cannot hold another); splitting the scorecard's crumb (D107) into a venue link and an event link.
+**Why** — There the venue's name stands for the event, and the event card is one step away, with the venue's link at its head. The box's "every page that names a venue" is left open for Erez to accept this or ask for more.
+
+### 2026-12-07 · The venues page wears the fighters page's classes; a venue's page the event card's head
+
+**Decision** — `/venues` is set in the fighters page's classes (`fighters-page`, `fl-*`), a country in a letter's place, with what differs under `.venues-page`; `/venues/:id` uses the event card's head (`event-page`, `ec-*`) and its own `vp-*` list of nights. A header link "Venues" sits between Fighters and TBRB.
+**Rejected** — A design pass for the venues first (task 09's way), or a third set of rules copying the fighters page's.
+**Why** — The page was asked for "like the fighters" page, and its rows are the same shape; one look to keep, until Erez wants a design of its own.
+
+### 2026-12-07 · The venue merge dialog stays beside the fighter one, not shared with it
+
+**Decision** — `front/venue-merge-form.ts` keeps its own pick, approve and done steps, written as `front/merge-form.ts`'s are, until a third kind of merge comes.
+**Rejected** — One dialog for both, given the path, the finder, the row and the summary (the design reader's finding on the pages' diff).
+**Why** — Sharing it means reworking the fighter merge's dialog, which Erez has checked in the browser and whose template no test covers, in a change about venues; with two kinds the shared part is small, and the third kind will show which parts truly are.
 
 ## Review · 2026-12-07
 
@@ -110,3 +128,63 @@ By the cold reader and the design reader, on the staged diff of the API before i
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.
 
+## Review · 2026-12-07 (the pages)
+
+By the cold reader and the design reader, on the staged diff of the pages before its commit. The design reader's finding that the venue merge dialog copies the fighter one is answered by the decision above, not by a change.
+
+### A venue that is gone shows the router's error, not "no such venue"
+
+**Found** — `front/venue-page.ts`: `load()` asked for the venue's events beside the list, and for a venue not there that answered 404 before the page could see it was missing, so the router showed "Could not load this page" and "There is no such venue" was never reached.
+
+**Done when**
+
+- [x] `/venues/:id` for a venue merged away → "There is no such venue." with its link to `/venues` (the list is read first, the events only for a venue in it)
+- [x] An id that never existed, or `/venues/abc` → the same
+- [x] An existing venue, with events or with none → as before: its head, "Edit venue", "Merge…", its nights or "No events here."
+- [x] Any other failure of the requests → still the router's "Could not load this page"
+- [x] After a merge from the venue's page → the venue kept's page
+
+**Not asked** — No change to the API's 404s, `api()` or the router; no redirect to the venue kept.
+
+### Closing the done step with Escape leaves the venue page on the deleted venue
+
+**Found** — `front/venue-page.ts`: `merge()` went to the venue kept's page only when the dialog answered; Escape on the done step answers nothing, so the page kept showing the venue just deleted.
+
+**Done when**
+
+- [x] Merge, then Close → the venue kept's page, as before
+- [x] Merge, then Escape on the done step → the page is read again and says there is no such venue
+- [x] Cancel or Escape before approving → the same venue's page, read again, unchanged
+- [x] A merge from `/venues` closed with Escape → the list read again, as before
+
+**Not asked** — No change to how `DialogForm` treats Escape.
+
+### Four more "n thing(s)" counters beside fighterCount
+
+**Found** — `front/format.ts` and `front/venue-merge-form.ts`: `nightCount`, `venueCount` and the merge lines' events and bouts each wrote the same "1 x / n xs" as `fighterCount`.
+
+**Done when**
+
+- [x] A new counted noun → a call to `countOf(n, noun, plural?)`, which `nightCount`, `venueCount`, `fighterCount` and the merge lines now are
+- [x] `nightCount`, `venueCount`, `fighterCount` and the merge lines → the same text as before; the tests in `tests/front/venues.test.ts` pass unchanged
+
+**Not asked** — The inline counters already in the events page, the TBRB page, the fighter merge and `watchedSince` are left; no pluralisation dependency.
+
+### VenuesPage.toggle and country() copy FightersPage.toggle and letter()
+
+**Found** — `front/venues-page.ts`'s toggle and folding country were the fighters page's toggle and letter with another count.
+
+**Done when**
+
+- [x] A third page filed under folding headings → it calls `foldingGroup` and `toggled` (`front/fold.ts`) with its key, count and list
+- [x] `/fighters` and `/venues` → folding, `aria-expanded` and the visible "fold"/"open" as before; both now render through `foldingGroup`, the same markup
+
+**Not asked** — No list-page base class; the two pages' rows stay their own.
+
+## What was done
+
+2026-12-07. The venues pages. `front/venues-page.ts` is `/venues`, linked as "Venues" in the header (`front/index.html`, `front/app.ts`): every venue with its nights, filed by country (`byCountry`), each country folded at first, and a search that shows every match (`findVenues`, now generic over the venues it is given, with no limit here); each row opens the venue's page and has "Merge…". `front/venue-page.ts` is `/venues/:id`: the venue as the event card heads it, "Edit venue" (the venue form), "Merge…" (after a merge, the venue kept's page), and its nights newest first, each date opening its event and each bout its scorecard, with how it ended or "Not scored". `front/venue-merge-form.ts` is the merge dialog: pick the venue to keep, read what moves and which nights become one (`mergeLines`), approve, read what was done. The event card's heading opens the venue's page (`front/event-page.ts`; the decision above on the other places a venue is named). `front/api.ts` gives the wire types `VenueWithNights`, `VenueMergePreview` and `VenueEvent`; `front/format.ts` `countOf`, which `nightCount`, `venueCount` and `fighterCount` now call; `front/fold.ts` the folding heading, `foldingGroup` and `toggled`, which the fighters page's letters now use too; the look is at the end of `front/style.css`, and `.visually-hidden` now applies on `.fighters-page` (decision above). A venue not there, or merged away, reads "There is no such venue", and a merge closed with Escape reads the page again. SPEC's Front end lists both pages. `tests/front/venues.test.ts` covers the filing by country, the search's every match, the counts and `countOf`, `toggled`, and the dialog's lines before and after; the templates are not tested (SPEC Testing). Verified by `deno task test` (422 passed, 0 failed), `deno task check`, `deno lint server front scripts tests` and `deno task build`; and on a copy of `data/boxing.db` served on another port: `/venues` and `/venues/1` answer the app, `GET /api/venues` gives 227 venues and 316 nights, and merging "Manchester Arena, Manchester, England" into "…, UK" made 18 Dec 2021 one event of 12 bouts, card order 1 to 12, with `PRAGMA foreign_key_check` empty. The pages have not been looked at in a browser. For Erez, at `/venues`: the countries folded, opening one shows its venues with their nights; typing "manchester" lists every Manchester venue; a venue opens its page with its nights and bouts; "Edit venue" fixes it; "Merge…" shows what moves and which nights become one before it does it, and lands on the venue kept. The links box stays open on the decision above; the last box, the merges after the import, is his.
+
+The review above was answered in this commit; its lines on what a page shows were checked on their code paths, and are in Erez's browser check with the rest.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.

@@ -73,7 +73,7 @@ export function findFighters(fighters: Fighter[], query: string, limit = 8): Fig
 // any order, accents and case ignored: "vegas" finds the T-Mobile Arena,
 // "uk london" the O2 (task venues). Exactly what was typed first, then by
 // country, city and name.
-export function findVenues(venues: Venue[], query: string, limit = 8): Venue[] {
+export function findVenues<V extends Venue>(venues: V[], query: string, limit = 8): V[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const text = (v: Venue) => fold([v.name, v.city, v.region ?? '', v.country].join(' '));

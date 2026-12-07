@@ -3,7 +3,8 @@
 // server's own types, imported as types only, so the bundle carries nothing
 // of the server and the two cannot drift apart unnoticed.
 import type { EventView as Event } from '../server/api/events.ts';
-import type { Venue } from '../server/db/venue.ts';
+import type { Venue, VenueWithNights } from '../server/db/venue.ts';
+import type { VenueMergePreview } from '../server/api/venues.ts';
 import type { Fighter } from '../server/db/fighter.ts';
 import type { WeightClass } from '../server/db/weight-class.ts';
 import type { Title } from '../server/db/title.ts';
@@ -37,8 +38,13 @@ export type {
   TbrbName,
   Title,
   Venue,
+  VenueMergePreview,
+  VenueWithNights,
   WeightClass,
 };
+
+// GET /venues/:id/events: each event with its card, newest first.
+export type VenueEvent = Event & { bouts: BoutView[] };
 
 // The server's no, with its whole body: a 400's issues or problems become
 // the message, and a 409 may carry a `preview` the dialog shows (D30, D31).

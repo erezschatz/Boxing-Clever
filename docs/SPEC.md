@@ -392,6 +392,18 @@ reference lists, every fighter, class and title (D34). Pages:
   from this fighter's side, the rank that night and my card with their
   total first. The colours are the words typed. A name on `/fighters`
   opens the card.
+- `/venues` (`venues-page.ts`, [venues-page](../tasks/venues-page.md); the header's
+  "Venues"): every venue with the nights scored there, filed by country as
+  `/fighters` files by letter and in its look, each country folded at first;
+  typing finds a venue by any part of it (`findVenues`) and shows every match.
+  Each row opens the venue's page; "Merge…" opens the merge dialog
+  (`venue-merge-form.ts`): pick the venue to keep, read what moves and which
+  nights become one, approve.
+- `/venues/:id` a **venue's page** (`venue-page.ts`): the venue as the event card
+  heads it, "Edit venue" (the venue form, fixing it on every event held there)
+  and "Merge…" (after a merge the page is the venue kept's), and its nights
+  newest first, each date opening the event and each bout its scorecard, with
+  how it ended. The venue's name on the event card opens it.
 - `/tbrb` the **TBRB names** (`tbrb-page.ts`, task 12; the header's "TBRB"):
   the names on stored TBRB lists that link to no fighter, each with where
   it last stood and a button per suggested fighter (the same name, or

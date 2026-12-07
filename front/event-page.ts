@@ -84,7 +84,8 @@ export class EventPage extends Component<State> {
               <button type="button" class="ec-quiet" @click=${() =>
                 this.editEvent(event)}>Edit event</button>
             </p>
-            <h1>${placeLines(event.venue).name}</h1>
+            <h1><a class="ec-venue" href="/venues/${event.venue
+              .id}" title="Every night at this venue">${placeLines(event.venue).name}</a></h1>
             ${placeLines(event.venue).where
               ? html`<p class="ec-place">${placeLines(event.venue).where}</p>`
               : nothing}

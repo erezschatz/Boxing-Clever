@@ -119,10 +119,26 @@ export function cardCounts(
   return { bouts: bouts.length, toScore, notFinal };
 }
 
-// "1 fighter", "48 fighters": the fighters page's count, for the whole list
-// and for each letter (task restyle-fighters).
+// A count in words: "1 night", "12 nights". The plural is the noun with an
+// "s" unless given.
+export function countOf(n: number, noun: string, plural = `${noun}s`): string {
+  return `${n} ${n === 1 ? noun : plural}`;
+}
+
+// The nights scored at a venue (task venues-page).
+export function nightCount(n: number): string {
+  return countOf(n, 'night');
+}
+
+// The venues page's count.
+export function venueCount(n: number): string {
+  return countOf(n, 'venue');
+}
+
+// The fighters page's count, for the whole list and for each letter (task
+// restyle-fighters).
 export function fighterCount(n: number): string {
-  return n === 1 ? '1 fighter' : `${n} fighters`;
+  return countOf(n, 'fighter');
 }
 
 // The scorecard's save line in the header is its first words ("Unsaved

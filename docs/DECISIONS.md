@@ -2456,3 +2456,27 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 **Why** — The venues page needs the counts for every venue at once, and the event form, the list's other reader, ignores a field it does not use; a venue's page shows every bout seen there, which Erez asked for.
 
 Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D220 · 2026-12-07 · The venue's own link is on the event card; the events list and the scorecard's crumb keep theirs to the event
+
+**Decision** — The venue's name heading the event card opens the venue's page. The events page's rows and the scorecard's crumb, which name an event by its venue, still open the event, and carry no second link to the venue.
+**Rejected** — A venue link inside each events-page row, which is one link to its event already (a link cannot hold another); splitting the scorecard's crumb (D107) into a venue link and an event link.
+**Why** — There the venue's name stands for the event, and the event card is one step away, with the venue's link at its head. The box's "every page that names a venue" is left open for Erez to accept this or ask for more.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D221 · 2026-12-07 · The venues page wears the fighters page's classes; a venue's page the event card's head
+
+**Decision** — `/venues` is set in the fighters page's classes (`fighters-page`, `fl-*`), a country in a letter's place, with what differs under `.venues-page`; `/venues/:id` uses the event card's head (`event-page`, `ec-*`) and its own `vp-*` list of nights. A header link "Venues" sits between Fighters and TBRB.
+**Rejected** — A design pass for the venues first (task 09's way), or a third set of rules copying the fighters page's.
+**Why** — The page was asked for "like the fighters" page, and its rows are the same shape; one look to keep, until Erez wants a design of its own.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D222 · 2026-12-07 · The venue merge dialog stays beside the fighter one, not shared with it
+
+**Decision** — `front/venue-merge-form.ts` keeps its own pick, approve and done steps, written as `front/merge-form.ts`'s are, until a third kind of merge comes.
+**Rejected** — One dialog for both, given the path, the finder, the row and the summary (the design reader's finding on the pages' diff).
+**Why** — Sharing it means reworking the fighter merge's dialog, which Erez has checked in the browser and whose template no test covers, in a change about venues; with two kinds the shared part is small, and the third kind will show which parts truly are.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)

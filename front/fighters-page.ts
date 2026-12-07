@@ -7,6 +7,7 @@ import { Component, html } from './component.ts';
 import { FighterForm } from './fighter-form.ts';
 import { MergeForm } from './merge-form.ts';
 import { fighterCount, fighterName, initialOf, recordText } from './format.ts';
+import { foldingGroup, toggled } from './fold.ts';
 
 // The letters unfolded; every one starts folded, as the events page's years
 // do but for the newest (task fighters-folded).
@@ -36,9 +37,7 @@ export class FightersPage extends Component<State> {
   }
 
   toggle(letter: string) {
-    const open = new Set(this.state.open);
-    if (!open.delete(letter)) open.add(letter);
-    this.set({ open });
+    this.set({ open: toggled(this.state.open, letter) });
   }
 
   view() {
@@ -77,23 +76,15 @@ export class FightersPage extends Component<State> {
     `;
   }
 
-  // A letter: the letter large, its count, and "fold" or "open" (shown, not
-  // read out: the button's aria-expanded says it). Folded, it is that row
-  // alone, as a folded year is on the events page.
+  // A letter, folding (fold.ts).
   letter(letter: string, fighters: Fighter[], isOpen: boolean) {
-    return html`
-      <section class="fl-letter">
-        <h2>
-          <button type="button" class="fl-lbtn" aria-expanded=${isOpen} @click=${() =>
-            this.toggle(letter)}>
-            <span class="fl-big">${letter}</span>
-            <span class="fl-count">${fighterCount(fighters.length)}<span aria-hidden="true">
-                · ${isOpen ? 'fold' : 'open'}</span></span>
-          </button>
-        </h2>
-        ${isOpen ? this.list(fighters) : ''}
-      </section>
-    `;
+    return foldingGroup({
+      key: letter,
+      count: fighterCount(fighters.length),
+      isOpen,
+      toggle: () => this.toggle(letter),
+      list: () => this.list(fighters),
+    });
   }
 
   // A fighter's row: the last name large, then the first name and nickname,

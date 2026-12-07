@@ -10,6 +10,8 @@ import { FightersPage } from './fighters-page.ts';
 import { type Route, startRouter } from './router.ts';
 import { TbrbHistoryPage } from './tbrb-history-page.ts';
 import { TbrbPage } from './tbrb-page.ts';
+import { VenuePage } from './venue-page.ts';
+import { VenuesPage } from './venues-page.ts';
 
 class NotFoundPage extends Component<{ path: string }> {
   view() {
@@ -27,6 +29,8 @@ const routes: Route[] = [
   { path: '/bouts/:id', page: ({ id }) => new BoutPage(Number(id)) },
   { path: '/fighters', page: () => new FightersPage() },
   { path: '/fighters/:id', page: ({ id }) => new FighterPage(Number(id)) },
+  { path: '/venues', page: () => new VenuesPage() },
+  { path: '/venues/:id', page: ({ id }) => new VenuePage(Number(id)) },
   { path: '/tbrb', page: () => new TbrbPage() },
   { path: '/tbrb/history', page: () => new TbrbHistoryPage() },
 ];
@@ -35,7 +39,7 @@ const routes: Route[] = [
 // where it is without each page repeating the navigation. Only the
 // header's own sections: the scorecard's crumb (D107) is a nav in it too. `/`,
 // `/events/...` and `/bouts/...` are the Events section; `/fighters/...` is Fighters,
-// `/tbrb/...` TBRB.
+// `/venues/...` Venues, `/tbrb/...` TBRB.
 function markNavigation(path: string) {
   const first = path.split('/').filter(Boolean)[0] ?? '';
   const section = ['', 'events', 'bouts'].includes(first) ? '/' : '/' + first;

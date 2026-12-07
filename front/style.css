@@ -508,7 +508,8 @@ dialog.form {
 
 .fighter-card .visually-hidden,
 .bout-page .visually-hidden,
-.event-page .visually-hidden {
+.event-page .visually-hidden,
+.fighters-page .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2901,4 +2902,107 @@ dialog.form .error {
   background: var(--ds-band);
   border-left: 3px solid var(--ds-red);
   font-size: 0.9rem;
+}
+
+/* The venues (task venues-page). The venues page wears the fighters page's
+   look (its classes, `.fighters-page`), a country folding as a letter does;
+   only what differs is here. A venue's page wears the event card's head
+   (`.event-page`), with its nights under it. */
+.venues-page .vl-country {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.venues-page .fl-letter {
+  grid-template-columns: 14rem minmax(0, 1fr);
+}
+
+.venues-page .vl-find input {
+  min-height: 3rem;
+  width: min(22rem, 80vw);
+  padding: 0 0.9rem;
+  border: 2px solid var(--ds-ink);
+  border-radius: 0;
+  font: inherit;
+}
+
+/* The venue's name on the event card opens the venue's page; it reads as the
+   heading, not as a link, until pointed at. */
+.event-page h1 a.ec-venue {
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-page h1 a.ec-venue:hover {
+  color: var(--ds-red);
+}
+
+.venue-page .ec-date a {
+  color: var(--ds-ink);
+}
+
+.vp-nights {
+  margin: 0;
+  padding: 0;
+  border-bottom: 3px solid var(--ds-ink);
+  list-style: none;
+}
+
+.vp-nights > li {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 0 2rem;
+  padding: 1.25rem 0 1.5rem;
+  border-top: 3px solid var(--ds-ink);
+}
+
+.vp-nights h2 {
+  margin: 0;
+  font-family: var(--ds-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.vp-nights h2 a {
+  color: var(--ds-ink);
+  text-decoration: none;
+}
+
+.vp-nights h2 a:hover {
+  color: var(--ds-red);
+}
+
+.vp-card {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-card li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--ds-line);
+}
+
+.vp-card a {
+  color: var(--ds-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vp-card a:hover {
+  color: var(--ds-red);
+}
+
+@media (max-width: 40rem) {
+  .venues-page .fl-letter,
+  .vp-nights > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
