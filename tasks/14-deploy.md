@@ -14,7 +14,7 @@ stopped its processes are removed.
 - [x] Mounted in Atrium: symlinked into `chambers/boxing`, registered in `chambers.json`, `hono` and `zod` in Atrium's import map, reachable behind the login, Atrium's session script injecting cleanly (moved from tasks 01 and 06, D16) *(2026-12-08, checked by Erez in the browser: the pages load, behind the login (a private window is sent to Atrium's login page); Atrium's session script is in the page with a session cookie in force; the console's only errors are for a `static.cloudflareinsights.com` beacon that is in neither this repo, Atrium nor the chamber's HTML)*
 - [x] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server *(2026-12-08: run by Erez on the server at 6889d23; his word: "deployed, pages load now")*
 - [x] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted *(2026-12-07: the 22 Nov dumps are the latest, since v1's MongoDB holds the same 172 documents, none edited since, as Claude checked, and its MySQL the same 173 bouts (highest id 175), 37 events and 323 fighters, as Erez checked; batch 1 in `data/boxing.db` is their import, and Erez accepted its 19 rejects on 2026-11-23, task 10)*
-- [ ] `CHANGELOG.md` compiled; version 2.0.0
+- [x] `CHANGELOG.md` compiled; version 2.0.0 *(2026-12-08: `deno task changelog -- 2.0.0`, 101 records from 62 task files since the first commit; `version` 2.0.0 in `deno.json`, the health endpoint and SPEC, in the release commit)*
 - [x] Verified by Erez: a fight scored on the deployed chamber *(2026-12-08, his word: "fight scored and finalised")*
 
 ## Decisions

@@ -1,6 +1,6 @@
 # Boxing Clever — Specification
 
-Version 2.0.0-draft. An Atrium chamber: Deno + Hono on the server, lit-html in
+Version 2.0.0. An Atrium chamber: Deno + Hono on the server, lit-html in
 the browser, one SQLite database. One user, scoring fights on a laptop while
 watching them, and keeping every fight and fighter watched.
 

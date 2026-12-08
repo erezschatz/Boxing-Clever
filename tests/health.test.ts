@@ -6,7 +6,7 @@ import chamber from '../mod.ts';
 Deno.test('GET /api/health answers ok with the version', async () => {
   const res = await chamber.fetch(new Request('http://boxing.test/api/health'));
   assertEquals(res.status, 200);
-  deepStrictEqual(await res.json(), { ok: true, version: '2.0.0-draft' });
+  deepStrictEqual(await res.json(), { ok: true, version: '2.0.0' });
 });
 
 Deno.test('any non-API path serves the front page', async () => {

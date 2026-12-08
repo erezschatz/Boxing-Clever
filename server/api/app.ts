@@ -13,7 +13,7 @@ import { boutRoutes } from './bouts.ts';
 import { cardRoutes } from './card.ts';
 import { tbrbRoutes } from './tbrb.ts';
 
-export const VERSION = '2.0.0-draft';
+export const VERSION = '2.0.0';
 
 // `log` takes an error the chamber did not expect, before its 500: the
 // response says only "internal error", so this is the one place the cause is
