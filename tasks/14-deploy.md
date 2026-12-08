@@ -81,6 +81,26 @@ Supersedes: D227
 **Rejected** — The top-level `chambers/` that Atrium's README and CLAUDE.md describe, and SETUP said, which is not how the server is laid out.
 **Why** — Erez's word on 2026-12-08: on the server the chambers are in `~/Atrium/core/chambers/`; Atrium imports `'.' + path + 'mod.ts'` relative to `atrium.ts`, so the entry must name that folder or Atrium does not start.
 
+### 2026-12-08 · On the server Atrium is a system service: the deploy restarts it with sudo
+
+**Decision** — `scripts/deploy.sh` restarts Atrium with `sudo systemctl restart atrium` and checks it with `systemctl is-active --quiet atrium` (no `--user`; reading a system unit's state needs no root), and points at `journalctl -u atrium`. The rest of the script runs as Erez; `systemctl --user daemon-reload` stays, as the TBRB units are user units. SETUP says to run the deploy as yourself, that lingering must be checked for the timer, and that Atrium's unit must run as Erez since both write `data/boxing.db`. The test's sandbox gains a `sudo` stand-in that logs its line and runs it.
+**Rejected** — The user service (the 2026-12-07 decision, from Atrium's `CLAUDE.md`), which on the server fails with "Unit atrium.service not found"; running the whole deploy with `sudo` (Erez asked), which would pull with root's key, leave root-owned files in `.git`, `data/` and `front/dist/` that the TBRB run, as Erez, cannot write, and reload root's user manager instead of Erez's; a sudoers rule for the restart, which is the server's, not this repo's.
+**Why** — Erez's first deploy on 2026-12-08 stopped at the restart: Atrium runs on the server as a system service. From D210 the check five seconds after the restart stands, as does the deploy failing and saying so when Atrium is down and the `sleep` stand-in; only its two commands change. D209's stand-ins and D214's user-unit reload stand.
+Supersedes: D207
+Supersedes: D210
+
+### 2026-12-08 · The deploy refuses root and asks for the password before it pulls
+
+**Decision** — `scripts/deploy.sh` exits at once, saying so, when run as root (`id -u` is 0), and runs `sudo -v` before the pull, so the password is asked, and a refusal stops the deploy, before anything on the server changes. The sandbox gains an `id` stand-in and two cases: run as root, and sudo refusing.
+**Rejected** — Asking only at the restart (the first version, found by the design reader), which left a refused password, or a run with no terminal, after the pull, migration and build: half deployed; the rule against running it with sudo written only in SETUP; a sudoers rule with `sudo -n`, which is the server's to set up, not this repo's.
+**Why** — The design reader found both: a deploy that fails at the password after changing the server, and nothing stopping `sudo scripts/deploy.sh`, which would leave root-owned files the TBRB run cannot write.
+
+### 2026-12-08 · Atrium's `User=` and lingering stay checks in SETUP
+
+**Decision** — Whether Atrium's system unit runs as Erez, and whether lingering is on for the TBRB timer, are things SETUP says to check on the server (`systemctl show -p User atrium`, `loginctl show-user $USER -p Linger`); the deploy does not check them.
+**Rejected** — The deploy refusing to restart when Atrium's `User=` is empty or root (the design reader's suggestion), which would make the script judge the server's Atrium unit, outside this repo.
+**Why** — Both are set once on the server; a wrong one shows as "attempt to write a readonly database" or a timer that runs only while logged in, and SETUP says what to look at.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -181,3 +201,60 @@ Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose on
 2026-12-08, last. Atrium's chamber folder on the server (decision above). `docs/SETUP.md`'s "Mounting in Atrium": the symlink is `ln -s ~/Boxing-Clever ~/Atrium/core/chambers/boxing`, the `chambers.json` entry `"/core/chambers/boxing/"`, with why the path must match (Atrium imports `mod.ts` from it at startup), the import map's entries named (`hono`, `zod`; not `lit-html`), and the symlink showing as untracked in Atrium's `git status`. `docs/SPEC.md`'s deployment line says `core/chambers/` on the server. Docs only: no script, test or code changes. Verified by `deno task record` and `deno task test`. No box changes.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`: all five questions hold, no findings. Docs only, so no design reader.
+
+## Review · 2026-12-08, the sudo restart
+
+By the design reader and the cold reader, on the staged diff of the sudo restart.
+
+### The password is asked only after the pull, migration and build
+
+**Found** — `scripts/deploy.sh`'s first `sudo` was the restart: a refused password or a run with no terminal stopped the deploy there, half deployed.
+
+**Done when**
+
+- [x] sudo refuses → the deploy stops before the pull, with the server unchanged
+- [x] sudo accepts → pull, migrate, build, reload, restart, check, as before
+
+**Not asked** — No sudoers rule.
+
+### Nothing stops the deploy being run with sudo
+
+**Found** — Run as root, the pull, migration and build left root-owned files and the user reload missed the user's units; only SETUP said not to.
+
+**Done when**
+
+- [x] Run as root → the deploy refuses before anything, and says to run it as yourself
+- [x] Run as the user → as before
+
+**Not asked** — No check of Atrium's own unit (decision above).
+
+### The TBRB unit still says Atrium is a user unit
+
+**Found** — `scripts/tbrb-daily.service`'s comment said "A user unit, as Atrium is".
+
+**Done when**
+
+- [x] The comment → says the unit is a user unit linked from the checkout, not that Atrium is one
+- [x] The unit's directives and `tests/tbrb/timer.test.ts` → unchanged, the timer tests pass
+- [x] The comment's other lines → unchanged
+
+**Not asked** — No change to the timer unit or task 12.
+
+### The sudo decision replaces D210's commands but supersedes only D207
+
+**Found** — D210 named `systemctl --user restart` and `--user is-active`, which the script no longer runs, and was not superseded.
+
+**Done when**
+
+- [x] `docs/DECISIONS.md` compiled → the sudo decision ends with `Supersedes: D207` and `Supersedes: D210`
+- [x] Its prose → says what stands from D210: the check after five seconds, the failure that says so, the `sleep` stand-in
+- [x] D209 and D214 → not superseded
+- [x] `docs/PLAN.md` compiled → unchanged
+
+**Not asked** — No edit to committed decisions or the compiler.
+
+## What was done
+
+2026-12-08, after the first deploy. The deploy stopped at `== restart Atrium` with "Unit atrium.service not found": Atrium is a system service on the server (decision above). `scripts/deploy.sh` restarts it with `sudo systemctl restart atrium` and checks it with `systemctl is-active --quiet atrium`, naming `journalctl -u atrium` if it is down; `systemctl --user daemon-reload` for the TBRB units is unchanged, and so is the rest of the script. `tests/helpers/deploy-sandbox.sh` adds a `sudo` stand-in that logs its line and runs it, and its `systemctl` stand-in reads the command from the first argument now there is no `--user`; `tests/deploy.test.ts` expects the restart through sudo and the system-level check, with the same six cases and two more (decision above): run as root, the deploy refuses before anything, and sudo refusing the password stops it before the pull, as the script now runs `sudo -v` first. `scripts/tbrb-daily.service`'s comment no longer says Atrium is a user unit (review above). `docs/SETUP.md`'s Deployment section says what the restart runs, to run the deploy as yourself and why, that it refuses root and asks for the password before the pull, and the journal to read; its TBRB section no longer says lingering is set because of Atrium, says how to check and turn it on, and that Atrium's unit must run as Erez since both write the database. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. The deploy box stays open: run `~/Boxing-Clever/scripts/deploy.sh` again after pulling this; it should ask for your password before the pull and end with `== deployed`.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (two findings, the last two items of the review above), and a read-only Plan subagent as design reader (two findings of this change, the first two items; its `User=` check answered by a decision; its note that Atrium's own `CLAUDE.md` still calls Atrium a user service is Atrium's, shown to Erez).

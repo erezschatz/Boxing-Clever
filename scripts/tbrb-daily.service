@@ -2,7 +2,7 @@
 # scrape"), started by tbrb-daily.timer. It replaces the laptop's launchd job
 # (tbrb-daily.plist) once the server's database is the one in use (task 14).
 #
-# A user unit, as Atrium is, linked from this checkout (`systemctl --user link`),
+# A user unit, linked from this checkout (`systemctl --user link`),
 # so a pull changes the unit in use and the deploy's daemon-reload picks it up.
 # `deno task` takes the run's permissions from deno.json, so they are said once.
 # systemd needs the absolute path to deno: where `which deno` on the server is not

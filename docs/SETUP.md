@@ -118,8 +118,12 @@ is; a run that fails is tried again 5 minutes later, three times at most, and
 then waits for the next day's 12:00 (a page the parser refuses fails the same
 way, so it too is tried four times). The service runs `deno task tbrb-daily` in
 `~/Boxing-Clever`, so the run's permissions are the task's in `deno.json`.
-`loginctl enable-linger` is already set for Atrium, so the timer runs with
-nobody logged in.
+A user timer runs with nobody logged in only if lingering is on for your
+user; Atrium being a system service does not turn it on. Check with
+`loginctl show-user $USER -p Linger`, and if it says `no`:
+`sudo loginctl enable-linger $USER`. The run writes the same
+`data/boxing.db` as the chamber, so Atrium's system service must run as you
+(`User=` in its unit), or the two would leave files the other cannot write.
 
 The units are linked from the checkout, not copied, so a pull changes the units
 in use and `scripts/deploy.sh`'s `daemon-reload` picks the change up. Their
@@ -151,13 +155,18 @@ On the Atrium server, in this repo's checkout there:
 
 It runs, in order: `git pull --ff-only`, `deno task migrate`, `deno task build`
 (writes `front/dist/app.js`; Atrium's process serves it without `BOXING_DEV`),
-`systemctl --user daemon-reload` (the TBRB timer's units are linked from the
-checkout, "TBRB daily scrape"), and `systemctl --user restart atrium` (Atrium's
-user service, see its `CLAUDE.md`). Five seconds after the restart it asks systemd whether Atrium is
-still running, since Atrium imports the chamber as it starts and an import it
-cannot resolve ends it; if not, the deploy fails and says to read
-`journalctl --user -u atrium`. It ends with `== deployed` only when every step
-held. It can be run from any directory.
+`systemctl --user daemon-reload` (the TBRB timer's units are user units linked
+from the checkout, "TBRB daily scrape"), and `sudo systemctl restart atrium`
+(on the server Atrium is a system service, `atrium.service`). Run it as
+yourself, not with `sudo`: it refuses to run as root, and asks for your
+password (`sudo -v`) before it pulls, so a refused password changes nothing;
+only the restart then uses it. Run whole as root, the pull, the migration and the build would
+leave files your user cannot write, and the reload would miss your user's
+units. Five seconds after the restart it asks systemd whether Atrium is still
+running, since Atrium imports the chamber as it starts and an import it cannot
+resolve ends it; if not, the deploy fails and says to read
+`journalctl -u atrium`. It ends with `== deployed` only when every step held.
+It can be run from any directory.
 
 It stops at the first step that fails, with that step's error, and then Atrium is
 not restarted. That does not take back the steps before it, because the chamber

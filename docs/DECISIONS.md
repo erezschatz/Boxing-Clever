@@ -2555,3 +2555,29 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — Erez's word on 2026-12-08: on the server the chambers are in `~/Atrium/core/chambers/`; Atrium imports `'.' + path + 'mod.ts'` relative to `atrium.ts`, so the entry must name that folder or Atrium does not start.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D232 · 2026-12-08 · On the server Atrium is a system service: the deploy restarts it with sudo
+
+**Decision** — `scripts/deploy.sh` restarts Atrium with `sudo systemctl restart atrium` and checks it with `systemctl is-active --quiet atrium` (no `--user`; reading a system unit's state needs no root), and points at `journalctl -u atrium`. The rest of the script runs as Erez; `systemctl --user daemon-reload` stays, as the TBRB units are user units. SETUP says to run the deploy as yourself, that lingering must be checked for the timer, and that Atrium's unit must run as Erez since both write `data/boxing.db`. The test's sandbox gains a `sudo` stand-in that logs its line and runs it.
+**Rejected** — The user service (the 2026-12-07 decision, from Atrium's `CLAUDE.md`), which on the server fails with "Unit atrium.service not found"; running the whole deploy with `sudo` (Erez asked), which would pull with root's key, leave root-owned files in `.git`, `data/` and `front/dist/` that the TBRB run, as Erez, cannot write, and reload root's user manager instead of Erez's; a sudoers rule for the restart, which is the server's, not this repo's.
+**Why** — Erez's first deploy on 2026-12-08 stopped at the restart: Atrium runs on the server as a system service. From D210 the check five seconds after the restart stands, as does the deploy failing and saying so when Atrium is down and the `sleep` stand-in; only its two commands change. D209's stand-ins and D214's user-unit reload stand.
+Supersedes: D207
+Supersedes: D210
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D233 · 2026-12-08 · The deploy refuses root and asks for the password before it pulls
+
+**Decision** — `scripts/deploy.sh` exits at once, saying so, when run as root (`id -u` is 0), and runs `sudo -v` before the pull, so the password is asked, and a refusal stops the deploy, before anything on the server changes. The sandbox gains an `id` stand-in and two cases: run as root, and sudo refusing.
+**Rejected** — Asking only at the restart (the first version, found by the design reader), which left a refused password, or a run with no terminal, after the pull, migration and build: half deployed; the rule against running it with sudo written only in SETUP; a sudoers rule with `sudo -n`, which is the server's to set up, not this repo's.
+**Why** — The design reader found both: a deploy that fails at the password after changing the server, and nothing stopping `sudo scripts/deploy.sh`, which would leave root-owned files the TBRB run cannot write.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D234 · 2026-12-08 · Atrium's `User=` and lingering stay checks in SETUP
+
+**Decision** — Whether Atrium's system unit runs as Erez, and whether lingering is on for the TBRB timer, are things SETUP says to check on the server (`systemctl show -p User atrium`, `loginctl show-user $USER -p Linger`); the deploy does not check them.
+**Rejected** — The deploy refusing to restart when Atrium's `User=` is empty or root (the design reader's suggestion), which would make the script judge the server's Atrium unit, outside this repo.
+**Why** — Both are set once on the server; a wrong one shows as "attempt to write a readonly database" or a timer that runs only while logged in, and SETUP says what to look at.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

@@ -11,6 +11,16 @@
 # bundle talking to the old API. Fix the step and run the deploy again.
 set -eu
 
+# Run as yourself: as root the pull, migration and build would leave files the
+# TBRB run (a user unit, as you) cannot write, and the reload below would miss
+# your user's units. Only the restart needs root, so sudo asks for the password
+# now, before anything changes, rather than after the build.
+if [ "$(id -u)" -eq 0 ]; then
+  echo '== run the deploy as yourself, not with sudo' >&2
+  exit 1
+fi
+sudo -v
+
 cd "$(dirname "$0")/.."
 
 echo '== pull'
@@ -19,20 +29,22 @@ echo '== migrate'
 deno task migrate
 echo '== build'
 deno task build
-# Atrium runs as a systemd user service (~/Atrium on the server, its CLAUDE.md), and the
-# chamber is a part of its process, so restarting Atrium restarts the chamber.
+# On the server Atrium (~/Atrium) runs as a system service, atrium.service, so
+# restarting it takes sudo; the chamber is a part of its process, so
+# restarting Atrium restarts the chamber.
 echo '== restart Atrium'
-# The TBRB timer's units are linked from this checkout (SETUP.md), so a pull may
-# have changed them; systemd reads changed units only on a reload.
+# The TBRB timer's units are user units linked from this checkout (SETUP.md), so
+# a pull may have changed them; the user manager reads changed units only on a
+# reload.
 systemctl --user daemon-reload
-systemctl --user restart atrium
+sudo systemctl restart atrium
 # `restart` returns once the service has started, not once it is serving:
 # Atrium imports the chamber as it starts, and an import it cannot resolve (a
 # dependency missing from its import map, D1) ends the process a moment later.
 # So wait, then ask whether it is still running.
 sleep 5
-if ! systemctl --user is-active --quiet atrium; then
-  echo '== Atrium is not running after the restart: journalctl --user -u atrium' >&2
+if ! systemctl is-active --quiet atrium; then
+  echo '== Atrium is not running after the restart: journalctl -u atrium' >&2
   exit 1
 fi
 echo '== deployed'
