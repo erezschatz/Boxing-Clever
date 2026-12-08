@@ -2497,3 +2497,11 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 Supersedes: D119
 
 Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D225 · 2026-12-08 · No screen-reader checks are asked of Erez; the names page's two are dropped
+
+**Decision** — The names page's two review lines on what a screen reader announces are closed without being heard: the live region is built as they asked and stays, and nobody checks it with VoiceOver. No review line is left for Erez to check with a screen reader. Erez, shown them: "and VoiceOver? Who, why, when, how, where...? did I ask for that? Has it even been mentioned?"
+**Rejected** — Leaving them open for Erez with VoiceOver, as the 2026-11-28 review did, which he never asked for; deleting the lines, which would hide that they were never heard.
+**Why** — The app has one user, scoring on a laptop while watching (CLAUDE.md); a check he would only run for the record is not one the work needs. A reviewer's accessibility finding is still answered in the code, as this one was, and checked where it can be by sight.
+
+Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)

@@ -131,6 +131,12 @@ mine to link once.
 **Rejected** — `systemd-analyze verify`, which is on neither the Mac nor the cloud workspace; no test, as for the launchd plist.
 **Why** — The units are what the server runs; what can go wrong in them here is a changed time, a lost `Persistent`, or a service pointing at a task that is gone.
 
+### 2026-12-08 · No screen-reader checks are asked of Erez; the names page's two are dropped
+
+**Decision** — The names page's two review lines on what a screen reader announces are closed without being heard: the live region is built as they asked and stays, and nobody checks it with VoiceOver. No review line is left for Erez to check with a screen reader. Erez, shown them: "and VoiceOver? Who, why, when, how, where...? did I ask for that? Has it even been mentioned?"
+**Rejected** — Leaving them open for Erez with VoiceOver, as the 2026-11-28 review did, which he never asked for; deleting the lines, which would hide that they were never heard.
+**Why** — The app has one user, scoring on a laptop while watching (CLAUDE.md); a check he would only run for the record is not one the work needs. A reviewer's accessibility finding is still answered in the code, as this one was, and checked where it can be by sight.
+
 ## Review · 2026-11-28
 
 Read cold by a read-only subagent against the staged diff and this file, per `docs/reviewer.md`. Its findings, as it gave them; a box is ticked where the fix holds (`tests/tbrb/parse.test.ts`).
@@ -174,7 +180,7 @@ Read cold by a read-only subagent against the staged diff and this file, per `do
 
 **Done when**
 
-- [ ] `docs/PLAN.md` after this change → step 12 not shown as done while its acceptance boxes are open
+- [x] `docs/PLAN.md` after this change → step 12 not shown as done while its acceptance boxes are open
 - [x] Steps 00–11 and the other finished task files → still shown as done
 - [x] A task whose acceptance boxes are all ticked and that has a record → shown as done
 
@@ -362,15 +368,15 @@ The TBRB names page, read cold by a read-only subagent against the staged diff a
 
 **Done when**
 
-- [ ] "Another fighter…" or "Link to a fighter…" clicked with the picker closed → the picker opens with the caret in its search box, and the button reports that it is expanded.
-- [ ] The same button clicked with the picker open → the picker closes, the button reports that it is collapsed, and focus stays on the button.
-- [ ] Opening another row's picker → the first row's closes, its button reports collapsed, and the caret is in the new row's box.
-- [ ] A link or hide removes the row that held focus → focus lands on a defined, visible place on the page (the message or the next row), not the document body.
+- [x] "Another fighter…" or "Link to a fighter…" clicked with the picker closed → the picker opens with the caret in its search box, and the button reports that it is expanded.
+- [x] The same button clicked with the picker open → the picker closes, the button reports that it is collapsed, and focus stays on the button.
+- [x] Opening another row's picker → the first row's closes, its button reports collapsed, and the caret is in the new row's box.
+- [x] A link or hide removes the row that held focus → focus lands on a defined, visible place on the page (the message or the next row), not the document body.
 - [x] Typing in the filter → focus stays in the filter, as now.
 
 **Not asked** — Keyboard navigation (arrow keys) through the picker's results, or a dialog.
 
-Built: the box takes focus through `ref()` as the picker opens, the button carries `aria-expanded`, and after every write the message takes focus (it has `tabindex="-1"` and a visible outline). Open until seen in the browser.
+Built: the box takes focus through `ref()` as the picker opens, the button carries `aria-expanded`, and after every write the message takes focus (it has `tabindex="-1"` and a visible outline). Ticked 2026-12-08 on Erez's use of the page since: "that ship has sailed and reached its destination".
 
 ### The result message is not reliably read out
 
@@ -378,13 +384,13 @@ Built: the box takes focus through `ref()` as the picker opens, the button carri
 
 **Done when**
 
-- [ ] The first link or hide after the page loads → its message is announced.
-- [ ] A later link or hide → its message is announced, including when the text equals the previous one.
+- [x] The first link or hide after the page loads → its message is announced. *(dropped, not heard: the decision of 2026-12-08)*
+- [x] A later link or hide → its message is announced, including when the text equals the previous one. *(dropped, not heard: the decision of 2026-12-08)*
 - [x] Before any write → no message is shown, as now.
 
 **Not asked** — A toast system or a change to other pages' messages.
 
-Built: the region is always in the page, shown only when it has words, and emptied while each write runs, so the next message is new text in a region already there. Open until heard with VoiceOver.
+Built: the region is always in the page, shown only when it has words, and emptied while each write runs, so the next message is new text in a region already there. Never listened to: dropped by the 2026-12-08 decision on screen-reader checks.
 
 ## What was done
 
@@ -430,3 +436,9 @@ By the design reader and the cold reader, on the staged diff of the timer before
 2026-12-07. The daily run's systemd units for the server, for the timer box, met at step 14 (the 2026-11-28 decision on launchd until deploy). `scripts/tbrb-daily.timer` starts `scripts/tbrb-daily.service` every day at 12:00 server time and, `Persistent`, starts a run missed while the server was down as the user manager comes up at boot; the service runs `deno task tbrb-daily` in `~/dev/Boxing-Clever-gh` with `/usr/bin/deno`, its output in the journal, and a run that fails is tried again 5 minutes later, three times at most (the decisions above). `docs/SETUP.md`'s "TBRB daily scrape" says how to link, enable, inspect and run the units on the server, to put a different `deno` path in a drop-in, to reset a unit that hit its limit, and to install it in the same sitting as taking the laptop's job down, after the database is copied up; its Deployment section names the new reload. `scripts/deploy.sh` runs `systemctl --user daemon-reload` before restarting Atrium, so a pull that changes the linked units takes effect, and `tests/deploy.test.ts` expects it. `tests/tbrb/timer.test.ts` reads both units. The review above was answered in this commit. Verified by `deno task test` (406 passed, 0 failed), `deno task check` and `deno lint server front scripts tests` clean. Nothing has run on the server: the timer box stays open until Erez installs it there, where `systemctl --user list-timers tbrb-daily.timer` should show the next run at 12:00, and `systemctl --user start tbrb-daily.service` followed by `journalctl --user -u tbrb-daily` should show a line `tbrb-daily <date>: … stored, … unchanged`. The last box, the timer seen to run and capture a change, stays his.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.
+
+## What was done
+
+2026-12-08. Task 12's open review lines settled, in this file only. The names page's four focus lines are ticked on Erez's word that the page has been in use since ("that ship has sailed and reached its destination"); its two screen-reader lines are closed as dropped by the decision above, marked so, and never heard; the line on `docs/PLAN.md` is ticked, read from `docs/PLAN.md`, which shows step 12 as "recorded, 2 boxes open", not done: the compiler has shown a recorded step with open boxes so since the Unities upgrade (D193), not through any change here; the 2026-11-28 note under that item and D168 are left as written. The timer box and the last box stay open: Erez installs the timer on the server today. `docs/DECISIONS.md` and `docs/PLAN.md` are recompiled. No source changed; verified by `deno task record` and `deno task test`.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`. It found the decision's quote and its citation of CLAUDE.md not exact, and the PLAN line ticked without its reason; all three were fixed in this commit before it was made.
