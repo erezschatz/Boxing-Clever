@@ -9,15 +9,22 @@ import { testDatabase } from './db.ts';
 
 export type Api = {
   db: Database;
+  // The errors the app logged before a 500, in order (createApp's `log`).
+  logged: unknown[];
   // deno-lint-ignore no-explicit-any
   call: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }>;
 };
 
-export function testApi(): Api {
+// `getDb`, when given, is what the app opens instead (a test that makes the
+// database fail); `api.db` is then the fresh test database, which the app does
+// not use.
+export function testApi(getDb?: () => Database): Api {
   const db = testDatabase();
-  const app = createApp(() => db);
+  const logged: unknown[] = [];
+  const app = createApp(getDb ?? (() => db), (err) => logged.push(err));
   return {
     db,
+    logged,
     async call(method, path, body) {
       const init: RequestInit = { method };
       if (body !== undefined) {

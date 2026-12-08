@@ -15,7 +15,11 @@ import { tbrbRoutes } from './tbrb.ts';
 
 export const VERSION = '2.0.0-draft';
 
-export function createApp(db: GetDb): Hono {
+// `log` takes an error the chamber did not expect, before its 500: the
+// response says only "internal error", so this is the one place the cause is
+// kept. Atrium's process writes stderr to its journal (journalctl -u atrium);
+// the tests pass their own, to hear it and keep their output quiet.
+export function createApp(db: GetDb, log: (err: unknown) => void = console.error): Hono {
   const app = new Hono();
 
   app.get('/api/health', (c) => c.json({ ok: true, version: VERSION }));
@@ -35,7 +39,12 @@ export function createApp(db: GetDb): Hono {
   app.get('*', (c) => serveFront(c.req.raw));
 
   // A write the schema refuses is the client's error (D30); the rest is a 500.
-  app.onError((err, c) => constraintResponse(err) ?? c.json({ error: 'internal error' }, 500));
+  app.onError((err, c) => {
+    const refused = constraintResponse(err);
+    if (refused) return refused;
+    log(err);
+    return c.json({ error: 'internal error' }, 500);
+  });
 
   return app;
 }

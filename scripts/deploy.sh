@@ -23,8 +23,22 @@ sudo -v
 
 cd "$(dirname "$0")/.."
 
-echo '== pull'
-git pull --ff-only
+# sh goes on reading the copy of this file it opened, so a pull that changed
+# the deploy would otherwise finish with the old steps. The old one hands over
+# to the new one after its pull, passing --rerun: the new one does not pull
+# again, so it runs exactly the steps that pull brought, and hands over to
+# nothing.
+if [ "${1:-}" = --rerun ]; then
+  echo '== pulled by the deploy that handed over'
+else
+  echo '== pull'
+  before="$(git rev-parse HEAD)"
+  git pull --ff-only
+  if ! git diff --quiet "$before" HEAD -- scripts/deploy.sh; then
+    echo '== the pull changed the deploy: running the new one'
+    exec sh scripts/deploy.sh --rerun
+  fi
+fi
 echo '== migrate'
 deno task migrate
 echo '== build'

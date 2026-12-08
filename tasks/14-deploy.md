@@ -107,6 +107,18 @@ Supersedes: D210
 **Rejected** — `BOXING_DB` set in Atrium's environment to the real path, which puts this chamber's setting in Atrium's unit and in every Atrium process; resolving in `databasePath` only, which would leave a `BOXING_DB` given through a link, and the scripts' own paths, to fail the same way; the symlink the other way round (the checkout inside Atrium), against Atrium's D13.
 **Why** — Erez's first mounted run on 2026-12-08 answered every API call with a 500: Deno's `node:sqlite` refuses a path through such a link ("unable to open database file", reproduced on the Mac with Deno 2.9.8 and a linked folder; a link in the system's part of a path, as `/var` on the Mac, is accepted, so not every symlink is refused), and Atrium imports the chamber through `~/Atrium/core/chambers/boxing`, so the default path, relative to the module, runs through the link. The migration in the deploy, run in the checkout itself, opened it fine.
 
+### 2026-12-08 · A pull that changes the deploy runs the new one
+
+**Decision** — `scripts/deploy.sh` notes `HEAD` before its pull; if the pull changed `scripts/deploy.sh`, it says so and `exec`s the new script with `--rerun`, which checks root and asks sudo again (remembered), does not pull, and runs every other step once; with `--rerun` it never hands over again. The sandbox gains a case where origin's new commit changes the script.
+**Rejected** — Leaving it (the first deploy after 2026-12-08's change ran the old `--user` restart); a separate updater script run first, which is a second thing to run; `DEPLOY_RERUN=1` in the environment and a second pull (the first version, found by the design reader), which a variable already set in the shell would skip silently, and which a push between the two pulls would leave running a stale copy again; copying the script to a temp file before running it, which runs the old steps all the same.
+**Why** — `sh` reads a script as it goes, from the file it opened; `git pull` replaces the file, so the rest of the run is the old copy's. Erez's deploy on 2026-12-08 pulled the sudo restart and then ran the old `systemctl --user restart`.
+
+### 2026-12-08 · An error the chamber did not expect is logged before its 500
+
+**Decision** — `createApp` takes a `log` for errors that are not a schema refusal, `console.error` by default, called before the 500 "internal error"; in Atrium that is the journal. `testApi` passes one that collects them, as `api.logged`, and takes an optional database function so a test can make one fail. Schema refusals (D30) are not logged.
+**Rejected** — Logging every error, refusals included, which are the client's and answered; returning the error's message in the 500, which shows the server's paths to the browser; `console.error` called directly, which would print in every test that provokes a 500 and could not be heard by one.
+**Why** — On 2026-12-08 every mounted API call was a 500 and nothing anywhere said why; the cause (the database through Atrium's link) was found only by re-running the request by hand with a replaced handler.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -310,3 +322,58 @@ By the cold reader and the design reader, on the staged diff of the real-path op
 2026-12-08, the first mounted run. Mounted, the chamber answered every API call with "internal error": run inside Atrium on the server, the error was `unable to open database file: /home/erez/Atrium/core/chambers/boxing/data/boxing.db`, a file that is there, owned by Erez. Deno's `node:sqlite` refuses a path with a symlink in it, and Atrium reaches the chamber through one (decision above). `server/db/connection.ts`'s `openDatabase` opens the file by its real path, a link to the file resolved too, and a file not made yet by its folder's real path; `:memory:` as it is (review above). `tests/db/linked.test.ts`, through `tests/helpers/linked-db.ts` (a temp folder and a symlink to it, made by a `deno run` since the test may not write): a database opened through the link is written, and the row is in the file at the real path; a database not yet made, through the link, is made in the real folder; a link to the file itself opens the file it links to; a folder that does not exist still fails; by the real path it opens as before. The two linked-folder cases fail without the change and pass with it. `docs/SETUP.md`'s "Mounting in Atrium" says why. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. The mount box stays open: after the deploy, the chamber's pages should load their data behind the login.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the linked file, first item of the review above) and a read-only Plan subagent as design reader (its findings in the other two items; its note that the comment's "mod.ts makes it" holds only for the chamber and the migration is answered in the comment). The fixes were checked by the tests named in the items, not read again by a third reader.
+
+## Review · 2026-12-08, the rerun and the log
+
+By the design reader, then the cold reader (the last item), on the staged diff of the rerun and the log.
+
+### The rerun's signal came from the environment, and it pulled again
+
+**Found** — `scripts/deploy.sh` handed over with `DEPLOY_RERUN=1`: a value already set in the shell skipped the hand-over silently, and it reached every child; and the new script pulled again, so a push between the two pulls that changed the script left it running a stale copy.
+
+**Done when**
+
+- [x] A pull that changes the deploy → the new script runs with `--rerun`, does not pull, and runs every other step once
+- [x] A pull that leaves the deploy as it was → no hand-over
+- [x] `DEPLOY_RERUN` set in the environment → no effect
+
+**Not asked** — No lock against two deploys at once.
+
+### `testApi(getDb)` returns a database the app does not use
+
+**Found** — With `getDb` given, `api.db` is still the fresh test database, which a test could read by mistake.
+
+**Done when**
+
+- [x] `testApi`'s comment → says that `api.db` is then not the app's
+
+**Not asked** — No change to the tests that use `api.db`.
+
+### The reread helper swallowed errors it collected
+
+**Found** — `tests/helpers/reread-db.ts` collected logged errors and never read them, so an unexpected error there, which before reached stderr, vanished.
+
+**Done when**
+
+- [x] An unexpected error in that helper's app → goes to stderr, as before this change
+
+**Not asked** — No assertion in the reread script's test.
+
+### The first deploy that pulls this will not hand over
+
+**Found** — The cold reader: the record and SETUP told Erez to expect the hand-over on a deploy that pulls a changed script, but the deploy that pulls this commit is still the old copy, with no hand-over, and would look like a failure.
+
+**Done when**
+
+- [x] The deploy that pulls this commit → the record and SETUP say it runs the old copy's steps, the same, and does not hand over
+- [x] A later deploy whose pull changes `scripts/deploy.sh` → the record says what it prints: the hand-over, no second pull, every step once, `== deployed`
+- [x] A deploy whose pull leaves the script as it was → one password ask, no hand-over
+- [x] The script, the sandbox and its tests → as the design reader's item left them
+
+**Not asked** — No step that updates the server's copy by hand.
+
+## What was done
+
+2026-12-08, two things the first mounted run showed (decisions above). `scripts/deploy.sh` notes `HEAD` before the pull and, if the pull changed the script, says so and runs the new one in its place, once, with `--rerun`, which does not pull again (review above); `tests/helpers/deploy-sandbox.sh` gains a `changed` case, where origin's new commit adds a line to the script before the migration, and `tests/deploy.test.ts` checks that the new script's line is said, it does not pull again, every step runs once, sudo is asked twice, and the deploy succeeds; and that an unchanged script is not run again. That case fails without the change. `server/api/app.ts`'s `createApp` takes a `log`, `console.error` by default, and calls it with an error that is not a schema refusal before answering 500 "internal error"; `tests/helpers/api.ts`'s `testApi` collects what is logged as `api.logged` and takes an optional database function, and `tests/helpers/reread-db.ts`, which builds an `Api` of its own, leaves the default, so an error there still reaches stderr; `tests/api/errors.test.ts`: a database that cannot be opened is a 500 "internal error" with the error logged, a second identical title is a 409 with nothing logged, and a request that succeeds logs nothing. The existing tests that provoke a 500 now log into `api.logged` and print nothing. `docs/SETUP.md`'s Deployment section says the deploy hands over to a changed script, and where an unexpected error is written. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes. On the server: the deploy that pulls this commit still runs the old copy, which has no hand-over, so it does not say it is running the new one; it runs the same steps. A later deploy whose pull changes `scripts/deploy.sh` should say `== the pull changed the deploy: running the new one`, then `== pulled by the deploy that handed over`, run every step once and end with `== deployed`; one whose pull leaves the script as it was asks for the password once and does not hand over. Any 500 should leave its error in `journalctl -u atrium`.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the review's last item; its note that no test held the `DEPLOY_RERUN` guard is moot, the hand-over now being `--rerun` with no second pull, which the sandbox case checks), and a read-only Plan subagent as design reader, whose findings of this change are the review's other items; all answered in this commit; its note that `constraintResponse` sends SQLite's message to the client as `detail` is already in HEAD and shown to Erez.

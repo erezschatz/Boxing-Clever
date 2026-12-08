@@ -5,7 +5,8 @@
 // first step that fails, so Atrium is never restarted after a failure, and
 // says it deployed only if Atrium is still running after the restart. It is
 // run as the user, never as root, and sudo asks for the password before
-// anything changes.
+// anything changes. A pull that changes the deploy script itself runs the
+// new script, once, for the rest.
 // The test may not write, so tests/helpers/deploy-sandbox.sh makes a
 // throwaway server checkout, with `deno`, `systemctl` and `sudo` replaced by
 // stand-ins that log their calls, and runs the script in it.
@@ -13,7 +14,16 @@ import { deepStrictEqual, strictEqual as assertEquals } from 'node:assert/strict
 
 const sandbox = new URL('./helpers/deploy-sandbox.sh', import.meta.url).pathname;
 
-type Outcome = 'none' | 'diverged' | 'migrate' | 'build' | 'restart' | 'down' | 'root' | 'sudo';
+type Outcome =
+  | 'none'
+  | 'diverged'
+  | 'migrate'
+  | 'build'
+  | 'restart'
+  | 'down'
+  | 'root'
+  | 'sudo'
+  | 'changed';
 
 async function deploy(
   fail: Outcome,
@@ -98,4 +108,20 @@ Deno.test('sudo refusing the password stops the deploy before anything changes',
   assertEquals(run.atOrigin, false);
   deepStrictEqual(run.calls, [ask]);
   deepStrictEqual(run.said, []);
+});
+
+Deno.test('a pull that changes the deploy runs the new script, once, and the old one stops', async () => {
+  const run = await deploy('changed');
+  assertEquals(run.ok, true);
+  assertEquals(run.atOrigin, true);
+  // The old asks, pulls and hands over; the new asks again (sudo remembers),
+  // does not pull, and does every step once.
+  deepStrictEqual(run.calls, [ask, ask, migrate, build, reload, ...restart, running]);
+  deepStrictEqual(run.said, ['deployed', 'rerun', 'no second pull', 'new script']);
+});
+
+Deno.test('a pull that leaves the deploy as it was does not run it again', async () => {
+  const run = await deploy('none');
+  deepStrictEqual(run.said, ['deployed']);
+  deepStrictEqual(run.calls.filter((c) => c === ask), [ask]);
 });

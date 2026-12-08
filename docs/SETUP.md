@@ -168,7 +168,15 @@ units. Five seconds after the restart it asks systemd whether Atrium is still
 running, since Atrium imports the chamber as it starts and an import it cannot
 resolve ends it; if not, the deploy fails and says to read
 `journalctl -u atrium`. It ends with `== deployed` only when every step held.
-It can be run from any directory.
+It can be run from any directory. A pull that changes `scripts/deploy.sh`
+itself hands over to the new script, once (`== the pull changed the deploy:
+running the new one`), so the steps run are the pulled ones. That works only
+once the running copy has the hand-over: the deploy that first pulls it runs
+the old copy's steps, which are the same.
+
+An error the chamber did not expect answers the browser with a 500 that says
+only "internal error"; the error itself goes to Atrium's journal:
+`journalctl -u atrium`.
 
 It stops at the first step that fails, with that step's error, and then Atrium is
 not restarted. That does not take back the steps before it, because the chamber

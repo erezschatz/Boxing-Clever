@@ -2589,3 +2589,19 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — Erez's first mounted run on 2026-12-08 answered every API call with a 500: Deno's `node:sqlite` refuses a path through such a link ("unable to open database file", reproduced on the Mac with Deno 2.9.8 and a linked folder; a link in the system's part of a path, as `/var` on the Mac, is accepted, so not every symlink is refused), and Atrium imports the chamber through `~/Atrium/core/chambers/boxing`, so the default path, relative to the module, runs through the link. The migration in the deploy, run in the checkout itself, opened it fine.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D236 · 2026-12-08 · A pull that changes the deploy runs the new one
+
+**Decision** — `scripts/deploy.sh` notes `HEAD` before its pull; if the pull changed `scripts/deploy.sh`, it says so and `exec`s the new script with `--rerun`, which checks root and asks sudo again (remembered), does not pull, and runs every other step once; with `--rerun` it never hands over again. The sandbox gains a case where origin's new commit changes the script.
+**Rejected** — Leaving it (the first deploy after 2026-12-08's change ran the old `--user` restart); a separate updater script run first, which is a second thing to run; `DEPLOY_RERUN=1` in the environment and a second pull (the first version, found by the design reader), which a variable already set in the shell would skip silently, and which a push between the two pulls would leave running a stale copy again; copying the script to a temp file before running it, which runs the old steps all the same.
+**Why** — `sh` reads a script as it goes, from the file it opened; `git pull` replaces the file, so the rest of the run is the old copy's. Erez's deploy on 2026-12-08 pulled the sudo restart and then ran the old `systemctl --user restart`.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D237 · 2026-12-08 · An error the chamber did not expect is logged before its 500
+
+**Decision** — `createApp` takes a `log` for errors that are not a schema refusal, `console.error` by default, called before the 500 "internal error"; in Atrium that is the journal. `testApi` passes one that collects them, as `api.logged`, and takes an optional database function so a test can make one fail. Schema refusals (D30) are not logged.
+**Rejected** — Logging every error, refusals included, which are the client's and answered; returning the error's message in the 500, which shows the server's paths to the browser; `console.error` called directly, which would print in every test that provokes a 500 and could not be heard by one.
+**Why** — On 2026-12-08 every mounted API call was a 500 and nothing anywhere said why; the cause (the database through Atrium's link) was found only by re-running the request by hand with a replaced handler.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

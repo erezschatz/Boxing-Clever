@@ -11,8 +11,9 @@
 #   $1  what goes wrong: none, diverged (the server has a commit origin has
 #       not, so a fast-forward is impossible), migrate, build, restart,
 #       down (the restart succeeds and Atrium is not running after it),
-#       root (the deploy is run as root) or sudo (sudo refuses: a wrong
-#       password, or no terminal)
+#       root (the deploy is run as root), sudo (sudo refuses: a wrong
+#       password, or no terminal), or changed (origin's new commit changes
+#       the deploy script itself, adding a line that says it ran)
 #
 # Prints the deploy's exit code, what it said at the end, each stand-in's
 # call, and whether the server ended at origin's head, as `key: value` lines.
@@ -38,6 +39,12 @@ git clone -q "$box/origin.git" "$box/server"
 # Origin moves on.
 echo next > "$box/work/next"
 git -C "$box/work" add next
+if [ "$fail" = changed ]; then
+  # A step before the restart, so it shows the new script ran its steps.
+  awk '/^echo .== migrate.$/ { print "echo \"== new script\"" } { print }' "$box/work/scripts/deploy.sh" > "$box/new"
+  mv "$box/new" "$box/work/scripts/deploy.sh"
+  git -C "$box/work" add scripts/deploy.sh
+fi
 git -C "$box/work" commit -q -m next
 git -C "$box/work" push -q origin main
 
@@ -85,6 +92,9 @@ echo "exit: $code"
 if grep -q '^== deployed$' "$box/out"; then echo 'said: deployed'; fi
 if grep -q 'Atrium is not running' "$box/out"; then echo 'said: not running'; fi
 if grep -q 'run the deploy as yourself' "$box/out"; then echo 'said: not as root'; fi
+if grep -q 'running the new one' "$box/out"; then echo 'said: rerun'; fi
+if grep -q 'pulled by the deploy that handed over' "$box/out"; then echo 'said: no second pull'; fi
+if grep -q '^== new script$' "$box/out"; then echo 'said: new script'; fi
 sed "s|$box/server|SERVER|" "$box/log"
 if [ "$(git -C "$box/server" rev-parse HEAD)" = "$(git -C "$box/origin.git" rev-parse main)" ]; then
   echo 'server: at origin'

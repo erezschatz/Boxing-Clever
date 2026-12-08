@@ -14,9 +14,12 @@ import { type Api, finalise, HEAVYWEIGHT, usykFury } from './api.ts';
 export async function leftBehind(path: string): Promise<number> {
   const db = openDatabase(path);
   migrate(db);
+  // An unexpected error goes to stderr (createApp's default), where the
+  // script test shows it; nothing here reads `logged`.
   const app = createApp(() => db);
   const api: Api = {
     db,
+    logged: [],
     async call(method, url, body) {
       const init: RequestInit = { method };
       if (body !== undefined) {
