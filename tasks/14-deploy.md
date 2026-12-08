@@ -15,7 +15,7 @@ stopped its processes are removed.
 - [x] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server *(2026-12-08: run by Erez on the server at 6889d23; his word: "deployed, pages load now")*
 - [x] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted *(2026-12-07: the 22 Nov dumps are the latest, since v1's MongoDB holds the same 172 documents, none edited since, as Claude checked, and its MySQL the same 173 bouts (highest id 175), 37 events and 323 fighters, as Erez checked; batch 1 in `data/boxing.db` is their import, and Erez accepted its 19 rejects on 2026-11-23, task 10)*
 - [ ] `CHANGELOG.md` compiled; version 2.0.0
-- [ ] Verified by Erez: a fight scored on the deployed chamber
+- [x] Verified by Erez: a fight scored on the deployed chamber *(2026-12-08, his word: "fight scored and finalised")*
 
 ## Decisions
 
@@ -433,3 +433,25 @@ By the cold reader, on the staged diff ticking the mount box.
 2026-12-08, the mount box. Ticked on what Erez showed from the browser on the deployed chamber: the pages load (with the 2026-12-08 fixes), Atrium's session script is in the page (`<script>(function(){var L='https://…/login'` … `atrium_expires` …), and the `atrium_expires` cookie is set and in the future, so the script runs rather than redirecting. The console shows two errors, both for `static.cloudflareinsights.com/beacon.min.js`: a cross-origin request that did not succeed and an integrity hash that did not match. The earlier record's bar was no console errors; these two still count as the session script injecting cleanly, as neither is the script's or the chamber's: the tag is in neither this repo, Atrium's code (read in its clone on the Mac) nor the chamber's `front/index.html`, so it was added between the server and the browser. That it is Cloudflare's Web Analytics beacon, injected by its proxy and blocked by the browser, is inferred from the URL, not shown. "Reachable behind the login" holds on Erez's check: opened in a private window, with no session, `https://boxing.<domain>/` redirected to Atrium's login page. The symlink (`core/chambers/boxing`), the `chambers.json` entry and the import map (`deno list` showed `npm:hono` and `npm:zod`) are what the chamber needs to load at all, which it does. Left: the changelog for 2.0.0 and a fight scored on the deployed chamber. No source changed; `deno task record` recompiled the plan.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose two findings are the review above, answered in this commit (the second by Erez's check in a private window).
+
+## Review · 2026-12-08, the scored fight
+
+By the cold reader, on the staged diff ticking the scored-fight box.
+
+### The record said where the fight was scored, which Erez's words do not
+
+**Found** — The record said the box was ticked "after scoring a fight on the deployed chamber"; Erez's message, "fight scored and finalised, compile the changelog", does not say where. The place comes from the box he was answering.
+
+**Done when**
+
+- [x] The record names where the fight was scored → it gives Erez's words as written, and says the deployed chamber is taken from the box he was answering, not stated by him
+- [x] The rest of the record (which fight and what the scorecard holds unknown, nothing read from the server's database, no source changed) → unchanged
+- [x] The box's note → unchanged
+
+**Not asked** — No check on the server, and no reading of its database.
+
+## What was done
+
+2026-12-08, the scored fight. The last verification box is ticked on Erez's word, in answer to it: "fight scored and finalised, compile the changelog". That the fight was scored on the deployed chamber is taken from the box he was answering; his message does not say where. Which fight, and what the scorecard holds, he did not say, and nothing here was read from the server's database. Left: `CHANGELOG.md` compiled for 2.0.0, in the release commit that follows this one. No source changed; `deno task record` recompiled the plan.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose finding is the review above, answered in this commit.
