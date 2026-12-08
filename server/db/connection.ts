@@ -1,6 +1,7 @@
 // Opening the one SQLite file (D4). Every db module takes the handle this
 // returns; nothing holds a global connection.
 import { DatabaseSync } from 'node:sqlite';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type Database = DatabaseSync;
@@ -16,8 +17,27 @@ export function databasePath(): string {
   return Deno.env.get('BOXING_DB') ?? fileURLToPath(DEFAULT_PATH);
 }
 
+// Deno's node:sqlite refuses a path through a symlink such as Atrium's ("unable
+// to open database file"; seen on the server, and on the Mac with a linked
+// folder), and Atrium reaches the chamber through one: on the server
+// ~/Atrium/core/chambers/boxing is a link to the checkout (SETUP.md, "Mounting
+// in Atrium"), and the default path is relative to this module as imported
+// through it. So a file is opened by its real path, a link to the file itself
+// resolved too; a file not made yet, by its folder's real path, the folder
+// having to be there as before (mod.ts and the migration make it).
+// `:memory:` is passed as it is.
+function realPath(path: string): string {
+  if (path === ':memory:') return path;
+  try {
+    return Deno.realPathSync(path);
+  } catch (err) {
+    if (!(err instanceof Deno.errors.NotFound)) throw err;
+    return join(Deno.realPathSync(dirname(path)), basename(path));
+  }
+}
+
 export function openDatabase(path: string): Database {
-  const db = new DatabaseSync(path);
+  const db = new DatabaseSync(realPath(path));
   // SQLite leaves foreign keys off per connection unless asked; the schema's
   // cascades and the "fighter with bouts cannot be deleted" rule depend on it.
   db.exec('PRAGMA foreign_keys = ON');

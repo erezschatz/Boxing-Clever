@@ -2581,3 +2581,11 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — Both are set once on the server; a wrong one shows as "attempt to write a readonly database" or a timer that runs only while logged in, and SETUP says what to look at.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D235 · 2026-12-08 · The database is opened by its folder's real path
+
+**Decision** — `openDatabase` (`server/db/connection.ts`) opens the file by its real path (`Deno.realPathSync`), so a link to the file itself is resolved too; a file not made yet is opened by its folder's real path, the folder having to exist as before. `:memory:` is passed as it is. Every opener goes through it: the chamber, the migration and the scripts.
+**Rejected** — `BOXING_DB` set in Atrium's environment to the real path, which puts this chamber's setting in Atrium's unit and in every Atrium process; resolving in `databasePath` only, which would leave a `BOXING_DB` given through a link, and the scripts' own paths, to fail the same way; the symlink the other way round (the checkout inside Atrium), against Atrium's D13.
+**Why** — Erez's first mounted run on 2026-12-08 answered every API call with a 500: Deno's `node:sqlite` refuses a path through such a link ("unable to open database file", reproduced on the Mac with Deno 2.9.8 and a linked folder; a link in the system's part of a path, as `/var` on the Mac, is accepted, so not every symlink is refused), and Atrium imports the chamber through `~/Atrium/core/chambers/boxing`, so the default path, relative to the module, runs through the link. The migration in the deploy, run in the checkout itself, opened it fine.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

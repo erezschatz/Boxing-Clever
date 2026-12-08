@@ -87,7 +87,9 @@ On the server the chambers are in Atrium's `core/chambers/`, beside Domo.
 `chambers.json`: `"boxing": { "path": "/core/chambers/boxing/" }` →
 `https://boxing.<ATRIUM_DOMAIN>/`; Atrium imports `mod.ts` from that path,
 relative to its own folder, so a path that does not match the symlink stops
-Atrium at startup. Add this repo's `imports` (`hono`, `zod`; `lit-html` is
+Atrium at startup. The chamber's default database path then runs through the
+symlink, which Deno's `node:sqlite` refuses ("unable to open database file"),
+so `openDatabase` opens the file by its real path. Add this repo's `imports` (`hono`, `zod`; `lit-html` is
 only in the browser bundle) to Atrium's import map. Restart Atrium. Atrium's
 `.gitignore` covers what is inside `core/chambers/*/` but not the symlink
 itself, so `core/chambers/boxing` shows as untracked in Atrium's `git status`.

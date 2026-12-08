@@ -101,6 +101,12 @@ Supersedes: D210
 **Rejected** — The deploy refusing to restart when Atrium's `User=` is empty or root (the design reader's suggestion), which would make the script judge the server's Atrium unit, outside this repo.
 **Why** — Both are set once on the server; a wrong one shows as "attempt to write a readonly database" or a timer that runs only while logged in, and SETUP says what to look at.
 
+### 2026-12-08 · The database is opened by its folder's real path
+
+**Decision** — `openDatabase` (`server/db/connection.ts`) opens the file by its real path (`Deno.realPathSync`), so a link to the file itself is resolved too; a file not made yet is opened by its folder's real path, the folder having to exist as before. `:memory:` is passed as it is. Every opener goes through it: the chamber, the migration and the scripts.
+**Rejected** — `BOXING_DB` set in Atrium's environment to the real path, which puts this chamber's setting in Atrium's unit and in every Atrium process; resolving in `databasePath` only, which would leave a `BOXING_DB` given through a link, and the scripts' own paths, to fail the same way; the symlink the other way round (the checkout inside Atrium), against Atrium's D13.
+**Why** — Erez's first mounted run on 2026-12-08 answered every API call with a 500: Deno's `node:sqlite` refuses a path through such a link ("unable to open database file", reproduced on the Mac with Deno 2.9.8 and a linked folder; a link in the system's part of a path, as `/var` on the Mac, is accepted, so not every symlink is refused), and Atrium imports the chamber through `~/Atrium/core/chambers/boxing`, so the default path, relative to the module, runs through the link. The migration in the deploy, run in the checkout itself, opened it fine.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -258,3 +264,49 @@ By the design reader and the cold reader, on the staged diff of the sudo restart
 2026-12-08, after the first deploy. The deploy stopped at `== restart Atrium` with "Unit atrium.service not found": Atrium is a system service on the server (decision above). `scripts/deploy.sh` restarts it with `sudo systemctl restart atrium` and checks it with `systemctl is-active --quiet atrium`, naming `journalctl -u atrium` if it is down; `systemctl --user daemon-reload` for the TBRB units is unchanged, and so is the rest of the script. `tests/helpers/deploy-sandbox.sh` adds a `sudo` stand-in that logs its line and runs it, and its `systemctl` stand-in reads the command from the first argument now there is no `--user`; `tests/deploy.test.ts` expects the restart through sudo and the system-level check, with the same six cases and two more (decision above): run as root, the deploy refuses before anything, and sudo refusing the password stops it before the pull, as the script now runs `sudo -v` first. `scripts/tbrb-daily.service`'s comment no longer says Atrium is a user unit (review above). `docs/SETUP.md`'s Deployment section says what the restart runs, to run the deploy as yourself and why, that it refuses root and asks for the password before the pull, and the journal to read; its TBRB section no longer says lingering is set because of Atrium, says how to check and turn it on, and that Atrium's unit must run as Erez since both write the database. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. The deploy box stays open: run `~/Boxing-Clever/scripts/deploy.sh` again after pulling this; it should ask for your password before the pull and end with `== deployed`.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (two findings, the last two items of the review above), and a read-only Plan subagent as design reader (two findings of this change, the first two items; its `User=` check answered by a decision; its note that Atrium's own `CLAUDE.md` still calls Atrium a user service is Atrium's, shown to Erez).
+
+## Review · 2026-12-08, the database through a link
+
+By the cold reader and the design reader, on the staged diff of the real-path open.
+
+### A database file that is itself a symlink is still refused
+
+**Found** — `realPath` resolved only the folder, so a `BOXING_DB` naming a link to the file was handed to SQLite as a link.
+
+**Done when**
+
+- [x] `BOXING_DB` names a symlink to an existing database file → it opens, and a row written through it is in the target file
+- [x] An existing database in a folder reached through a symlink → it opens, the file at the real path, as before
+- [x] A database not yet made, in a folder reached through a symlink → made in the real folder, as before
+- [x] A database by its real path → opens as before
+- [x] `:memory:` → passed as it is, the in-memory tests pass
+- [x] The database's folder does not exist → opening fails, as before
+
+**Not asked** — No setting in Atrium, no change to `databasePath` or its callers, no handling of a dangling link, no schema change.
+
+### Paths SQLite reads as other than a file
+
+**Found** — The design reader: an empty `BOXING_DB` and `file:` URIs would be resolved as folders. Checked on the Mac: Deno refuses an empty path outright ("Empty path is not allowed"), and under the tasks' permissions it does not open a `file:` URI either ("unable to open database file", the URI read as a path), with or without this change; so neither worked before, and neither is handled here.
+
+**Done when**
+
+- [x] An empty path → refused by Deno, as before
+- [x] A `file:` URI → not opened, as before
+
+**Not asked** — No support for `file:` URIs; no change to `databasePath`.
+
+### The comment said "a symlink anywhere in" the path
+
+**Found** — The design reader: a link in the system's part of the temp path (`/var` on the Mac) is accepted, so "anywhere" overstated what was seen.
+
+**Done when**
+
+- [x] The comment, SETUP and the decision → say what was seen: a path through a link such as Atrium's is refused
+
+**Not asked** — No study of exactly which links Deno refuses; the fix resolves all of them.
+
+## What was done
+
+2026-12-08, the first mounted run. Mounted, the chamber answered every API call with "internal error": run inside Atrium on the server, the error was `unable to open database file: /home/erez/Atrium/core/chambers/boxing/data/boxing.db`, a file that is there, owned by Erez. Deno's `node:sqlite` refuses a path with a symlink in it, and Atrium reaches the chamber through one (decision above). `server/db/connection.ts`'s `openDatabase` opens the file by its real path, a link to the file resolved too, and a file not made yet by its folder's real path; `:memory:` as it is (review above). `tests/db/linked.test.ts`, through `tests/helpers/linked-db.ts` (a temp folder and a symlink to it, made by a `deno run` since the test may not write): a database opened through the link is written, and the row is in the file at the real path; a database not yet made, through the link, is made in the real folder; a link to the file itself opens the file it links to; a folder that does not exist still fails; by the real path it opens as before. The two linked-folder cases fail without the change and pass with it. `docs/SETUP.md`'s "Mounting in Atrium" says why. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. The mount box stays open: after the deploy, the chamber's pages should load their data behind the login.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the linked file, first item of the review above) and a read-only Plan subagent as design reader (its findings in the other two items; its note that the comment's "mod.ts makes it" holds only for the chamber and the migration is answered in the comment). The fixes were checked by the tests named in the items, not read again by a third reader.
