@@ -12,7 +12,7 @@ mine to link once.
 - [x] `scripts/tbrb-daily.ts`: diff against latest snapshot per class, store only on change, non-zero exit on an empty parse
 - [x] `GET /api/tbrb/current`, `GET /api/tbrb/fighters/:id`; unlinked-names admin page; linking creates the alias and retro-links
 - [x] As-of rank copied into the bout snapshot on finalise; shown on the scorecard header and the fighter card
-- [ ] systemd user timer on the Atrium machine (SETUP.md)
+- [x] systemd user timer on the Atrium machine (SETUP.md) *(2026-12-08, from what Erez pasted from the server: `list-timers` shows `tbrb-daily.timer` next at 12:00 UTC, and a run of `tbrb-daily.service` started by hand logged `8 stored, 9 unchanged`)*
 - [ ] Verified by Erez: timer ran, a change was captured, a name linked
 
 ## Decisions
@@ -442,3 +442,35 @@ Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a re
 2026-12-08. Task 12's open review lines settled, in this file only. The names page's four focus lines are ticked on Erez's word that the page has been in use since ("that ship has sailed and reached its destination"); its two screen-reader lines are closed as dropped by the decision above, marked so, and never heard; the line on `docs/PLAN.md` is ticked, read from `docs/PLAN.md`, which shows step 12 as "recorded, 2 boxes open", not done: the compiler has shown a recorded step with open boxes so since the Unities upgrade (D193), not through any change here; the 2026-11-28 note under that item and D168 are left as written. The timer box and the last box stay open: Erez installs the timer on the server today. `docs/DECISIONS.md` and `docs/PLAN.md` are recompiled. No source changed; verified by `deno task record` and `deno task test`.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`. It found the decision's quote and its citation of CLAUDE.md not exact, and the PLAN line ticked without its reason; all three were fixed in this commit before it was made.
+
+## Review · 2026-12-08, the timer box
+
+By the cold reader, on the staged diff ticking the timer box.
+
+### The box's note and record claimed more than the pasted output shows
+
+**Found** — They said the units were linked and enabled, which drop-in and `deno` were used, and where the run ran; Erez's paste shows only the timer active with its next run, and the hand-started run's line. Lingering, part of SETUP's install, was not mentioned.
+
+**Done when**
+
+- [x] The box's note and the record → claim only what the paste shows
+- [x] Lingering → the record says it is not yet checked
+
+**Not asked** — No change to the units, the test or SETUP.
+
+### The record left out part of the last box
+
+**Found** — The last box asks that the timer ran, a change was captured and a name linked; the record named two, and did not say the hand-started run counts for none.
+
+**Done when**
+
+- [x] The record → names all three, and says the hand-started run counts for none of them
+- [x] The last box → still open
+
+**Not asked** — No change to the box.
+
+## What was done
+
+2026-12-08, on the server. The timer box is ticked on what Erez pasted from the Atrium server: `systemctl --user list-timers tbrb-daily.timer` shows `tbrb-daily.timer` next at Tue 2026-12-08 12:00:00 UTC, activating `tbrb-daily.service`, and `systemctl --user start tbrb-daily.service` logged `deno task tbrb-daily` and `tbrb-daily 2026-12-08: 8 stored, 9 unchanged, 0 bout ranks re-read`, then `Finished`. Lingering is not yet checked (`loginctl show-user $USER -p Linger`); without it the timer runs only while Erez is logged in. The last box stays open, all three of its parts: the timer itself has not run yet (first at 12:00 UTC), so no change has been captured by it, and no name has been linked; the run started by hand counts for none of them. The laptop's launchd job is to come down now (SETUP), so only the server stores lists. No source changed; `deno task record` recompiled the plan.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose findings on this file are the review above, answered in this commit.

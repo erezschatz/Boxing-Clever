@@ -12,7 +12,7 @@ stopped its processes are removed.
 
 **Acceptance.**
 - [ ] Mounted in Atrium: symlinked into `chambers/boxing`, registered in `chambers.json`, `hono` and `zod` in Atrium's import map, reachable behind the login, Atrium's session script injecting cleanly (moved from tasks 01 and 06, D16)
-- [ ] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server
+- [x] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server *(2026-12-08: run by Erez on the server at 6889d23; his word: "deployed, pages load now")*
 - [x] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted *(2026-12-07: the 22 Nov dumps are the latest, since v1's MongoDB holds the same 172 documents, none edited since, as Claude checked, and its MySQL the same 173 bouts (highest id 175), 37 events and 323 fighters, as Erez checked; batch 1 in `data/boxing.db` is their import, and Erez accepted its 19 rejects on 2026-11-23, task 10)*
 - [ ] `CHANGELOG.md` compiled; version 2.0.0
 - [ ] Verified by Erez: a fight scored on the deployed chamber
@@ -377,3 +377,26 @@ By the design reader, then the cold reader (the last item), on the staged diff o
 2026-12-08, two things the first mounted run showed (decisions above). `scripts/deploy.sh` notes `HEAD` before the pull and, if the pull changed the script, says so and runs the new one in its place, once, with `--rerun`, which does not pull again (review above); `tests/helpers/deploy-sandbox.sh` gains a `changed` case, where origin's new commit adds a line to the script before the migration, and `tests/deploy.test.ts` checks that the new script's line is said, it does not pull again, every step runs once, sudo is asked twice, and the deploy succeeds; and that an unchanged script is not run again. That case fails without the change. `server/api/app.ts`'s `createApp` takes a `log`, `console.error` by default, and calls it with an error that is not a schema refusal before answering 500 "internal error"; `tests/helpers/api.ts`'s `testApi` collects what is logged as `api.logged` and takes an optional database function, and `tests/helpers/reread-db.ts`, which builds an `Api` of its own, leaves the default, so an error there still reaches stderr; `tests/api/errors.test.ts`: a database that cannot be opened is a 500 "internal error" with the error logged, a second identical title is a 409 with nothing logged, and a request that succeeds logs nothing. The existing tests that provoke a 500 now log into `api.logged` and print nothing. `docs/SETUP.md`'s Deployment section says the deploy hands over to a changed script, and where an unexpected error is written. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes. On the server: the deploy that pulls this commit still runs the old copy, which has no hand-over, so it does not say it is running the new one; it runs the same steps. A later deploy whose pull changes `scripts/deploy.sh` should say `== the pull changed the deploy: running the new one`, then `== pulled by the deploy that handed over`, run every step once and end with `== deployed`; one whose pull leaves the script as it was asks for the password once and does not hand over. Any 500 should leave its error in `journalctl -u atrium`.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the review's last item; its note that no test held the `DEPLOY_RERUN` guard is moot, the hand-over now being `--rerun` with no second pull, which the sandbox case checks), and a read-only Plan subagent as design reader, whose findings of this change are the review's other items; all answered in this commit; its note that `constraintResponse` sends SQLite's message to the client as `detail` is already in HEAD and shown to Erez.
+
+## Review · 2026-12-08, the deploy box
+
+By the cold reader, on the staged diff ticking the deploy box.
+
+### The record gave Erez's word as the script's output
+
+**Found** — The box's note and the record quoted `== deployed` as the script's last line and said the pages loaded "behind the login"; Erez wrote "deployed, pages load now".
+
+**Done when**
+
+- [x] The box's note and the record → give what Erez said, after running `scripts/deploy.sh` at 6889d23
+- [x] "behind the login" → gone
+- [x] The mount box, the changelog box and the scored-fight box → still open
+- [x] The earlier records and reviews → unchanged
+
+**Not asked** — No new check on the server.
+
+## What was done
+
+2026-12-08, the deploy run. The second box is ticked on Erez's word, after running `scripts/deploy.sh` on the Atrium server at 6889d23: "deployed, pages load now". The mount box stays open until Erez has checked Atrium's session script in a page (in the source before `</head>`, and no console errors); the changelog and the scored fight are still to come. No source changed; `deno task record` recompiled the plan.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose finding on this file is the review above, answered in this commit.
