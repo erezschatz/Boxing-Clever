@@ -42,7 +42,7 @@ Deno.test('the timer starts the run every day at 12:00 and catches up one missed
 Deno.test("the service runs the repo's tbrb-daily task in the server's checkout, retrying a failure three times", async () => {
   const service = await unit('tbrb-daily.service');
   deepStrictEqual(service.Service.Type, ['oneshot']);
-  deepStrictEqual(service.Service.WorkingDirectory, ['%h/dev/Boxing-Clever']);
+  deepStrictEqual(service.Service.WorkingDirectory, ['%h/Boxing-Clever']);
   const [exec] = service.Service.ExecStart;
   const [deno, ...args] = exec.split(/\s+/);
   assertEquals(deno.startsWith('/'), true, 'systemd needs the absolute path to deno');

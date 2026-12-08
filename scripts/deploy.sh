@@ -19,7 +19,7 @@ echo '== migrate'
 deno task migrate
 echo '== build'
 deno task build
-# Atrium runs as a systemd user service (~/dev/Atrium, CLAUDE.md), and the
+# Atrium runs as a systemd user service (~/Atrium on the server, its CLAUDE.md), and the
 # chamber is a part of its process, so restarting Atrium restarts the chamber.
 echo '== restart Atrium'
 # The TBRB timer's units are linked from this checkout (SETUP.md), so a pull may

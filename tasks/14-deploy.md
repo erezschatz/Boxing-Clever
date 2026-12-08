@@ -55,6 +55,26 @@ stopped its processes are removed.
 **Rejected** — Rewording CLAUDE.md in this commit (the design reader's suggested fix), which is Erez's file of standing rules and not something a folder name needs; assuming the droplet has no v1 tree, which nothing in this repo shows.
 **Why** — The design reader found that the server's checkout now has v1's name, so the rule could read as a ban on the deployed checkout, and that a v1 tree already in that folder would be mounted, and have the database copied into it, by SETUP's commands.
 
+### 2026-12-08 · The server's checkout is `~/Boxing-Clever`, beside `~/Atrium`
+
+**Decision** — On the Atrium server the repo is cloned to `~/Boxing-Clever` and Atrium is `~/Atrium`: every chamber's repo sits in the home folder there, and `dev/` is the Mac's. `scripts/tbrb-daily.service` runs in `%h/Boxing-Clever`; SETUP's server commands, its list of machines and its toolchain table, and `scripts/deploy.sh`'s comment on Atrium, name those folders. This supersedes the folder in the decision above, "The server's checkout is `~/dev/Boxing-Clever`".
+**Rejected** — `~/dev/Boxing-Clever` (that decision's), which carried the Mac's layout to the server; `~/dev/Atrium` on the server, where SETUP's symlink pointed and which was the Mac's path assumed.
+**Why** — Erez's word on 2026-12-08: Atrium's chambers are in the home folder on the server, and Atrium is `~/Atrium`.
+Supersedes: D226
+
+### 2026-12-08 · The server's check for a v1 tree is dropped; CLAUDE.md's v1 rule no longer meets the server
+
+**Decision** — SETUP no longer has the server checked for an existing `~/dev/Boxing-Clever`, and says v1 was only ever on the Mac. With the server's checkout at `~/Boxing-Clever`, CLAUDE.md's "Never write to `~/dev/Boxing-Clever` (v1)" names no folder on the server. This supersedes the check in the decision above on CLAUDE.md's rule; leaving CLAUDE.md as written stands.
+**Rejected** — Keeping the check, which guarded against a v1 tree Erez says was never on the server.
+**Why** — Erez's word on 2026-12-08: v1 was never deployed anywhere but the Mac.
+Supersedes: D227
+
+### 2026-12-08 · SETUP makes `data/` on the server before copying the database
+
+**Decision** — SETUP clones the repo on the server first (it never said to), then its copy of the database runs `ssh <server> mkdir Boxing-Clever/data` before the `scp`: no `-p`, so without a clone it fails rather than making the folder the clone needs empty (the design reader's finding on the first version, review below).
+**Rejected** — Leaving it, as a finding already in `HEAD` (the design reader's third, this morning); running `deno task migrate` first to make the folder, which also makes an empty `boxing.db` that SETUP then forbids copying over.
+**Why** — `data/` is gitignored, so a fresh clone has none and the `scp` as written fails; the lines are rewritten here anyway, and the step was in the list Erez is following.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -110,3 +130,42 @@ Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (no findi
 2026-12-08. The server's checkout folder, before the first deploy (decision above). `scripts/tbrb-daily.service`'s `WorkingDirectory` is `%h/dev/Boxing-Clever`, and `tests/tbrb/timer.test.ts` expects it. `docs/SETUP.md` names the folder in its list of machines, and its server commands use it: the `scp` of the database, the `ln -s` into Atrium's `chambers/` and the `systemctl --user link` of the units. The launchd plist (`/Users/erez/dev/boxing-clever-gh`) and SETUP's Mac line (`~/dev/Boxing-Clever-gh`) keep the Mac's folder, one folder on its case-insensitive disk. SETUP's server line also says that folder there is v2 and v1's clone is the Mac's, and has the server checked for an existing `~/dev/Boxing-Clever` before the first clone (the second decision above, from the design reader). `scripts/deploy.sh` needed nothing, as it goes to its own checkout wherever that is. Task 12's decision and record, which name the old folder, are left as written. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes: the server is still Erez's to set up, now in `~/dev/Boxing-Clever`.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the review above, answered in this commit), and a read-only Plan subagent as design reader, whose two findings of this change are answered by the second decision above; its third, that the `scp` in SETUP needs `data/` to exist on a fresh clone, is already in HEAD and shown to Erez.
+
+## Review · 2026-12-08, later
+
+By the design reader, on the staged diff of the home-folder change.
+
+### The new `mkdir -p` can hide a missing clone, or block it
+
+**Found** — SETUP had no clone step, and its new `ssh <server> mkdir -p Boxing-Clever/data`, the first server command in it, made `~/Boxing-Clever` on a server with no clone: a later `git clone` into it then fails, and without one the symlink and the units point at a folder with no repo. Before, the bare `scp` failed instead.
+
+**Done when**
+
+- [x] A fresh server, SETUP followed in order → the repo is cloned to `~/Boxing-Clever` first, then `data/` is made in it and the database copied there
+- [x] No clone yet, the `mkdir` run anyway → it fails and makes no folder
+- [x] A server already cloned → the clone step is not repeated by anything else in SETUP or the deploy
+
+**Not asked** — No install script, no change to `scripts/deploy.sh`.
+
+## Review · 2026-12-08, by the cold reader
+
+By the cold reader, on the staged diff of the home-folder change.
+
+### The new decisions reverse D226 and D227 only in prose
+
+**Found** — The decisions on `~/Boxing-Clever` and on dropping the v1 check said in their text that they supersede D226 and D227, but carried no `Supersedes:` line, which `tasks/README.md` names as the only way a decision is reversed.
+
+**Done when**
+
+- [x] `docs/DECISIONS.md` compiled → D228 ends with `Supersedes: D226` and D229 with `Supersedes: D227`
+- [x] D227's leaving CLAUDE.md as written, and D226's Mac clone at `~/dev/Boxing-Clever-gh` → still standing, as D228 and D229 say in prose
+- [x] The decision on making `data/` (D230) → no `Supersedes:` line
+- [x] `docs/PLAN.md` compiled → unchanged
+
+**Not asked** — No edit to D226 or D227, to task 12's decisions, or to the compiler.
+
+## What was done
+
+2026-12-08, later. The server's folders, again (the three decisions above): Atrium is `~/Atrium` and this repo `~/Boxing-Clever` on the server, in the home folder, not `dev/`. `scripts/tbrb-daily.service`'s `WorkingDirectory` is `%h/Boxing-Clever`, and `tests/tbrb/timer.test.ts` expects it. `docs/SETUP.md`: the server's line in the list of machines names both folders and says v1 was only on the Mac, in place of the check for a v1 tree; the toolchain table gives Atrium's folder on each machine; the database section clones the repo to `~/Boxing-Clever` first, which SETUP never said, then makes `Boxing-Clever/data` (without `-p`) and copies into it (review above); the symlink is `ln -s ~/Boxing-Clever ~/Atrium/chambers/boxing`; the TBRB section's `systemctl --user link` and the service's folder use `~/Boxing-Clever`. `scripts/deploy.sh`'s comment says Atrium is `~/Atrium` on the server; its code is unchanged, as it goes to its own checkout. The Mac's lines and the launchd plist are unchanged. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose one finding is the cold reader's review above, answered in this commit; and a read-only Plan subagent as design reader, whose one finding, this change's, is the review before it, answered in this commit.

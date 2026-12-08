@@ -22,7 +22,7 @@ StartLimitBurst=4
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/dev/Boxing-Clever
+WorkingDirectory=%h/Boxing-Clever
 ExecStart=/usr/bin/deno task tbrb-daily
 Restart=on-failure
 RestartSec=5min

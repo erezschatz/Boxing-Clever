@@ -7,15 +7,11 @@ Read only for toolchain or deployment problems.
 - Mac (`~/dev/Boxing-Clever-gh`) — primary development.
 - Windows / WSL2 — secondary; same commands.
 - Atrium server (Arch Linux; the DigitalOcean droplet for the public
-  domain) — where the chamber is mounted, cloned to `~/dev/Boxing-Clever`,
-  the repo's own name. That folder on the server is v2, this repo; v1's
-  clone, which CLAUDE.md says never to write to, is the Mac's
-  `~/dev/Boxing-Clever`, and the Mac's `-gh` only keeps the two apart.
-  Before the first clone, check the server has no `~/dev/Boxing-Clever`: if
-  one is there, it is not this repo until `git -C ~/dev/Boxing-Clever remote
-  -v` shows `erezschatz/Boxing-Clever` on GitHub, and nothing below is run
-  into it before then. Backed up; the SQLite file lives
-  in its backup set.
+  domain) — where the chamber is mounted. Atrium is `~/Atrium`, and each
+  chamber's repo sits in the home folder beside it, so this one is cloned to
+  `~/Boxing-Clever`, the repo's own name (`dev/` is the Mac's). v1 was only
+  ever on the Mac, so nothing on the server has that name. Backed up; the
+  SQLite file lives in its backup set.
 - Claude Code's cloud workspace — runs `deno test` and `deno check`; cannot
   open a browser or reach Atrium.
 
@@ -24,7 +20,7 @@ Read only for toolchain or deployment problems.
 | Tool | Version | Notes |
 |---|---|---|
 | Deno | **current stable, kept upgraded** — never pinned. Floor: 2.9 (2026-10-31: 2.9.7 on the Mac, 2.9.6 in the cloud) | `node:sqlite` needs ≥ 2.2. When an upgrade breaks something, raise the floor here and say what broke. The Unities hooks need `--allow-run=git,deno --allow-read --allow-env` — see tasks/00 Notes and the 2026-12-02 decision there |
-| Atrium | `~/dev/Atrium` on the Mac | for mounted runs only; standalone runs do not need it |
+| Atrium | `~/dev/Atrium` on the Mac, `~/Atrium` on the server | for mounted runs only; standalone runs do not need it |
 
 No pnpm, no npm, and no Node for the app itself; Node is used only to run the
 gate's own tests (`node --test`, runbook Appendix J). Dependencies are declared in
@@ -62,6 +58,10 @@ here and in DECISIONS.
 
 ## The database on the server
 
+First, once, clone the repo on the server (its folder must not exist yet):
+
+    ssh <server> git clone git@github.com:erezschatz/Boxing-Clever.git Boxing-Clever
+
 `data/` is gitignored, so a clone has no database, and neither the pull nor
 `scripts/deploy.sh` brings one. Before the chamber is first mounted on the
 server, copy the database it should start from up to the server's checkout:
@@ -69,7 +69,8 @@ the Mac's `data/boxing.db` (the v1 and sheet imports and everything scored since
 Stop the local chamber first (`deno task dev`, the TBRB launchd job), so the copy is
 whole; the file is a single file (journal mode `delete`, no `-wal` beside it):
 
-    scp data/boxing.db <server>:dev/Boxing-Clever/data/boxing.db
+    ssh <server> mkdir Boxing-Clever/data
+    scp data/boxing.db <server>:Boxing-Clever/data/boxing.db
 
 Copy only onto a server with no `data/boxing.db` yet: once the chamber runs there,
 that file is the one in use and in the server's backup set, and a copy from the Mac
@@ -80,7 +81,7 @@ is a development copy; score on the server.
 ## Mounting in Atrium
 
 ```
-ln -s ~/dev/Boxing-Clever ~/dev/Atrium/chambers/boxing
+ln -s ~/Boxing-Clever ~/Atrium/chambers/boxing
 ```
 `chambers.json`: `"boxing": { "path": "/chambers/boxing/" }` →
 `https://boxing.<ATRIUM_DOMAIN>/`. Add this repo's `imports` to Atrium's
@@ -111,7 +112,7 @@ starts as the user manager comes up at boot, which may be before the network
 is; a run that fails is tried again 5 minutes later, three times at most, and
 then waits for the next day's 12:00 (a page the parser refuses fails the same
 way, so it too is tried four times). The service runs `deno task tbrb-daily` in
-`~/dev/Boxing-Clever`, so the run's permissions are the task's in `deno.json`.
+`~/Boxing-Clever`, so the run's permissions are the task's in `deno.json`.
 `loginctl enable-linger` is already set for Atrium, so the timer runs with
 nobody logged in.
 
@@ -129,7 +130,7 @@ Install it on the server once the database has been copied up ("The database
 on the server"), and in the same sitting take the laptop's job down (above), so
 only one machine stores lists:
 
-    systemctl --user link ~/dev/Boxing-Clever/scripts/tbrb-daily.service ~/dev/Boxing-Clever/scripts/tbrb-daily.timer
+    systemctl --user link ~/Boxing-Clever/scripts/tbrb-daily.service ~/Boxing-Clever/scripts/tbrb-daily.timer
     systemctl --user enable --now tbrb-daily.timer
 
 `systemctl --user list-timers tbrb-daily.timer` shows the next run;

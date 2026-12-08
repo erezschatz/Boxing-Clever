@@ -2521,3 +2521,29 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — The design reader found that the server's checkout now has v1's name, so the rule could read as a ban on the deployed checkout, and that a v1 tree already in that folder would be mounted, and have the database copied into it, by SETUP's commands.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D228 · 2026-12-08 · The server's checkout is `~/Boxing-Clever`, beside `~/Atrium`
+
+**Decision** — On the Atrium server the repo is cloned to `~/Boxing-Clever` and Atrium is `~/Atrium`: every chamber's repo sits in the home folder there, and `dev/` is the Mac's. `scripts/tbrb-daily.service` runs in `%h/Boxing-Clever`; SETUP's server commands, its list of machines and its toolchain table, and `scripts/deploy.sh`'s comment on Atrium, name those folders. This supersedes the folder in the decision above, "The server's checkout is `~/dev/Boxing-Clever`".
+**Rejected** — `~/dev/Boxing-Clever` (that decision's), which carried the Mac's layout to the server; `~/dev/Atrium` on the server, where SETUP's symlink pointed and which was the Mac's path assumed.
+**Why** — Erez's word on 2026-12-08: Atrium's chambers are in the home folder on the server, and Atrium is `~/Atrium`.
+Supersedes: D226
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D229 · 2026-12-08 · The server's check for a v1 tree is dropped; CLAUDE.md's v1 rule no longer meets the server
+
+**Decision** — SETUP no longer has the server checked for an existing `~/dev/Boxing-Clever`, and says v1 was only ever on the Mac. With the server's checkout at `~/Boxing-Clever`, CLAUDE.md's "Never write to `~/dev/Boxing-Clever` (v1)" names no folder on the server. This supersedes the check in the decision above on CLAUDE.md's rule; leaving CLAUDE.md as written stands.
+**Rejected** — Keeping the check, which guarded against a v1 tree Erez says was never on the server.
+**Why** — Erez's word on 2026-12-08: v1 was never deployed anywhere but the Mac.
+Supersedes: D227
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D230 · 2026-12-08 · SETUP makes `data/` on the server before copying the database
+
+**Decision** — SETUP clones the repo on the server first (it never said to), then its copy of the database runs `ssh <server> mkdir Boxing-Clever/data` before the `scp`: no `-p`, so without a clone it fails rather than making the folder the clone needs empty (the design reader's finding on the first version, review below).
+**Rejected** — Leaving it, as a finding already in `HEAD` (the design reader's third, this morning); running `deno task migrate` first to make the folder, which also makes an empty `boxing.db` that SETUP then forbids copying over.
+**Why** — `data/` is gitignored, so a fresh clone has none and the `scp` as written fails; the lines are rewritten here anyway, and the step was in the list Erez is following.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
