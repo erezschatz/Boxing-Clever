@@ -166,3 +166,27 @@ Deno.test('a merge into itself is a 400, and a venue not there is a 404, with no
   assertEquals(getEvent(api.db, night)!.venue_id, kept);
   deepStrictEqual({ ...getVenue(api.db, kept) }, { id: kept, ...manchesterUk });
 });
+
+Deno.test('DELETE /api/venues/:id deletes a venue no event points to, and nothing else', async () => {
+  const api = testApi();
+  const empty = await venue(api, wembley);
+  const used = await venue(api, manchesterUk);
+  await event(api, used, '2021-12-18');
+  const deleted = await api.call('DELETE', `/api/venues/${empty}`);
+  assertEquals(deleted.status, 204);
+  assertEquals(getVenue(api.db, empty), undefined);
+  deepStrictEqual({ ...getVenue(api.db, used) }, { id: used, ...manchesterUk });
+});
+
+Deno.test('a venue with events is a 409 to DELETE, and one not there a 404, with nothing changed', async () => {
+  const api = testApi();
+  const used = await venue(api, manchesterUk);
+  const night = await event(api, used, '2021-12-18');
+  const refused = await api.call('DELETE', `/api/venues/${used}`);
+  assertEquals(refused.status, 409);
+  assertEquals(refused.json.error, 'the venue has 1 event(s); merge it into another instead');
+  deepStrictEqual({ ...getVenue(api.db, used) }, { id: used, ...manchesterUk });
+  assertEquals(getEvent(api.db, night)!.venue_id, used);
+  assertEquals((await api.call('DELETE', '/api/venues/999')).status, 404);
+  assertEquals((await api.call('DELETE', '/api/venues/abc')).status, 404);
+});

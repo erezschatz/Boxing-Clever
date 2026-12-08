@@ -1,8 +1,9 @@
 // /api/venues: where events were held, each typed once (D117, task venues).
 // Listed with the nights scored at each, added, edited, and merged into
-// another (task venues-page); a venue is deleted only by a merge, once its
-// events have moved. The same four parts twice is a 409 (the venue_place
-// index).
+// another (task venues-page). A venue with events goes only by a merge, once
+// they have moved; one with none, made in the event form for an event never
+// saved there, is deleted (the 2026-12-08 decision). The same four parts
+// twice is a 409 (the venue_place index).
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { transaction } from '../db/connection.ts';
@@ -17,7 +18,7 @@ import {
   type VenueWithNights,
 } from '../db/venue.ts';
 import { eventCard, eventView } from './events.ts';
-import { type GetDb, notFound, pathId, readBody } from './http.ts';
+import { conflict, type GetDb, notFound, pathId, readBody } from './http.ts';
 
 // A region left empty is none: "London, UK" has no state.
 const region = z.string().trim().nullable().transform((r) => (r ? r : null));
@@ -64,6 +65,22 @@ export function venueRoutes(db: GetDb): Hono {
     updateVenue(db(), id, merged.data);
     return c.json(getVenue(db(), id));
   });
+
+  // Only a venue no event points to. The count and the delete are one
+  // transaction, whose BEGIN IMMEDIATE holds the write lock (D215): an event
+  // another process adds there meanwhile makes it a 409, not a foreign-key
+  // failure.
+  routes.delete('/:id', (c) =>
+    transaction(db(), () => {
+      const id = pathId(c);
+      if (!id || !getVenue(db(), id)) return notFound(c, 'venue');
+      const nights = listEvents(db(), id).length;
+      if (nights > 0) {
+        return conflict(c, `the venue has ${nights} event(s); merge it into another instead`);
+      }
+      deleteVenue(db(), id);
+      return c.body(null, 204);
+    }));
 
   // The venue's events, newest first, each as GET /events/:id answers it with
   // its card, as GET /events/:id/bouts answers that (task venues-page).

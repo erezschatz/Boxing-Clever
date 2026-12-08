@@ -2488,3 +2488,12 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 **Why** — The page is for finding a venue and spotting one place written two ways, and both read down the names; the same two buttons in both views mean fixing a venue needs no detour through its page.
 
 Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D224 · 2026-12-08 · A venue with no events can be deleted
+
+**Decision** — `DELETE /api/venues/:id` deletes a venue no event is held at (204) and refuses one with events (409, "merge it into another instead"), the count and the delete in one transaction. The venues page's row and the venue's page show "Delete" on a venue with no nights only, and ask first. Erez, shown the two venues with none ("Pechanga Resort Casino, Temecula" and "WIN Entertainment Centre, Wollongong", in neither import, made in the event form by 28 Nov): "Yes, add delete for empty venues".
+**Rejected** — D119's "venues are added and fixed, never deleted", which this supersedes for a venue with no events only: one with events still goes only by a merge. Saving a new venue only once its event is saved: it stops new ones but leaves these two, and changes the event form. A one-off SQL delete of the two: the next one would need another.
+**Why** — The event form saves a venue as soon as its own dialog is approved, so an event cancelled or set at another venue leaves one behind, and a merge cannot remove it unless it duplicates another place, which these do not.
+Supersedes: D119
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)

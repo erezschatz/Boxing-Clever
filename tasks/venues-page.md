@@ -27,6 +27,7 @@ when one place is written two ways I can make it one.
 - [x] Claude: a venue's page lists its events, newest first, each opening its event, and the venue can be fixed there with the venue form (test)
 - [x] Claude: two venues are merged into one: the duplicate's events move to the one kept, the duplicate is gone, and an event of each on the same day is refused or settled as a decision of this task says (tests of what the requests leave in the database)
 - [x] Claude: every page that names a venue links to its venue's page (test) — not by a test: the one link, the event card's heading to `/venues/:id`, is a template (SPEC Testing leaves those to the browser), and the places that keep their link to the event are as the decision below says; ticked on that decision and its code path, which Erez accepted, 2026-12-08: "The three things you stated are good"
+- [x] Claude: a venue no event is held at is deleted from the venues page or its own page, after a question; one with events is refused and stays (tests of what the requests leave in the database)
 - [x] `deno task test` and `deno task check` run green by Claude
 - [x] Erez: after the sheet's import, the venues that are one place written two ways (UK and England, TX and Texas, the MGM Grand's names) merged from the page, and their nights all under the one kept *(2026-12-08: Erez, merging them from the page: "I'm merging, tick the box")*
 
@@ -85,6 +86,13 @@ when one place is written two ways I can make it one.
 **Decision** — In `/venues` each country's venues are ordered by name, then city, one venue a row, the city always on the line under the name, and every row has "Edit" (the venue form) beside "Merge…", as the venue's page has. A country's name at the head of its row is set small enough that no word in it breaks. Erez, at the first look in the browser: the names were broken, "inside there's no order of the venues", and "the edit should appear next to the merge in both views".
 **Rejected** — Keeping the order by city, then name (the first version's): right, but the row is read by the venue's name, so the list looked unordered, and two venues of one name in different cities sit apart. The fighters page's two columns: a venue's name runs longer than a last name, and its city fell under it on some rows and beside it on others. Breaking a country's name anywhere (`overflow-wrap: anywhere`), which split "Australia".
 **Why** — The page is for finding a venue and spotting one place written two ways, and both read down the names; the same two buttons in both views mean fixing a venue needs no detour through its page.
+
+### 2026-12-08 · A venue with no events can be deleted
+
+**Decision** — `DELETE /api/venues/:id` deletes a venue no event is held at (204) and refuses one with events (409, "merge it into another instead"), the count and the delete in one transaction. The venues page's row and the venue's page show "Delete" on a venue with no nights only, and ask first. Erez, shown the two venues with none ("Pechanga Resort Casino, Temecula" and "WIN Entertainment Centre, Wollongong", in neither import, made in the event form by 28 Nov): "Yes, add delete for empty venues".
+**Rejected** — D119's "venues are added and fixed, never deleted", which this supersedes for a venue with no events only: one with events still goes only by a merge. Saving a new venue only once its event is saved: it stops new ones but leaves these two, and changes the event form. A one-off SQL delete of the two: the next one would need another.
+**Why** — The event form saves a venue as soon as its own dialog is approved, so an event cancelled or set at another venue leaves one behind, and a merge cannot remove it unless it duplicates another place, which these do not.
+Supersedes: D119
 
 ## Review · 2026-12-07
 
@@ -224,5 +232,28 @@ By the cold reader and the design reader, on the staged diff before its commit. 
 ## What was done
 
 2026-12-08. Erez's first look at `/venues` in the browser: a country's name broke inside a word ("Australia"), a venue's city sat beside its name on some rows and under it on others, the venues seemed in no order, and Edit was only on the venue's page. `front/venues-page.ts`: `byCountry` orders each country's venues by name, then city; each row has "Edit" (`VenuesPage.edit`, the venue form, the list read again after, even on Cancel) beside "Merge…". `front/style.css`: under `.venues-page`, one venue a row with its city always under its name, and the country's name at 2.25rem with no break inside a word. SPEC's Front end says it; the decision above records it. `tests/front/venues.test.ts`: the order by name, and two venues of one name ordered by city. Box 4 is ticked on Erez's acceptance of where the venue's link is (the box says why it is not a test). Verified by `deno task test` (422 passed, 0 failed), `deno task check` and `deno lint front tests` clean, and `deno task build`; and on a copy of `data/boxing.db` served on another port, in a browser at 1440 and 800 wide: no country's name breaks inside a word (North Ireland, Northern Ireland and United Kingdom break between theirs), no row's name and city share a line or split, Australia's venues read Bankwest Stadium to Win Entertainment Centre, and a row's Edit opens "Edit venue" with that venue's four parts. For Erez: the same look at `/venues`, and Edit from a row saving a fix that shows in the list.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.
+
+## Review · 2026-12-08 (deleting an empty venue)
+
+By the cold reader and the design reader, on the staged diff before its commit. The cold reader found every box and decision to hold, and noted the point below; the design reader raised it as a finding.
+
+### A refused delete leaves the page as it was read
+
+**Found** — `front/venues-page.ts` and `front/venue-page.ts`: the pages acted only on a delete that worked. One refused with a 409 (an event came there since the page was read) or a 404 (the venue already gone), then closed, left the row or page showing no nights and offering Delete, where the merge beside it reads the list again whatever the answer.
+
+**Done when**
+
+- [x] Delete refused with 409, the dialog closed → the venues page reads the list again, and the row shows its nights and no Delete; the venue's page reads again and shows the event, with no Delete
+- [x] Delete answering 404 → the venues page reads again and the row is gone; the venue's page says there is no such venue, as after a merge
+- [x] Delete answering 204 → as before: the venues page reads again, the venue's page goes to `/venues`
+- [x] The dialog closed without confirming → read again, harmless, as the merge does
+
+**Not asked** — No check before the request and no polling: the server's 409, decided inside the transaction, settles it.
+
+## What was done
+
+2026-12-08. A venue with no events can be deleted (the decision above, which supersedes D119 for such a venue only). `server/api/venues.ts`: `DELETE /api/venues/:id` answers 204 for a venue no event is held at, 409 ("the venue has n event(s); merge it into another instead") for one with events, and 404 for one not there, the count and the delete in one transaction. `front/venue-form.ts`: `deleteVenue`, a question naming the venue in one line, then the request; a refusal shows in the dialog. `front/venues-page.ts` and `front/venue-page.ts`: "Delete" on a venue with no nights only, beside Edit and Merge…; afterwards the list is read again, and the venue's page goes to `/venues` once deleted or is read again if not. SPEC's API table and Front end say it. `tests/api/venues-page.test.ts`: an empty venue deleted and a used one untouched; a venue with events refused with 409 and left with its event, and 999 and `abc` 404s. The new box is ticked on those tests and, for its "after a question", the code path. Verified by `deno task test` (424 passed, 0 failed), `deno task check` and `deno lint server front tests` clean, `deno task build`; and on a copy of `data/boxing.db` served on another port, in a browser: "Pechanga Resort Casino" (no events) shows Delete on its page and "Pechanga Arena" (4) does not; Delete asks "Pechanga Resort Casino, Temecula, CA, USA has no events. Delete it?", and approved, the page goes to `/venues` and `GET /api/venues/174` is a 404 (183 venues to 182); in Australia only "WIN Entertainment Centre" has Delete on its row, and deleting it reads the list again without it (181). The re-read after a refused delete was checked on its code path. The real database is untouched: for Erez, Delete on those two venues at `/venues`.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.

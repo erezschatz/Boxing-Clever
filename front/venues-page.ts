@@ -3,13 +3,14 @@
 // and set in its look (its classes, under `.venues-page` for what differs):
 // a country folds as a letter does there. Typing finds a venue by any part of
 // it, as the event form does. Each venue opens its page (venue-page.ts);
-// "Edit" fixes it with the venue form, as its page does, and "Merge…" makes
-// it one with the venue it duplicates.
+// "Edit" fixes it with the venue form, as its page does, "Merge…" makes it
+// one with the venue it duplicates, and "Delete", on a venue with no nights
+// only, removes it.
 import { api, type VenueWithNights } from './api.ts';
 import { Component, html } from './component.ts';
 import { findVenues } from './entry.ts';
 import { nightCount, placeLines, venueCount } from './format.ts';
-import { VenueForm } from './venue-form.ts';
+import { deleteVenue, VenueForm } from './venue-form.ts';
 import { VenueMergeForm } from './venue-merge-form.ts';
 import { foldingGroup, toggled } from './fold.ts';
 
@@ -27,6 +28,13 @@ export class VenuesPage extends Component<State> {
   // Read again even on Cancel, as the venue's page does after its form.
   async edit(venue: VenueWithNights) {
     await new VenueForm(venue).open();
+    await this.load();
+  }
+
+  // Read again whatever the answer: a delete refused because an event came
+  // there meanwhile leaves the row to lose its Delete.
+  async delete(venue: VenueWithNights) {
+    await deleteVenue(venue);
     await this.load();
   }
 
@@ -115,8 +123,8 @@ export class VenuesPage extends Component<State> {
   }
 
   // A venue's row: its name large, the city and region (and the country,
-  // in a search, where no country heads the list), the nights, Edit and
-  // Merge….
+  // in a search, where no country heads the list), the nights, Edit,
+  // Merge… and, where it has no nights, Delete.
   list(venues: VenueWithNights[], withCountry: boolean) {
     return html`
       <ul class="fl-list">
@@ -136,6 +144,10 @@ export class VenuesPage extends Component<State> {
                   this.edit(venue)}>Edit</button>
                 <button type="button" class="fl-quiet" @click=${() =>
                   this.merge(venue)}>Merge…</button>
+                ${venue.nights === 0
+                  ? html`<button type="button" class="fl-quiet" @click=${() =>
+                    this.delete(venue)}>Delete</button>`
+                  : ''}
               </span>
             </li>
           `;

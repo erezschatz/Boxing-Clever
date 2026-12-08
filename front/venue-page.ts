@@ -2,12 +2,13 @@
 // with its card: who fought and how it ended (task venues-page). The date
 // opens the event, a bout its scorecard. The venue is fixed here with the
 // venue form, which fixes it on every event held there, and merged into the
-// venue it duplicates; after a merge the page goes to the venue kept.
+// venue it duplicates; after a merge the page goes to the venue kept. A venue
+// with no events can be deleted, and the page goes to the venues.
 import { api, references, type VenueEvent, type VenueWithNights } from './api.ts';
 import { Component, html, nothing } from './component.ts';
 import { navigate } from './router.ts';
 import { dateText, fighterName, nightCount, outcomeText, placeLines, plainName } from './format.ts';
-import { VenueForm } from './venue-form.ts';
+import { deleteVenue, VenueForm } from './venue-form.ts';
 import { VenueMergeForm } from './venue-merge-form.ts';
 
 type References = Awaited<ReturnType<typeof references>>;
@@ -45,6 +46,13 @@ export class VenuePage extends Component<State> {
     await this.load();
   }
 
+  // Deleted, the venues; refused or cancelled, the page read again, as an
+  // event may have come there meanwhile.
+  async delete(venue: VenueWithNights) {
+    if (await deleteVenue(venue)) navigate('/venues');
+    else await this.load();
+  }
+
   // After a merge, the venue kept's page. A merge closed with Escape after it
   // was done answers nothing but still happened, so the page is read again,
   // and says the venue is gone.
@@ -74,6 +82,13 @@ export class VenuePage extends Component<State> {
               <button type="button" class="ec-quiet" @click=${() => this.merge(loaded)}>
                 Merge…
               </button>
+              ${venue.nights === 0
+                ? html`
+                  <button type="button" class="ec-quiet" @click=${() => this.delete(venue)}>
+                    Delete
+                  </button>
+                `
+                : nothing}
             </p>
             <h1>${name}</h1>
             ${where ? html`<p class="ec-place">${where}</p>` : nothing}

@@ -273,7 +273,7 @@ did, and its `409` carries a `preview` of what each choice would do (D31).
 | GET/PATCH/DELETE | `/api/events/:id` | delete refuses (`409`) if any bout is finalised; otherwise its bouts go with it |
 | GET | `/api/events/:id/bouts` | ordered by card_order, each bout as `GET /api/bouts/:id` answers it (D34) |
 | GET/POST | `/api/venues` | listed by country, city, name, each with `nights`, the number of events held there ([venues-page](../tasks/venues-page.md)); name, city and country required, an empty region is none; the same four parts again is `409` (D117) |
-| GET/PATCH | `/api/venues/:id` | a fix shows on every event held there; no delete: a venue goes only by a merge (D117) |
+| GET/PATCH/DELETE | `/api/venues/:id` | a fix shows on every event held there. DELETE only a venue no event is held at (`204`), one made in the event form for an event never saved there; one with events is a `409` and goes only by a merge ([venues-page](../tasks/venues-page.md)) |
 | GET | `/api/venues/:id/events` | the venue's events, newest first, each as `GET /api/events/:id` answers it, with `bouts`, its card as `GET /api/events/:id/bouts` answers it |
 | GET/POST | `/api/venues/:id/merge/:targetId` | `:id` is the duplicate. GET says what POST does: `{duplicate, target, moved, combined}`, both venues with their `nights`. The duplicate's events move to the target, except one on a day the target already has an event: the same night written two ways, so its bouts join that event's card after its own, in their order, and it is deleted (`combined`: the day, the event kept, the bouts joining). Then the duplicate is deleted, all in one transaction. Records do not change. `400` into itself, `404` for either missing. Answers what was done, in GET's shape |
 | POST | `/api/bouts` | `card_order` left out puts the bout last on its card; `titles` is `[{title_id, holder_side}]`, the holder `A`, `B`, `vacant` or null for not recorded (D127). `weight_class_id` or `contracted_weight` (pounds, positive), one of the two and the other null or left out, else `400`; `missed_weight_a` and `missed_weight_b` are `true`/`false`, false when left out, and answered as the stored 0/1 (D26, D45). A bout is answered as its row with `titles` beside it |
@@ -398,7 +398,8 @@ reference lists, every fighter, class and title (D34). Pages:
   its venues one a row by name, the city under it;
   typing finds a venue by any part of it (`findVenues`) and shows every match.
   Each row opens the venue's page; "Edit" opens the venue form, as the
-  venue's page does; "Merge…" opens the merge dialog
+  venue's page does; "Delete", on a venue with no nights only, asks and
+  deletes it, as the venue's page does; "Merge…" opens the merge dialog
   (`venue-merge-form.ts`): pick the venue to keep, read what moves and which
   nights become one, approve.
 - `/venues/:id` a **venue's page** (`venue-page.ts`): the venue as the event card

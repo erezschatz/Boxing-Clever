@@ -1,10 +1,12 @@
 // The venue dialog (task venues, D117): a place's name, city, region and
 // country. Opened from the event form to add a venue, with what was typed in
 // the search as its name, or to fix one, which fixes it on every event held
-// there. Answers the saved venue.
+// there. Answers the saved venue. Also the question before deleting a venue
+// no event is held at (`deleteVenue`).
 import { api, json, type Venue } from './api.ts';
 import { html } from './component.ts';
-import { DialogForm, type DialogState, FRESH } from './dialog.ts';
+import { Confirm, DialogForm, type DialogState, FRESH } from './dialog.ts';
+import { venueText } from './format.ts';
 
 type Fields = { name: string; city: string; region: string; country: string };
 type State = DialogState & Fields;
@@ -81,4 +83,17 @@ export class VenueForm extends DialogForm<State, Venue> {
     );
     if (saved) this.done(saved);
   }
+}
+
+// Asks, then deletes a venue with no events: one made in the event form for
+// an event never saved there (task venues-page, the 2026-12-08 decision).
+// The server refuses one with events (409), and the refusal shows in the
+// dialog. Answers true once it is deleted, null if not.
+export function deleteVenue(venue: Venue): Promise<true | null> {
+  return new Confirm(
+    'Delete venue?',
+    `${venueText(venue)} has no events. Delete it?`,
+    'Delete',
+    () => api(`/venues/${venue.id}`, json('DELETE')).then(() => true as const),
+  ).open();
 }
