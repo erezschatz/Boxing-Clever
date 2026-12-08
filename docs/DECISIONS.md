@@ -2505,3 +2505,19 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 **Why** — The app has one user, scoring on a laptop while watching (CLAUDE.md); a check he would only run for the record is not one the work needs. A reviewer's accessibility finding is still answered in the code, as this one was, and checked where it can be by sight.
 
 Source: [tasks/12-tbrb-current.md](../tasks/12-tbrb-current.md)
+
+## D226 · 2026-12-08 · The server's checkout is `~/dev/Boxing-Clever`
+
+**Decision** — On the Atrium server the repo is cloned to `~/dev/Boxing-Clever`, the repo's own name; `scripts/tbrb-daily.service` runs in `%h/dev/Boxing-Clever`, and SETUP's server commands (the database copy, the Atrium symlink, linking the units) name that folder. The Mac's clone stays `~/dev/Boxing-Clever-gh` (D15). This supersedes the folder in task 12's 2026-12-07 decision on the server's units (`%h/dev/Boxing-Clever-gh`); the rest of that decision stands.
+**Rejected** — `~/dev/Boxing-Clever-gh` on the server too (task 12's), as Erez did not want it: the `-gh` exists only so the Mac's clone does not clash with v1's `~/dev/Boxing-Clever`; a unit that finds its checkout without naming it, which systemd has no specifier for.
+**Why** — Erez's word on 2026-12-08: the repo is called Boxing-Clever, and the suffix is a local workaround, not the project's name.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D227 · 2026-12-08 · CLAUDE.md's rule on v1 is about the Mac's clone, and stays as written
+
+**Decision** — CLAUDE.md's "Never write to `~/dev/Boxing-Clever` (v1)" is left as it is: it names v1's clone on the Mac, where `docs/BOXING-CLEVER-V1.md` puts it. SETUP's line on the server says its `~/dev/Boxing-Clever` is v2, this repo, and that v1's clone is the Mac's. Before the first clone, SETUP has the server checked for an existing `~/dev/Boxing-Clever`, which is not used until its remote is this repo's.
+**Rejected** — Rewording CLAUDE.md in this commit (the design reader's suggested fix), which is Erez's file of standing rules and not something a folder name needs; assuming the droplet has no v1 tree, which nothing in this repo shows.
+**Why** — The design reader found that the server's checkout now has v1's name, so the rule could read as a ban on the deployed checkout, and that a v1 tree already in that folder would be mounted, and have the database copied into it, by SETUP's commands.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

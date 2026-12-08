@@ -43,6 +43,18 @@ stopped its processes are removed.
 **Rejected** — Taking `restart`'s success as the deploy's (the first version, found by the design reader); an HTTP request to the chamber, which sits behind Atrium's login at an address the script would have to be told; a retry loop or a rollback, which the review did not ask for.
 **Why** — `restart` returns once Atrium has started, and Atrium imports the chamber as it starts, so a pulled import it cannot resolve ends it a moment later; asking systemd after a pause catches that with nothing to configure.
 
+### 2026-12-08 · The server's checkout is `~/dev/Boxing-Clever`
+
+**Decision** — On the Atrium server the repo is cloned to `~/dev/Boxing-Clever`, the repo's own name; `scripts/tbrb-daily.service` runs in `%h/dev/Boxing-Clever`, and SETUP's server commands (the database copy, the Atrium symlink, linking the units) name that folder. The Mac's clone stays `~/dev/Boxing-Clever-gh` (D15). This supersedes the folder in task 12's 2026-12-07 decision on the server's units (`%h/dev/Boxing-Clever-gh`); the rest of that decision stands.
+**Rejected** — `~/dev/Boxing-Clever-gh` on the server too (task 12's), as Erez did not want it: the `-gh` exists only so the Mac's clone does not clash with v1's `~/dev/Boxing-Clever`; a unit that finds its checkout without naming it, which systemd has no specifier for.
+**Why** — Erez's word on 2026-12-08: the repo is called Boxing-Clever, and the suffix is a local workaround, not the project's name.
+
+### 2026-12-08 · CLAUDE.md's rule on v1 is about the Mac's clone, and stays as written
+
+**Decision** — CLAUDE.md's "Never write to `~/dev/Boxing-Clever` (v1)" is left as it is: it names v1's clone on the Mac, where `docs/BOXING-CLEVER-V1.md` puts it. SETUP's line on the server says its `~/dev/Boxing-Clever` is v2, this repo, and that v1's clone is the Mac's. Before the first clone, SETUP has the server checked for an existing `~/dev/Boxing-Clever`, which is not used until its remote is this repo's.
+**Rejected** — Rewording CLAUDE.md in this commit (the design reader's suggested fix), which is Erez's file of standing rules and not something a folder name needs; assuming the droplet has no v1 tree, which nothing in this repo shows.
+**Why** — The design reader found that the server's checkout now has v1's name, so the rule could read as a ban on the deployed checkout, and that a v1 tree already in that folder would be mounted, and have the database copied into it, by SETUP's commands.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -72,8 +84,29 @@ By the design reader, on the staged diff before its first commit.
 
 **Not asked** — No staging directory or blue/green deploy, no change to how `server/static.ts` serves files.
 
+## Review · 2026-12-08
+
+By the cold reader, on the staged diff of the server's checkout folder.
+
+### The record misquotes the Mac line in SETUP
+
+**Found** — The 2026-12-08 record said the plist and SETUP's Mac line keep `~/dev/boxing-clever-gh`; SETUP's line writes it `~/dev/Boxing-Clever-gh`.
+
+**Done when**
+
+- [x] The 2026-12-08 record names the Mac's folder → it quotes the plist's path and SETUP's Mac line as each is written, and says they are one folder
+- [x] The rest of the 2026-12-08 record, the plist and SETUP's Mac line → unchanged
+
+**Not asked** — No change to the plist, to SETUP, or to the casing anywhere else.
+
 ## What was done
 
 2026-12-07. The deploy script, the acceptance's second box. `scripts/deploy.sh` goes to its own checkout and runs `git pull --ff-only`, `deno task migrate`, `deno task build` and `systemctl --user restart atrium`, printing a line before each, and stops at the first that fails; five seconds after the restart it asks systemd whether Atrium is still running and fails, naming the journal, if not; it prints `== deployed` only when all of that held (the decisions above). Its comment, and `docs/SETUP.md`'s Deployment section, say what a failed step leaves behind, since the chamber reads its front end from disk on every request. SETUP's task list says why the tests may run `sh`. `tests/deploy.test.ts`, through `tests/helpers/deploy-sandbox.sh`: a deploy that succeeds pulls origin's new commit, calls migrate, build, restart and the running check in that order, in the server checkout, run from another directory, and says it deployed; a server that cannot fast-forward is left where it was with nothing called; a failed migration stops before the build, a failed build before the restart; a failed restart fails the deploy; Atrium not running after the restart fails the deploy and says so. `deno.json`'s `test` task allows `sh`. Verified by `deno task test` (404 passed, 0 failed), `deno task check` and `deno lint server front scripts tests` clean; `deno fmt --check` reports only `tests/unities-config.test.ts`, unformatted before this change. The box stays open: running the script on the Atrium server is Erez's, and should end with `== deployed` and the chamber serving the new build behind the login. The other boxes are untouched.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (no findings), and a read-only Plan subagent carrying out the Unities design reader's brief, whose two findings are the review above, answered in this commit.
+
+## What was done
+
+2026-12-08. The server's checkout folder, before the first deploy (decision above). `scripts/tbrb-daily.service`'s `WorkingDirectory` is `%h/dev/Boxing-Clever`, and `tests/tbrb/timer.test.ts` expects it. `docs/SETUP.md` names the folder in its list of machines, and its server commands use it: the `scp` of the database, the `ln -s` into Atrium's `chambers/` and the `systemctl --user link` of the units. The launchd plist (`/Users/erez/dev/boxing-clever-gh`) and SETUP's Mac line (`~/dev/Boxing-Clever-gh`) keep the Mac's folder, one folder on its case-insensitive disk. SETUP's server line also says that folder there is v2 and v1's clone is the Mac's, and has the server checked for an existing `~/dev/Boxing-Clever` before the first clone (the second decision above, from the design reader). `scripts/deploy.sh` needed nothing, as it goes to its own checkout wherever that is. Task 12's decision and record, which name the old folder, are left as written. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes: the server is still Erez's to set up, now in `~/dev/Boxing-Clever`.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md` (one finding, the review above, answered in this commit), and a read-only Plan subagent as design reader, whose two findings of this change are answered by the second decision above; its third, that the `scp` in SETUP needs `data/` to exist on a fresh clone, is already in HEAD and shown to Erez.
