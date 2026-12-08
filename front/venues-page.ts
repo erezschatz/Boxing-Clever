@@ -3,11 +3,13 @@
 // and set in its look (its classes, under `.venues-page` for what differs):
 // a country folds as a letter does there. Typing finds a venue by any part of
 // it, as the event form does. Each venue opens its page (venue-page.ts);
-// "Merge…" makes it one with the venue it duplicates.
+// "Edit" fixes it with the venue form, as its page does, and "Merge…" makes
+// it one with the venue it duplicates.
 import { api, type VenueWithNights } from './api.ts';
 import { Component, html } from './component.ts';
 import { findVenues } from './entry.ts';
 import { nightCount, placeLines, venueCount } from './format.ts';
+import { VenueForm } from './venue-form.ts';
 import { VenueMergeForm } from './venue-merge-form.ts';
 import { foldingGroup, toggled } from './fold.ts';
 
@@ -20,6 +22,12 @@ export class VenuesPage extends Component<State> {
 
   override async load() {
     this.set({ venues: await api<VenueWithNights[]>('/venues') });
+  }
+
+  // Read again even on Cancel, as the venue's page does after its form.
+  async edit(venue: VenueWithNights) {
+    await new VenueForm(venue).open();
+    await this.load();
   }
 
   // Read again whatever the answer: a merge closed with Escape after it was
@@ -107,7 +115,8 @@ export class VenuesPage extends Component<State> {
   }
 
   // A venue's row: its name large, the city and region (and the country,
-  // in a search, where no country heads the list), the nights, and Merge….
+  // in a search, where no country heads the list), the nights, Edit and
+  // Merge….
   list(venues: VenueWithNights[], withCountry: boolean) {
     return html`
       <ul class="fl-list">
@@ -124,6 +133,8 @@ export class VenuesPage extends Component<State> {
               <span class="fl-record">${nightCount(venue.nights)}</span>
               <span class="fl-actions">
                 <button type="button" class="fl-quiet" @click=${() =>
+                  this.edit(venue)}>Edit</button>
+                <button type="button" class="fl-quiet" @click=${() =>
                   this.merge(venue)}>Merge…</button>
               </span>
             </li>
@@ -135,7 +146,7 @@ export class VenuesPage extends Component<State> {
 }
 
 // The venues by country, countries in alphabetical order, and in each the
-// venues by city, then name, letters compared as a person would, not as
+// venues by name, the word a row is read by, then city, letters compared as a person would, not as
 // bytes. A venue with no country (one the migration left half empty, D118)
 // is filed under "Country not recorded", last.
 export function byCountry<V extends { country: string; city: string; name: string }>(
@@ -145,7 +156,7 @@ export function byCountry<V extends { country: string; city: string; name: strin
   const none = 'Country not recorded';
   const sorted = [...venues].sort((x, y) =>
     (x.country ? 0 : 1) - (y.country ? 0 : 1) || collator.compare(x.country, y.country) ||
-    collator.compare(x.city, y.city) || collator.compare(x.name, y.name)
+    collator.compare(x.name, y.name) || collator.compare(x.city, y.city)
   );
   const countries = new Map<string, V[]>();
   for (const venue of sorted) {

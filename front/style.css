@@ -2908,11 +2908,26 @@ dialog.form .error {
    look (its classes, `.fighters-page`), a country folding as a letter does;
    only what differs is here. A venue's page wears the event card's head
    (`.event-page`), with its nights under it. */
+/* A country's name breaks between its words only, never inside one: at this
+   size the longest single word here (Uzbekistan) fits the column. */
 .venues-page .vl-country {
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: 2.25rem;
   line-height: 0.9;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+}
+
+/* One venue a row, its city always under its name: a venue's name runs
+   longer than a last name, and beside it the city fell under it on some rows
+   and not others. Down one column the order by name reads plainly. */
+.venues-page .fl-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.venues-page .fl-list a {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.5rem 0;
 }
 
 .venues-page .fl-letter {

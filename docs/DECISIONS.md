@@ -2480,3 +2480,11 @@ Source: [tasks/venues-page.md](../tasks/venues-page.md)
 **Why** — Sharing it means reworking the fighter merge's dialog, which Erez has checked in the browser and whose template no test covers, in a change about venues; with two kinds the shared part is small, and the third kind will show which parts truly are.
 
 Source: [tasks/venues-page.md](../tasks/venues-page.md)
+
+## D223 · 2026-12-08 · A country's venues by name, one a row with the city under it; Edit on the list
+
+**Decision** — In `/venues` each country's venues are ordered by name, then city, one venue a row, the city always on the line under the name, and every row has "Edit" (the venue form) beside "Merge…", as the venue's page has. A country's name at the head of its row is set small enough that no word in it breaks. Erez, at the first look in the browser: the names were broken, "inside there's no order of the venues", and "the edit should appear next to the merge in both views".
+**Rejected** — Keeping the order by city, then name (the first version's): right, but the row is read by the venue's name, so the list looked unordered, and two venues of one name in different cities sit apart. The fighters page's two columns: a venue's name runs longer than a last name, and its city fell under it on some rows and beside it on others. Breaking a country's name anywhere (`overflow-wrap: anywhere`), which split "Australia".
+**Why** — The page is for finding a venue and spotting one place written two ways, and both read down the names; the same two buttons in both views mean fixing a venue needs no detour through its page.
+
+Source: [tasks/venues-page.md](../tasks/venues-page.md)

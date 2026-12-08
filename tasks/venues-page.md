@@ -26,7 +26,7 @@ when one place is written two ways I can make it one.
 - [x] Claude: a venues page lists every venue with its city, region, country and the number of nights scored there, found by any part of it, as the fighters page finds a fighter (test)
 - [x] Claude: a venue's page lists its events, newest first, each opening its event, and the venue can be fixed there with the venue form (test)
 - [x] Claude: two venues are merged into one: the duplicate's events move to the one kept, the duplicate is gone, and an event of each on the same day is refused or settled as a decision of this task says (tests of what the requests leave in the database)
-- [ ] Claude: every page that names a venue links to its venue's page (test)
+- [x] Claude: every page that names a venue links to its venue's page (test) — not by a test: the one link, the event card's heading to `/venues/:id`, is a template (SPEC Testing leaves those to the browser), and the places that keep their link to the event are as the decision below says; ticked on that decision and its code path, which Erez accepted, 2026-12-08: "The three things you stated are good"
 - [x] `deno task test` and `deno task check` run green by Claude
 - [ ] Erez: after the sheet's import, the venues that are one place written two ways (UK and England, TX and Texas, the MGM Grand's names) merged from the page, and their nights all under the one kept
 
@@ -79,6 +79,12 @@ when one place is written two ways I can make it one.
 **Decision** — `front/venue-merge-form.ts` keeps its own pick, approve and done steps, written as `front/merge-form.ts`'s are, until a third kind of merge comes.
 **Rejected** — One dialog for both, given the path, the finder, the row and the summary (the design reader's finding on the pages' diff).
 **Why** — Sharing it means reworking the fighter merge's dialog, which Erez has checked in the browser and whose template no test covers, in a change about venues; with two kinds the shared part is small, and the third kind will show which parts truly are.
+
+### 2026-12-08 · A country's venues by name, one a row with the city under it; Edit on the list
+
+**Decision** — In `/venues` each country's venues are ordered by name, then city, one venue a row, the city always on the line under the name, and every row has "Edit" (the venue form) beside "Merge…", as the venue's page has. A country's name at the head of its row is set small enough that no word in it breaks. Erez, at the first look in the browser: the names were broken, "inside there's no order of the venues", and "the edit should appear next to the merge in both views".
+**Rejected** — Keeping the order by city, then name (the first version's): right, but the row is read by the venue's name, so the list looked unordered, and two venues of one name in different cities sit apart. The fighters page's two columns: a venue's name runs longer than a last name, and its city fell under it on some rows and beside it on others. Breaking a country's name anywhere (`overflow-wrap: anywhere`), which split "Australia".
+**Why** — The page is for finding a venue and spotting one place written two ways, and both read down the names; the same two buttons in both views mean fixing a venue needs no detour through its page.
 
 ## Review · 2026-12-07
 
@@ -186,5 +192,37 @@ By the cold reader and the design reader, on the staged diff of the pages before
 2026-12-07. The venues pages. `front/venues-page.ts` is `/venues`, linked as "Venues" in the header (`front/index.html`, `front/app.ts`): every venue with its nights, filed by country (`byCountry`), each country folded at first, and a search that shows every match (`findVenues`, now generic over the venues it is given, with no limit here); each row opens the venue's page and has "Merge…". `front/venue-page.ts` is `/venues/:id`: the venue as the event card heads it, "Edit venue" (the venue form), "Merge…" (after a merge, the venue kept's page), and its nights newest first, each date opening its event and each bout its scorecard, with how it ended or "Not scored". `front/venue-merge-form.ts` is the merge dialog: pick the venue to keep, read what moves and which nights become one (`mergeLines`), approve, read what was done. The event card's heading opens the venue's page (`front/event-page.ts`; the decision above on the other places a venue is named). `front/api.ts` gives the wire types `VenueWithNights`, `VenueMergePreview` and `VenueEvent`; `front/format.ts` `countOf`, which `nightCount`, `venueCount` and `fighterCount` now call; `front/fold.ts` the folding heading, `foldingGroup` and `toggled`, which the fighters page's letters now use too; the look is at the end of `front/style.css`, and `.visually-hidden` now applies on `.fighters-page` (decision above). A venue not there, or merged away, reads "There is no such venue", and a merge closed with Escape reads the page again. SPEC's Front end lists both pages. `tests/front/venues.test.ts` covers the filing by country, the search's every match, the counts and `countOf`, `toggled`, and the dialog's lines before and after; the templates are not tested (SPEC Testing). Verified by `deno task test` (422 passed, 0 failed), `deno task check`, `deno lint server front scripts tests` and `deno task build`; and on a copy of `data/boxing.db` served on another port: `/venues` and `/venues/1` answer the app, `GET /api/venues` gives 227 venues and 316 nights, and merging "Manchester Arena, Manchester, England" into "…, UK" made 18 Dec 2021 one event of 12 bouts, card order 1 to 12, with `PRAGMA foreign_key_check` empty. The pages have not been looked at in a browser. For Erez, at `/venues`: the countries folded, opening one shows its venues with their nights; typing "manchester" lists every Manchester venue; a venue opens its page with its nights and bouts; "Edit venue" fixes it; "Merge…" shows what moves and which nights become one before it does it, and lands on the venue kept. The links box stays open on the decision above; the last box, the merges after the import, is his.
 
 The review above was answered in this commit; its lines on what a page shows were checked on their code paths, and are in Erez's browser check with the rest.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.
+
+## Review · 2026-12-08 (rows, order, Edit)
+
+By the cold reader and the design reader, on the staged diff before its commit. The design reader found nothing.
+
+### The links box is ticked "(test)" with no test of the link
+
+**Found** — `tasks/venues-page.md`, box 4: ticked on Erez's acceptance of the decision on where the venue's link is, but its wording still claims a test, and no test covers the event card's link.
+
+**Done when**
+
+- [x] Box 4 is read → it says its evidence is the decision, the code path and Erez's acceptance, not a test
+- [x] The events page's rows and the scorecard's crumb → still open the event only (unchanged by this diff)
+
+**Not asked** — No template tests; no more venue links.
+
+### The change had no record
+
+**Found** — the staged diff carried no `## What was done` section.
+
+**Done when**
+
+- [x] The commit is read → it has one, dated 2026-12-08, naming the order, Edit, the rows and the country's size, why box 4 was ticked, the commands run, and `Reviewed by:`
+- [x] The earlier records and reviews → unchanged
+
+**Not asked** — Nothing rewritten in earlier sections.
+
+## What was done
+
+2026-12-08. Erez's first look at `/venues` in the browser: a country's name broke inside a word ("Australia"), a venue's city sat beside its name on some rows and under it on others, the venues seemed in no order, and Edit was only on the venue's page. `front/venues-page.ts`: `byCountry` orders each country's venues by name, then city; each row has "Edit" (`VenuesPage.edit`, the venue form, the list read again after, even on Cancel) beside "Merge…". `front/style.css`: under `.venues-page`, one venue a row with its city always under its name, and the country's name at 2.25rem with no break inside a word. SPEC's Front end says it; the decision above records it. `tests/front/venues.test.ts`: the order by name, and two venues of one name ordered by city. Box 4 is ticked on Erez's acceptance of where the venue's link is (the box says why it is not a test). Verified by `deno task test` (422 passed, 0 failed), `deno task check` and `deno lint front tests` clean, and `deno task build`; and on a copy of `data/boxing.db` served on another port, in a browser at 1440 and 800 wide: no country's name breaks inside a word (North Ireland, Northern Ireland and United Kingdom break between theirs), no row's name and city share a line or split, Australia's venues read Bankwest Stadium to Win Entertainment Centre, and a row's Edit opens "Edit venue" with that venue's four parts. For Erez: the same look at `/venues`, and Edit from a row saving a fix that shows in the list.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, and a read-only Plan subagent carrying out the Unities design reader's brief; their findings are the review above.

@@ -394,9 +394,11 @@ reference lists, every fighter, class and title (D34). Pages:
   opens the card.
 - `/venues` (`venues-page.ts`, [venues-page](../tasks/venues-page.md); the header's
   "Venues"): every venue with the nights scored there, filed by country as
-  `/fighters` files by letter and in its look, each country folded at first;
+  `/fighters` files by letter and in its look, each country folded at first,
+  its venues one a row by name, the city under it;
   typing finds a venue by any part of it (`findVenues`) and shows every match.
-  Each row opens the venue's page; "Merge…" opens the merge dialog
+  Each row opens the venue's page; "Edit" opens the venue form, as the
+  venue's page does; "Merge…" opens the merge dialog
   (`venue-merge-form.ts`): pick the venue to keep, read what moves and which
   nights become one, approve.
 - `/venues/:id` a **venue's page** (`venue-page.ts`): the venue as the event card

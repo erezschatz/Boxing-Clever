@@ -20,7 +20,7 @@ const venue = (name: string, city: string, country: string, nights = 1): VenueWi
   nights,
 });
 
-Deno.test('the venues are filed by country, alphabetically, and by city then name in each', () => {
+Deno.test('the venues are filed by country, alphabetically, and by name then city in each', () => {
   const venues = [
     venue('Wembley Arena', 'London', 'UK'),
     venue('T-Mobile Arena', 'Las Vegas', 'USA'),
@@ -28,10 +28,18 @@ Deno.test('the venues are filed by country, alphabetically, and by city then nam
     venue('O2 Arena', 'London', 'UK'),
     venue('AO Arena', 'Manchester', 'UK'),
     venue('Bell Centre', 'Montréal', 'Canada'),
+    venue('Civic Center', 'Hartford', 'UK'),
+    venue('Civic Center', 'Biloxi', 'UK'),
   ];
   const filed = byCountry(venues);
   deepStrictEqual([...filed.keys()], ['Canada', 'England', 'UK', 'USA']);
-  deepStrictEqual(filed.get('UK')!.map((v) => v.name), ['O2 Arena', 'Wembley Arena', 'AO Arena']);
+  deepStrictEqual(filed.get('UK')!.map((v) => `${v.name} ${v.city}`), [
+    'AO Arena Manchester',
+    'Civic Center Biloxi',
+    'Civic Center Hartford',
+    'O2 Arena London',
+    'Wembley Arena London',
+  ]);
 });
 
 Deno.test('a venue with no country is filed last, under "Country not recorded"', () => {
