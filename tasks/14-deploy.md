@@ -75,6 +75,12 @@ Supersedes: D227
 **Rejected** — Leaving it, as a finding already in `HEAD` (the design reader's third, this morning); running `deno task migrate` first to make the folder, which also makes an empty `boxing.db` that SETUP then forbids copying over.
 **Why** — `data/` is gitignored, so a fresh clone has none and the `scp` as written fails; the lines are rewritten here anyway, and the step was in the list Erez is following.
 
+### 2026-12-08 · On the server the chamber is linked into Atrium's `core/chambers/`
+
+**Decision** — The symlink is `~/Atrium/core/chambers/boxing` and the `chambers.json` entry `"path": "/core/chambers/boxing/"`, as the server's other chambers are. The first acceptance box's "symlinked into `chambers/boxing`" is read as that folder on the server; the Context is not edited. SETUP and SPEC say so; no code changes, as nothing in this repo depends on where Atrium links it in.
+**Rejected** — The top-level `chambers/` that Atrium's README and CLAUDE.md describe, and SETUP said, which is not how the server is laid out.
+**Why** — Erez's word on 2026-12-08: on the server the chambers are in `~/Atrium/core/chambers/`; Atrium imports `'.' + path + 'mod.ts'` relative to `atrium.ts`, so the entry must name that folder or Atrium does not start.
+
 ## Review · 2026-12-07
 
 By the design reader, on the staged diff before its first commit.
@@ -169,3 +175,9 @@ By the cold reader, on the staged diff of the home-folder change.
 2026-12-08, later. The server's folders, again (the three decisions above): Atrium is `~/Atrium` and this repo `~/Boxing-Clever` on the server, in the home folder, not `dev/`. `scripts/tbrb-daily.service`'s `WorkingDirectory` is `%h/Boxing-Clever`, and `tests/tbrb/timer.test.ts` expects it. `docs/SETUP.md`: the server's line in the list of machines names both folders and says v1 was only on the Mac, in place of the check for a v1 tree; the toolchain table gives Atrium's folder on each machine; the database section clones the repo to `~/Boxing-Clever` first, which SETUP never said, then makes `Boxing-Clever/data` (without `-p`) and copies into it (review above); the symlink is `ln -s ~/Boxing-Clever ~/Atrium/chambers/boxing`; the TBRB section's `systemctl --user link` and the service's folder use `~/Boxing-Clever`. `scripts/deploy.sh`'s comment says Atrium is `~/Atrium` on the server; its code is unchanged, as it goes to its own checkout. The Mac's lines and the launchd plist are unchanged. Verified by `deno task test`, `deno task check` and `deno lint server front scripts tests`. No box changes.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose one finding is the cold reader's review above, answered in this commit; and a read-only Plan subagent as design reader, whose one finding, this change's, is the review before it, answered in this commit.
+
+## What was done
+
+2026-12-08, last. Atrium's chamber folder on the server (decision above). `docs/SETUP.md`'s "Mounting in Atrium": the symlink is `ln -s ~/Boxing-Clever ~/Atrium/core/chambers/boxing`, the `chambers.json` entry `"/core/chambers/boxing/"`, with why the path must match (Atrium imports `mod.ts` from it at startup), the import map's entries named (`hono`, `zod`; not `lit-html`), and the symlink showing as untracked in Atrium's `git status`. `docs/SPEC.md`'s deployment line says `core/chambers/` on the server. Docs only: no script, test or code changes. Verified by `deno task record` and `deno task test`. No box changes.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`: all five questions hold, no findings. Docs only, so no design reader.

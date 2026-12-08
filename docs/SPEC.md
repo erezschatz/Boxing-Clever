@@ -78,7 +78,7 @@ fallback), so the repo runs without Atrium checked out. Atrium owns auth
 the chamber owns nothing of that. `deno serve mod.ts` boots the same handler
 on a local port for development; there is no `import.meta.main` block.
 
-Deployment: the repo is symlinked into Atrium's `chambers/` and registered in
+Deployment: the repo is symlinked into Atrium's `core/chambers/` (on the server) and registered in
 `chambers.json`; its dependencies are added to Atrium's import map. One
 process, one dependency list, one login.
 

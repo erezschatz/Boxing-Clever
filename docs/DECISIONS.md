@@ -2547,3 +2547,11 @@ Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
 **Why** — `data/` is gitignored, so a fresh clone has none and the `scp` as written fails; the lines are rewritten here anyway, and the step was in the list Erez is following.
 
 Source: [tasks/14-deploy.md](../tasks/14-deploy.md)
+
+## D231 · 2026-12-08 · On the server the chamber is linked into Atrium's `core/chambers/`
+
+**Decision** — The symlink is `~/Atrium/core/chambers/boxing` and the `chambers.json` entry `"path": "/core/chambers/boxing/"`, as the server's other chambers are. The first acceptance box's "symlinked into `chambers/boxing`" is read as that folder on the server; the Context is not edited. SETUP and SPEC say so; no code changes, as nothing in this repo depends on where Atrium links it in.
+**Rejected** — The top-level `chambers/` that Atrium's README and CLAUDE.md describe, and SETUP said, which is not how the server is laid out.
+**Why** — Erez's word on 2026-12-08: on the server the chambers are in `~/Atrium/core/chambers/`; Atrium imports `'.' + path + 'mod.ts'` relative to `atrium.ts`, so the entry must name that folder or Atrium does not start.
+
+Source: [tasks/14-deploy.md](../tasks/14-deploy.md)

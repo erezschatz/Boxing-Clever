@@ -81,11 +81,16 @@ is a development copy; score on the server.
 ## Mounting in Atrium
 
 ```
-ln -s ~/Boxing-Clever ~/Atrium/chambers/boxing
+ln -s ~/Boxing-Clever ~/Atrium/core/chambers/boxing
 ```
-`chambers.json`: `"boxing": { "path": "/chambers/boxing/" }` →
-`https://boxing.<ATRIUM_DOMAIN>/`. Add this repo's `imports` to Atrium's
-import map. Restart Atrium.
+On the server the chambers are in Atrium's `core/chambers/`, beside Domo.
+`chambers.json`: `"boxing": { "path": "/core/chambers/boxing/" }` →
+`https://boxing.<ATRIUM_DOMAIN>/`; Atrium imports `mod.ts` from that path,
+relative to its own folder, so a path that does not match the symlink stops
+Atrium at startup. Add this repo's `imports` (`hono`, `zod`; `lit-html` is
+only in the browser bundle) to Atrium's import map. Restart Atrium. Atrium's
+`.gitignore` covers what is inside `core/chambers/*/` but not the symlink
+itself, so `core/chambers/boxing` shows as untracked in Atrium's `git status`.
 
 ## TBRB daily scrape (task 12)
 
