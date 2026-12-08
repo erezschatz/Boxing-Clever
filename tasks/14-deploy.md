@@ -11,7 +11,7 @@ of this rewrite's completion. The promise's clause on v1 and the box that
 stopped its processes are removed.
 
 **Acceptance.**
-- [ ] Mounted in Atrium: symlinked into `chambers/boxing`, registered in `chambers.json`, `hono` and `zod` in Atrium's import map, reachable behind the login, Atrium's session script injecting cleanly (moved from tasks 01 and 06, D16)
+- [x] Mounted in Atrium: symlinked into `chambers/boxing`, registered in `chambers.json`, `hono` and `zod` in Atrium's import map, reachable behind the login, Atrium's session script injecting cleanly (moved from tasks 01 and 06, D16) *(2026-12-08, checked by Erez in the browser: the pages load, behind the login (a private window is sent to Atrium's login page); Atrium's session script is in the page with a session cookie in force; the console's only errors are for a `static.cloudflareinsights.com` beacon that is in neither this repo, Atrium nor the chamber's HTML)*
 - [x] `scripts/deploy.sh` (pull, migrate, build, restart) per SETUP.md; run on the Atrium server *(2026-12-08: run by Erez on the server at 6889d23; his word: "deployed, pages load now")*
 - [x] Final data imported: the latest v1 dumps (task 10 re-run), rejects zero or accepted *(2026-12-07: the 22 Nov dumps are the latest, since v1's MongoDB holds the same 172 documents, none edited since, as Claude checked, and its MySQL the same 173 bouts (highest id 175), 37 events and 323 fighters, as Erez checked; batch 1 in `data/boxing.db` is their import, and Erez accepted its 19 rejects on 2026-11-23, task 10)*
 - [ ] `CHANGELOG.md` compiled; version 2.0.0
@@ -400,3 +400,36 @@ By the cold reader, on the staged diff ticking the deploy box.
 2026-12-08, the deploy run. The second box is ticked on Erez's word, after running `scripts/deploy.sh` on the Atrium server at 6889d23: "deployed, pages load now". The mount box stays open until Erez has checked Atrium's session script in a page (in the source before `</head>`, and no console errors); the changelog and the scored fight are still to come. No source changed; `deno task record` recompiled the plan.
 
 Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose finding on this file is the review above, answered in this commit.
+
+## Review · 2026-12-08, the mount box
+
+By the cold reader, on the staged diff ticking the mount box.
+
+### The record stated the beacon's cause as fact, and dropped its own bar
+
+**Found** — The record and the box's note said the two console errors were Cloudflare's beacon, injected by its proxy and blocked by the browser, which nothing shown proves; and the earlier record's bar was no console errors, which this one ticked past without saying.
+
+**Done when**
+
+- [x] The record and the box's note → name the two errors as seen, say the tag is in neither this repo, Atrium's code nor the chamber's HTML, and give Cloudflare's proxy as inferred
+- [x] The record → says the earlier bar, and why the two errors still count as injecting cleanly
+- [x] The earlier records and reviews → unchanged
+
+**Not asked** — No change to remove the beacon; no Cloudflare settings.
+
+### "Reachable behind the login" was ticked with nothing said about it
+
+**Found** — The injected script shows Atrium served the page, not that the chamber is behind the login: Atrium leaves a chamber on a domain outside its own public.
+
+**Done when**
+
+- [x] A visit with no session → sent to Atrium's login page (Erez, in a private window), and the record says so
+- [x] The changelog box and the scored-fight box → still open
+
+**Not asked** — No auth check in the chamber; no edit to Atrium.
+
+## What was done
+
+2026-12-08, the mount box. Ticked on what Erez showed from the browser on the deployed chamber: the pages load (with the 2026-12-08 fixes), Atrium's session script is in the page (`<script>(function(){var L='https://…/login'` … `atrium_expires` …), and the `atrium_expires` cookie is set and in the future, so the script runs rather than redirecting. The console shows two errors, both for `static.cloudflareinsights.com/beacon.min.js`: a cross-origin request that did not succeed and an integrity hash that did not match. The earlier record's bar was no console errors; these two still count as the session script injecting cleanly, as neither is the script's or the chamber's: the tag is in neither this repo, Atrium's code (read in its clone on the Mac) nor the chamber's `front/index.html`, so it was added between the server and the browser. That it is Cloudflare's Web Analytics beacon, injected by its proxy and blocked by the browser, is inferred from the URL, not shown. "Reachable behind the login" holds on Erez's check: opened in a private window, with no session, `https://boxing.<domain>/` redirected to Atrium's login page. The symlink (`core/chambers/boxing`), the `chambers.json` entry and the import map (`deno list` showed `npm:hono` and `npm:zod`) are what the chamber needs to load at all, which it does. Left: the changelog for 2.0.0 and a fight scored on the deployed chamber. No source changed; `deno task record` recompiled the plan.
+
+Reviewed by: a read-only Plan subagent carrying out `docs/reviewer.md`, whose two findings are the review above, answered in this commit (the second by Erez's check in a private window).
