@@ -28,7 +28,7 @@ when one place is written two ways I can make it one.
 - [x] Claude: two venues are merged into one: the duplicate's events move to the one kept, the duplicate is gone, and an event of each on the same day is refused or settled as a decision of this task says (tests of what the requests leave in the database)
 - [x] Claude: every page that names a venue links to its venue's page (test) — not by a test: the one link, the event card's heading to `/venues/:id`, is a template (SPEC Testing leaves those to the browser), and the places that keep their link to the event are as the decision below says; ticked on that decision and its code path, which Erez accepted, 2026-12-08: "The three things you stated are good"
 - [x] `deno task test` and `deno task check` run green by Claude
-- [ ] Erez: after the sheet's import, the venues that are one place written two ways (UK and England, TX and Texas, the MGM Grand's names) merged from the page, and their nights all under the one kept
+- [x] Erez: after the sheet's import, the venues that are one place written two ways (UK and England, TX and Texas, the MGM Grand's names) merged from the page, and their nights all under the one kept *(2026-12-08: Erez, merging them from the page: "I'm merging, tick the box")*
 
 ## Decisions
 
